@@ -1,0 +1,87 @@
+/* NowPanel.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.now {
+  grid-column: 1 / -1;
+  row-gap: var(--sp-s);
+  padding-block-start: var(--sp-m);
+  border-block-start: var(--hairline);
+}
+.now__heading,
+.now__ledger { grid-column: 1 / -1; }
+
+.now__heading {
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.012em;
+}
+
+/* ---- The ledger: one ruled row per deck promise, the label above its value (Mobile) ---- */
+.now__ledger { margin: 0; }
+.now__row {
+  display: grid;
+  row-gap: var(--sp-3xs);
+  padding-block: var(--sp-s);
+  border-block-start: var(--hairline);
+}
+.now__row:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.now__row:last-child { padding-block-end: 0; }
+.now__label { color: var(--text-3); }
+.now__value {
+  display: grid;
+  row-gap: var(--sp-2xs);
+  justify-items: start;
+  min-inline-size: 0;
+  margin: 0;
+}
+/* Lead size and weight (§3.2.6) for every value, text and links alike. Values are one-line ledger entries, not
+   paragraphs: they run to the body measure, so a value wraps only where its column is narrow. */
+.now__text,
+.now__link {
+  max-inline-size: var(--measure);
+  font-size: var(--step-1);
+  font-weight: var(--wght-lead);
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  text-wrap: pretty;
+}
+.now__link { text-wrap: balance; }   /* a link that wraps splits evenly: its arrow never ends a line alone */
+.now__text { color: var(--text); }
+.now__resume { margin-block-start: var(--sp-2xs); }
+
+/* ---- Tablet and up: label | value on the page grid (the ledger and its rows are column subgrids) ---- */
+@media (min-width: 640px) {
+  /* The heading's first baseline meets the first row's; each label sits on its value's first baseline. */
+  .now { align-items: first baseline; }
+  .now__heading { grid-column: 1 / span 2; }
+  .now__ledger {
+    grid-column: 3 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .now__row {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: first baseline;
+  }
+  .now__label { grid-column: 1 / span 2; }
+  .now__value { grid-column: 3 / -1; }
+}
+
+/* Desktop: heading cols 1-3, labels 4-5, values 6-12 (the folio / h2 split above). With a record below, heading
+   1-2, labels 3-4, values 5-12. */
+@media (min-width: 1024px) {
+  .now__heading { grid-column: 1 / span 3; }
+  .now__ledger { grid-column: 4 / -1; }
+  .now--record > .now__heading { grid-column: 1 / span 2; }
+  .now--record > .now__ledger { grid-column: 3 / -1; }
+}
+
+/* Print: the ledger runs the full text width under its heading (labels cols 1-2, values 3-12), so each value, and
+   the URL print.css appends to its link, fits one line instead of breaking mid-word in the narrow value column. */
+@media print and (min-width: 640px) {
+  .now > .now__heading,
+  .now > .now__ledger { grid-column: 1 / -1; }
+}

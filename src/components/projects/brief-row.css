@@ -1,0 +1,132 @@
+/* BriefRow.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.brief { position: relative; }
+.brief::before,               /* the hairline over the row (and under the last one); projects.motion.ts draws */
+.brief:last-child::after {    /* them by animating their transform; --rule-draw is the static scale */
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  border-block-start: var(--hairline);
+  --rule-draw: inherit;       /* pseudo-elements inherit the row's value even when --rule-draw is registered */
+  transform: scaleX(var(--rule-draw, 1));
+  transform-origin: 0 0;
+}
+.brief:last-child::after { inset-block: auto 0; }
+.brief__card {
+  position: relative;
+  row-gap: var(--sp-s);
+  min-block-size: 88px;
+  padding-block: var(--sp-m) var(--sp-l);
+}
+
+/* ---- Mobile: thumbnail, then the index over the name block (as in the spreads), what, chips. ---- */
+.brief__plate { grid-column: 1 / -1; grid-row: 1; margin-block-end: var(--sp-2xs); }
+.brief__index,
+.brief__name,
+.brief__what,
+.brief__chips { grid-column: 1 / -1; }
+.brief__index { margin-block-end: calc(var(--sp-3xs) - var(--sp-s)); }   /* sits close over its name */
+.brief__name { min-inline-size: 0; }
+
+.brief__index {
+  color: var(--text-3);
+  font-size: var(--step--1);
+  line-height: 1.3;
+}
+.brief__title {
+  padding-inline-end: .25em;  /* with the arrow's .25em lead, a hanging arrow stays inside the gutter */
+  font-size: var(--step-1);   /* below 1024 the name column is narrow */
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.012em;
+  text-wrap: balance;         /* a name too long for its column breaks into even lines */
+  overflow-wrap: break-word;  /* only a single word longer than the column breaks inside */
+}
+/* The repository slug: secondary metadata under the name, set like the index. Slugs are long single words; they
+   break after a hyphen first, and inside a word only when one part is wider than the column. */
+.brief__slug {
+  margin-block-start: var(--sp-3xs);
+  color: var(--text-3);
+  font-size: var(--step--1);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.brief__what {
+  max-inline-size: var(--measure);
+  color: var(--text-2);
+}
+/* The arrow trails the name's last glyph but takes no room on the line (its end margin cancels its lead and width),
+   so a name that fits its column never breaks just to make room for it. At most it hangs into the
+   gutter, and the title's .25em end padding keeps it clear of the next column. */
+.brief__arrow {
+  display: inline-block;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline: .25em calc(-16px - .25em);
+  overflow: clip;
+  vertical-align: .05em;
+  color: var(--text-3);
+}
+.brief__arrow > svg { display: block; }
+
+/* ---- The card: one link, stretched over the row. ---- */
+.brief__link {
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(var(--accent), var(--accent)) 0 calc(100% - .2em) / 0 1px no-repeat; /* just under the baseline */
+  transition: background-size 500ms var(--ease-settle);
+}
+.brief__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.brief__link:focus-visible { outline: none; }
+.brief__link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: var(--sp-s);   /* clear of the thumbnail's opened crop marks (-14 px) at the row's edge */
+}
+.brief__card:is(:focus-within, .is-active) .brief__link { background-size: 100% 1px; }
+.brief__card:is(:focus-within, .is-active) .brief__arrow { color: var(--text); }
+.brief__card:is(:focus-within, .is-active) .brief__arrow > .icon--edge { animation: var(--edge-cross); }
+@media (hover: hover) and (pointer: fine) {
+  .brief__card:hover .brief__link { background-size: 100% 1px; }
+  .brief__card:hover .brief__arrow { color: var(--text); }
+  .brief__card:hover .brief__arrow > .icon--edge { animation: var(--edge-cross); }
+}
+@media (forced-colors: active) {
+  .brief__link:focus-visible::after { outline-color: Highlight; }
+}
+
+/* ---- Tablet: two lines. ---- */
+@media (min-width: 640px) {
+  .brief__card { row-gap: var(--sp-m); }
+  .brief__index { grid-column: 1; grid-row: 1; align-self: baseline; margin-block-end: 0; }
+  .brief__name { grid-column: 2 / span 3; grid-row: 1; align-self: baseline; }   /* baseline: the h4's first line */
+  .brief__what { grid-column: 5 / -1; grid-row: 1; align-self: baseline; }
+  .brief__plate { grid-column: 2 / span 3; grid-row: 2; margin-block-end: 0; }
+  .brief__chips { grid-column: 5 / -1; grid-row: 2; align-self: start; }
+}
+
+/* ---- Desktop: one dense line. The chips sit under `what`; the thumbnail alone holds the last three columns,
+        capped (3:2, about 140 px tall) and set flush right, so a row stays about as tall as its text. ---- */
+@media (min-width: 1024px) {
+  .brief__card {
+    grid-template-rows: auto 1fr;   /* the thumbnail's extra height goes under the chips, not above them */
+    row-gap: var(--sp-s);
+    padding-block: var(--sp-l);
+  }
+  /* The name scales with its column (2.3vw, up to --step-2), so the longest name ('LeetCode Solutions') stays on
+     one line from 1024 px. */
+  .brief__name { grid-column: 2 / span 4; }
+  .brief__title { font-size: min(var(--step-2), 2.3vw); }
+  .brief__what { grid-column: 6 / span 4; }
+  .brief__chips { grid-column: 6 / span 4; grid-row: 2; }
+  .brief__plate {
+    grid-column: 10 / -1;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    inline-size: min(100%, 13rem);
+  }
+}

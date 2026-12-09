@@ -1,0 +1,220 @@
+/* =====================================================================
+   src/styles/tokens.css: SPECIMEN design tokens.
+   Ink (dark) is the default edition. Paper is opt-in: :root[data-edition="paper"].
+   Contrast ratios for these exact values: docs/DESIGN_SPEC.md §3.1.
+   ===================================================================== */
+
+/* Registered properties for metric-locked axis animation.
+   inherits:false properties MUST be set/animated on the exact element that reads them
+   (pseudo-elements do not inherit them either):
+   --build   : each .ch (masthead) and .logotype__txt (header) --gbuild : .mast-line (line guides)
+   --lens    : each .ch                                          --squeeze : .locked__box (h2)        */
+@property --build    { syntax: '<number>'; inherits: false; initial-value: 0; } /* 1 = proof, 0 = compiled */
+@property --gbuild   { syntax: '<number>'; inherits: false; initial-value: 0; } /* masthead line guides: 1 = proof */
+@property --spec     { syntax: '<number>'; inherits: true;  initial-value: 0; } /* scroll/toggle decompile */
+@property --lens     { syntax: '<number>'; inherits: false; initial-value: 0; } /* inspector proximity */
+@property --squeeze  { syntax: '<number>'; inherits: false; initial-value: 0; } /* h2 unsqueeze, 1 = condensed */
+/* Project hairline scale, 0 = undrawn: the static state of the .brief and .feature__fact hairlines. The pseudo-elements
+   read it through `--rule-draw: inherit` (brief-row.css, feature-spread.css); registered so a change restyles the
+   row alone, not every descendant (plates included). projects.motion.ts draws the lines by animating the
+   pseudo-elements' transform directly (composited), not this property. */
+@property --rule-draw { syntax: '<number>'; inherits: false; initial-value: 1; }
+/* No --progress property: the header progress beam animates transform on its own element (§6.1). */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- Colour: Ink ---- */
+  --bg: #0A0A0B;
+  --bg-rgb: 10 10 11;
+  --bg-raised: #111113;
+  --surface: #161618;
+  --surface-hover: #1D1D20;
+  --line: #2A2A2F;
+  --line-strong: #6B6B73;
+  --text: #F2F0EA;
+  --text-2: #B8B6AF;
+  --text-3: #8E8C85;
+  --accent: #FF5B22;
+  --accent-hover: #FF7A47;
+  --accent-core: #FFC9B3;
+  --signal: #FF5B22;          /* constant accent: never remapped by .on-accent */
+  --signal-hover: #FF7A47;
+  --on-accent: #0A0A0B;
+  --on-accent-2: #2A1208;
+  --danger: #FF8A80;
+  --focus: var(--accent);
+  --tint: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --selection-bg: var(--accent);
+  --selection-fg: var(--on-accent);
+
+  /* ---- Effects ---- */
+  --panel-bg: linear-gradient(160deg, #FF6A35 0%, #FF5B22 45%, #F04A12 100%);
+  --beam: linear-gradient(90deg, transparent 0%, var(--accent) 30%, var(--accent-core) 50%, var(--accent) 70%, transparent 100%);
+  --rule-lit: color-mix(in srgb, var(--accent) 40%, var(--line));
+  --glow-beam: 0 0 12px rgb(255 91 34 / .55), 0 0 2px rgb(255 201 179 / .9);
+  --scan: linear-gradient(90deg, transparent 42%, rgb(255 91 34 / .28) 50%, transparent 58%);
+  --scan-blend: screen;
+  --grain-image: url('/grain.png');
+  --plate-line: rgb(242 240 234 / .16);
+  --plate-grid: rgb(242 240 234 / .06);
+  --plate-vignette: radial-gradient(80% 80% at 50% 40%, transparent 60%, rgb(0 0 0 / .35));
+  --header-bg: rgb(var(--bg-rgb) / .92);
+
+  /* ---- Type ---- */
+  /* --font-sans and --font-mono are emitted by Astro's <Font> component (hashed family + metric fallback). */
+  --font-display-fallback: "Mona Display Fallback", sans-serif;
+  --step--2: clamp(0.75rem, 0.7292rem + 0.0926vw, 0.8125rem);
+  --step--1: clamp(0.8125rem, 0.7917rem + 0.0926vw, 0.875rem);
+  --step-0:  clamp(1rem, 0.9583rem + 0.1852vw, 1.125rem);
+  --step-1:  clamp(1.1875rem, 1.0833rem + 0.463vw, 1.5rem);
+  --step-2:  clamp(1.5rem, 1.3333rem + 0.7407vw, 2rem);
+  --step-3:  clamp(2rem, 1.5rem + 2.2222vw, 3.5rem);
+  --step-4:  clamp(2.75rem, 1.6667rem + 4.8148vw, 6rem);
+  --step-5:  clamp(4rem, 2.3333rem + 7.4074vw, 9rem);
+  --wght-body: 380;
+  --wght-lead: 400;
+  --measure: 62ch;
+  --measure-lead: 34ch;
+
+  /* ---- Layout ---- */
+  --gutter: clamp(1rem, 0.8333rem + 0.7407vw, 1.5rem);
+  --margin: clamp(1.25rem, 0.3333rem + 4.0741vw, 4rem);
+  --container: min(100% - 2 * var(--margin), 1760px);
+  --header-h: 64px;
+  /* Capped by the height too: unchanged on portrait phones, tablets and 900 px tall desktops, shorter on laptops
+     (1280 x 720: 160 px), landscape phones (22-28 px) and 400 % zoom (8 px), so an anchor jump lands the heading
+     near the top of the screen. */
+  --section-y: min(clamp(6rem, 4rem + 8.8889vw, 12rem), max(.5rem, 40svh - 8rem));
+  --head-gap: clamp(3rem, 2rem + 4.4444vw, 6rem);
+  --sp-3xs: .25rem;
+  --sp-2xs: .5rem;
+  --sp-xs: .75rem;
+  --sp-s: 1rem;
+  --sp-m: 1.5rem;
+  --sp-l: 2rem;
+  --sp-xl: 3rem;
+  --sp-2xl: 4rem;
+  --sp-3xl: 6rem;
+  --sp-4xl: 8rem;
+  --sp-5xl: 12rem;
+  --radius-chip: 2px;
+  --hairline: 1px solid var(--line);
+  --hairline-strong: 1px solid var(--line-strong);
+  --z-raised: 1;
+  --z-link: 2;
+  --z-chip: 10;
+  --z-header: 50;
+  --z-toast: 150;
+  --z-skip: 200;
+
+  /* ---- Motion ---- */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-snap: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-glide: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-exit: cubic-bezier(0.5, 0, 0.75, 0);
+  --dur-instant: 100ms;
+  --dur-fast: 200ms;
+  --dur-base: 400ms;
+  --dur-slow: 700ms;
+  --dur-reveal: 900ms;
+  --dur-epic: 1100ms;
+  --stagger-char: 60ms;
+  --stagger-word: 30ms;
+  --stagger-line: 90ms;
+  --stagger-item: 60ms;
+  --stagger-cell: 40ms;
+}
+
+@media (min-width: 1024px) { :root { --header-h: 72px; } }
+
+:root[data-edition="paper"] {
+  color-scheme: light;
+  --bg: #F2F0EA;
+  --bg-rgb: 242 240 234;
+  --bg-raised: #E9E6DE;
+  --surface: #FAF9F6;
+  --surface-hover: #FFFFFF;
+  --line: #D5D1C7;
+  --line-strong: #7F7B72;
+  --text: #121211;
+  --text-2: #46443E;
+  --text-3: #625F58;
+  --accent: #B83C0C;
+  --accent-hover: #9E330A;
+  --accent-core: #B83C0C;
+  --signal: #B83C0C;
+  --signal-hover: #9E330A;
+  --on-accent: #FFFFFF;
+  --on-accent-2: #FFE9DF;
+  --danger: #B3261E;
+  /* Derived tokens (--focus, --tint, --beam, --rule-lit, --selection-*) need no redeclaration here:
+     this rule matches the same element as :root, so they resolve against Paper's values. */
+  --panel-bg: linear-gradient(160deg, #B83C0C 0%, #A8360A 100%);
+  --glow-beam: none;
+  --scan: linear-gradient(90deg, transparent 42%, rgb(184 60 12 / .28) 50%, transparent 58%);
+  --scan-blend: multiply;
+  --grain-image: none;
+  --plate-line: rgb(18 18 17 / .18);
+  --plate-grid: rgb(18 18 17 / .06);
+  --plate-vignette: none;
+  --wght-body: 420;
+  --wght-lead: 420;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-2: #D9D7D0;
+    --text-3: #B8B6AF;
+    --line: #4A4A50;
+    --line-strong: #9A98A0;
+    --glow-beam: none;
+    --grain-image: none;
+    --scan: none;
+  }
+  :root[data-edition="paper"] {
+    --text-2: #2E2D29;
+    --text-3: #46443E;
+    --line: #9C978C;
+    --line-strong: #5E5A52;
+    --scan: none;          /* the Paper rule above (0,2,0) would otherwise win over :root's --scan: none */
+    --glow-beam: none;
+    --grain-image: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --header-bg: var(--bg-raised); }
+}
+
+/* ---- Accent panel scope (§3.1.2a). Redeclare EVERY token a component may read:
+        tokens derived at :root were computed there and would leak the page accent. ---- */
+.on-accent {
+  --text: var(--on-accent);
+  --text-2: var(--on-accent-2);
+  --text-3: var(--on-accent-2);
+  --danger: var(--on-accent);                 /* always paired with a text prefix */
+  --focus: var(--on-accent);
+  --accent: var(--on-accent);                 /* all non-text marks: crop marks, squares, underlines */
+  --accent-hover: var(--on-accent-2);
+  --accent-core: var(--on-accent);
+  --line: color-mix(in srgb, var(--on-accent) 30%, transparent);
+  --line-strong: var(--on-accent);
+  --rule-lit: color-mix(in srgb, var(--on-accent) 30%, transparent);
+  --hairline: 1px solid var(--line);          /* derived at :root, so redeclared to pick up the panel lines */
+  --hairline-strong: 1px solid var(--line-strong);
+  --beam: linear-gradient(90deg, transparent, var(--on-accent), transparent);
+  --glow-beam: none;
+  --tint: transparent;
+  --selection-bg: var(--on-accent);
+  --selection-fg: var(--signal);
+  /* Button tokens (§5.1): the inverted look inside the panel. */
+  --btn-bg: var(--on-accent);
+  --btn-fg: var(--signal);
+  --btn-bg-hover: var(--on-accent-2);
+  --btn-fg-hover: var(--signal);
+  --btn2-bg-hover: var(--on-accent);
+  --btn2-fg-hover: var(--signal);
+  --btn2-border-hover: var(--on-accent);
+  color: var(--text);
+}

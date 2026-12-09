@@ -1,0 +1,134 @@
+---
+/**
+ * 404 (docs/DESIGN_SPEC.md §6.10). Built as dist/404.html and served for any missing path at any depth, so every
+ * URL is root-absolute and Header/Footer use their `sub` variant (/#id links, Back to top -> #main).
+ * noindex: no canonical, no og:url. No motion bundle (main.ts skips tier 2 on data-page="404").
+ *
+ * Content: the permanently decompiled `404` (FittedLine, static, with line guides; decorative), the h1, the body,
+ * a mono request readout whose path modules/not-found.ts fills from location.pathname (textContent), and the
+ * ways back.
+ *
+ * Above the fold (h1 and the way home in the first viewport, 320 x 568 up): the numerals are capped by the
+ * viewport height as well as by 60rem (--nf-max, FittedLine's max). Desktop: the numerals span cols 1-8, the
+ * text cols 9-12 beside them, from their top. Tablet: cols 1-8, stacked. Mobile: stacked.
+ * The text measures are in em, not ch: ch is the advance of "0", which differs between the metric-matched
+ * fallback and Mona Sans, and would re-break the lines when the font swaps in (layout shift).
+ * Print: the ways back are hidden (a button without its fill reads as stray text on paper).
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArrowLink from '../components/ui/ArrowLink.astro';
+import Button from '../components/ui/Button.astro';
+import FittedLine from '../components/ui/FittedLine.astro';
+import Icon from '../components/ui/Icon.astro';
+import { copy } from '../data/copy';
+
+const t = copy.notFound;
+---
+
+<BaseLayout page="404" noindex title={t.title}>
+  <div class="nf wrap grid">
+    <div class="nf__numerals">
+      <FittedLine key="404" decompile="static" ariaHidden max="var(--nf-max)" />
+    </div>
+    <div class="nf__text">
+      <h1 class="nf__title">{t.h1}</h1>
+      <p class="nf__body">{t.body.text}</p>
+      <p class="nf__readout mono" data-module="not-found" data-module-load="eager">
+        <span class="nf__method">GET</span>
+        <span class="nf__path" data-path>{t.pathFallback}</span>
+        <span class="nf__arrow"><Icon name="arrow-right" size={16} /></span>
+        <span class="nf__status">404</span>
+      </p>
+      <div class="nf__links" data-print="hide">
+        <Button variant="primary" href="/" icon="right">{t.primary}</Button>
+        <ArrowLink class="nf__secondary" href="/#projects" label={t.secondary} direction="right" />
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  /* The static numerals' line box is .74 of their width tall (line-height .9 over a 1.2143 em advance,
+     type-metrics.json), so a width cap of 1.35 x the height left for them keeps them inside it. Stacked, the
+     text under them takes up to 23rem down to the primary link (320 px wide: h1 2 lines, body 4). */
+  .nf {
+    --nf-top: calc(var(--header-h) + var(--sp-m));
+    --nf-max: max(8rem, min(60rem, (100svh - var(--nf-top) - 23rem) * 1.35));
+    row-gap: var(--sp-m);
+    padding-block: var(--nf-top) var(--section-y);
+  }
+  .nf__numerals,
+  .nf__text { grid-column: 1 / -1; }
+
+  /* Decorative proof numerals: the guides (dashed box, cap and baseline hairlines) come from FittedLine. */
+  .nf__numerals { color: var(--text); }
+
+  .nf__text {
+    display: grid;
+    justify-items: start;
+    gap: var(--sp-m);
+  }
+  .nf__title {
+    max-inline-size: 12.5em;      /* 18 zeros of Mona Sans 700 / 112.5 */
+    font-size: var(--step-3);
+    font-weight: 700;
+    font-stretch: 112.5%;
+    line-height: 1;
+    letter-spacing: -.02em;
+  }
+  .nf__body {
+    max-inline-size: 28em;        /* 46 zeros of Mona Sans 400 */
+    color: var(--text-2);
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+  }
+
+  /* Request readout, as a network-panel row: GET | path | -> 404. A long path wraps inside its own column. */
+  .nf__readout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: baseline;
+    column-gap: var(--sp-xs);
+    max-inline-size: 100%;
+    padding: var(--sp-2xs) var(--sp-xs);
+    border: var(--hairline);
+    background-color: var(--surface);
+    color: var(--text-2);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+  .nf__method { color: var(--text-3); }
+  .nf__path {
+    min-inline-size: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+  .nf__arrow {
+    display: inline-flex;
+    align-self: start;
+    margin-block-start: calc((1.5em - 16px) / 2);   /* centred on the first line */
+    color: var(--text-3);
+  }
+  .nf__status { color: var(--accent); font-weight: 500; }
+
+  .nf__links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-s) var(--sp-l);
+    margin-block-start: var(--sp-2xs);
+  }
+  .nf__links .nf__secondary { padding-block: var(--sp-2xs); }
+
+  @media (min-width: 1024px) {
+    .nf {
+      --nf-top: calc(var(--header-h) + var(--sp-xl));
+      --nf-max: min(60rem, (100svh - var(--nf-top) - var(--sp-xl)) * 1.35);
+      align-items: start;
+    }
+    .nf__numerals { grid-column: 1 / span 8; }
+    .nf__text { grid-column: 9 / -1; }
+  }
+</style>

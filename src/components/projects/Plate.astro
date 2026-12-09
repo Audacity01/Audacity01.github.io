@@ -1,0 +1,99 @@
+---
+/**
+ * Plate.astro: a generative project plate (docs/DESIGN_SPEC.md §6.5.5). Inline SVG, zero runtime JS.
+ *
+ * Layers, back to front: --surface, the 24-unit grid and the 1 px inset frame (static SVG), the motif (or a real
+ * cover image) in `.plate__layer`, the Ink vignette, the mono labels (FIG. index top-left, stack bottom-left), and
+ * CropMarks outside the frame. The motif comes from src/lib/plates/motifs/<cover.motif>.ts, seeded with
+ * mulberry32(fnv1a(cover.seed ?? slug)), so every build draws the same plate; the build fails if a plate exceeds
+ * 150 elements or has anything but exactly one accent element.
+ *
+ * Hooks: `.plate__frame` develops (data-reveal="develop"); the layer's content (`.plate__art`, `.plate__img`) is its
+ * [data-develop-art] (scale 1.06 to 1), and on spreads only `.plate__layer` is its [data-parallax] (yPercent ±4; the
+ * frame clips it and is the trigger). Never both on one element: GSAP owns the parallax element's inline transform
+ * and would fold a held develop scale on that element into it for good. Card one-shots (§6.5.4) play when an
+ * ancestor [data-card] is hovered (fine pointer), contains focus, or gets `.is-active` (touch, project-activate.ts);
+ * reduced motion shows the final state without motion.
+ *
+ * Real images: set cover.image ('projects/<file>.webp' under src/assets) and cover.imageAlt; cover.style 'image'
+ * (default when an image is set) or 'both' (the motif over it at 8%). No component edit is needed.
+ *
+ * Styles: ./plate.css, deferred on the home page, inlined on the case study (spec §8).
+ */
+import { Picture } from 'astro:assets';
+import CropMarks from '../ui/CropMarks.astro';
+import type { PlateMotif, Project } from '../../data/types';
+import { asset } from '../../lib/images';
+import { assertLimits, frameMarkup, motifContext, serialize, VIEWBOX, type Motif, type PlateSize } from '../../lib/plates/frame';
+import { createRng } from '../../lib/plates/prng';
+import { bids } from '../../lib/plates/motifs/bids';
+import { flow } from '../../lib/plates/motifs/flow';
+import { ledger } from '../../lib/plates/motifs/ledger';
+import { pegboard } from '../../lib/plates/motifs/pegboard';
+import { pipe } from '../../lib/plates/motifs/pipe';
+import { seam } from '../../lib/plates/motifs/seam';
+import { tree } from '../../lib/plates/motifs/tree';
+
+interface Props {
+  project: Project;
+  size: PlateSize;
+  /** Loading of a cover image (eager above the fold, e.g. the case page's Fig. CS-1). */
+  loading?: 'eager' | 'lazy';
+  /** Figure number in the top-left label; defaults to the project index. */
+  fig?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const MOTIFS: Record<PlateMotif, Motif> = { seam, bids, ledger, pipe, pegboard, flow, tree };
+/** Rendered widths per size, for a cover image's srcset (container max 1760 px). */
+const SIZES: Record<PlateSize, string> = {
+  spread: '(min-width: 1920px) 1030px, (min-width: 1024px) 56vw, 92vw',
+  brief: '(min-width: 1024px) 208px, (min-width: 640px) 36vw, 92vw',
+  case: '(min-width: 1920px) 1760px, 92vw',
+};
+
+const { project, size, loading = 'lazy', fig = project.index, class: className, ...rest } = Astro.props;
+const { cover } = project;
+const view = VIEWBOX[size];
+const viewBox = `0 0 ${view.w} ${view.h}`;
+const style = cover.image ? (cover.style ?? 'image') : 'art';
+const image = style === 'art' ? undefined : cover.image;
+const motif = style === 'image' ? null : MOTIFS[cover.motif](motifContext(project, size, createRng(cover.seed ?? project.slug)));
+if (motif) assertLimits(`${project.slug} (${size})`, motif.els);
+const legend = motif?.legend ?? [];
+/** A real image with alt text is content; otherwise the whole plate is decoration (the card text carries the meaning). */
+const described = Boolean(image && cover.imageAlt);
+/** §6.5.4: parallax on spreads and the feature image plate only, so at most 3 ScrollTriggers. */
+const parallax = size === 'spread' ? '0.04' : undefined;
+const stack = [
+  ...project.stack.map((label) => ({ label, mark: legend.find((l) => l.label === label)?.mark })),
+  ...legend.filter((l) => !project.stack.includes(l.label)).map((l) => ({ label: l.label, mark: l.mark })),
+];
+---
+
+<div class:list={['plate', `plate--${size}`, className]} aria-hidden={described ? undefined : 'true'} {...rest}>
+  <div class="plate__frame" data-reveal="develop">
+    <svg class="plate__base" viewBox={viewBox} aria-hidden="true" set:html={frameMarkup(size)} />
+    <div class="plate__layer" data-parallax={parallax}>
+      {image && (
+        <Picture
+          src={asset(image)}
+          alt={cover.imageAlt ?? ''}
+          formats={['avif', 'webp']}
+          widths={[480, 800, 1200, 1600]}
+          sizes={SIZES[size]}
+          loading={loading}
+          class="plate__img"
+          data-develop-art
+        />
+      )}
+      {motif && <svg class:list={['plate__art', image && 'plate__art--over']} viewBox={viewBox} aria-hidden="true" data-develop-art set:html={serialize(motif.els)} />}
+    </div>
+    <span class="plate__label plate__label--fig mono-label" aria-hidden="true">FIG. {fig}</span>
+    <span class="plate__label plate__label--stack mono-label" aria-hidden="true">{stack.map((item, i) => (
+      <>{i > 0 && ' · '}<span class:list={[item.mark && ['plate__mark', `plate__mark--${item.mark}`]]}>{item.label}</span></>
+    ))}</span>
+  </div>
+  <CropMarks />
+</div>

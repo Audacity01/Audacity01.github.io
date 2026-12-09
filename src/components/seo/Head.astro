@@ -1,0 +1,57 @@
+---
+/**
+ * Head.astro: the contents of <head>, in the order of docs/DESIGN_SPEC.md §4.10. BaseLayout wraps it in <head>.
+ * `noindex` pages (the 404) get no canonical and no og:url: Astro emits them as /404.html, so a canonical would
+ * point at a URL that itself returns 404.
+ */
+import { Font } from 'astro:assets';
+import HeadScript from './HeadScript.astro';
+import JsonLd from './JsonLd.astro';
+import { profile } from '../../data/profile';
+import { site } from '../../data/site';
+import { canonicalUrl, ogImage, type JsonLd as JsonLdNode } from '../../lib/seo';
+
+interface Props {
+  /** Full document title. */
+  title: string;
+  description: string;
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+  jsonLd?: readonly JsonLdNode[];
+}
+
+const { title, description, noindex = false, ogType = 'website', jsonLd = [] } = Astro.props;
+const canonical = noindex ? undefined : canonicalUrl(Astro.url.pathname);
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{canonical && <link rel="canonical" href={canonical} />}
+<Font cssVariable="--font-sans" preload />
+<Font cssVariable="--font-mono" />
+<meta name="theme-color" content={site.themeColor.ink} />
+<meta name="color-scheme" content="dark light" />
+<HeadScript />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta property="og:type" content={ogType} />
+{canonical && <meta property="og:url" content={canonical} />}
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:site_name" content={profile.name} />
+<meta property="og:locale" content={site.locale} />
+<meta property="og:image" content={ogImage.url} />
+<meta property="og:image:width" content={String(ogImage.width)} />
+<meta property="og:image:height" content={String(ogImage.height)} />
+<meta property="og:image:alt" content={ogImage.alt} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage.url} />
+<meta name="twitter:image:alt" content={ogImage.alt} />
+{noindex && <meta name="robots" content="noindex" />}
+{jsonLd.length > 0 && <JsonLd data={jsonLd} />}

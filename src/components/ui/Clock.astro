@@ -1,0 +1,51 @@
+---
+/**
+ * Clock.astro (docs/DESIGN_SPEC.md §5.14): the owner's local time. core/clock.ts fills every [data-clock] on
+ * minute boundaries (time zone in data-clock-tz). The time is visual only (aria-hidden, hidden without JS);
+ * the visually hidden sibling names the place for screen readers. Not a live region. Not printed: the time of
+ * printing means nothing on paper.
+ */
+import { profile } from '../../data/profile';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+
+/**
+ * The zone's UTC offset in minutes when it is the same all year (no daylight saving), else undefined. With it,
+ * core/clock.ts formats the time with plain arithmetic: the first Intl.DateTimeFormat with a timeZone loads the
+ * ICU zone data, about 20 ms of main thread inside the first-render task (§8). Zones with DST keep Intl.
+ */
+function fixedOffset(zone: string): number | undefined {
+  const year = new Date().getUTCFullYear();
+  const offsets = new Set<number>();
+  try {
+    for (const y of [year, year + 1]) for (const month of [0, 6]) {
+      const name = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
+        .formatToParts(new Date(Date.UTC(y, month, 1))).find((p) => p.type === 'timeZoneName')?.value ?? '';
+      const m = /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec(name);
+      if (!m) return undefined;
+      offsets.add(m[1] ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0);
+    }
+  } catch {
+    return undefined;
+  }
+  return offsets.size === 1 ? [...offsets][0] : undefined;
+}
+const offset = fixedOffset(profile.timeZone);
+---
+
+<span class:list={['clock', className]} data-clock data-clock-tz={profile.timeZone} data-clock-offset={offset} aria-hidden="true" data-js-only data-print="hide" {...rest}>--:--</span><span class="visually-hidden">{profile.location}, {profile.tzLabel}</span>
+
+<style is:global>
+  .clock {
+    display: inline-block;
+    min-inline-size: 5ch;
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-feature-settings: "zero" 1;
+  }
+</style>

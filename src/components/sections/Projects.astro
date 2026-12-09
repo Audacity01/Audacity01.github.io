@@ -1,0 +1,57 @@
+---
+/**
+ * Projects.astro: §03 "Selected work" (docs/DESIGN_SPEC.md §6.5). Tiers come from src/data/projects.ts:
+ * the feature spread (MouseBridge, with the EdgeCrossing demo), the spreads (03.2, 03.3, mirrored in turn) and
+ * the briefs ledger (03.4-03.7). The deck comes from SectionShell.
+ *
+ * Screen tiers are data-print="hide"; the printed CV gets the plain list at the end instead (data-print="only":
+ * every project with its stack and its URL as visible text; a project whose link is withheld prints without one).
+ * Cards (spreads and briefs) sit inside the project-activate module root, which plays their one-shot once on
+ * touch screens as they cross the viewport centre; the demo stays outside it, so the loader never replays a
+ * demo button click on this root. Section motion: src/scripts/motion/sections/projects.motion.ts.
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): the section, each spread and the briefs ledger are deferred blocks (the
+ * feature spread defers its own header, figure and text), so the section is released in short tasks. Not each brief
+ * row: a row's paint containment would clip its focus ring (drawn 16 px outside the row) until the release, and for
+ * good without JS. Placeholders: measured heights at 412 and 1440 px.
+ *
+ * Styles: ./projects.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import BriefRow from '../projects/BriefRow.astro';
+import FeatureSpread from '../projects/FeatureSpread.astro';
+import ProjectSpread from '../projects/ProjectSpread.astro';
+import SectionShell from '../ui/SectionShell.astro';
+import { cvAttrs } from '../../lib/cv';
+import { copy } from '../../data/copy';
+import { projects } from '../../data/projects';
+import type { Project } from '../../data/types';
+
+const all: readonly Project[] = projects;
+const features = all.filter((p) => p.tier === 'feature');
+const spreads = all.filter((p) => p.tier === 'spread');
+const briefs = all.filter((p) => p.tier === 'brief');
+const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? '';
+---
+
+<SectionShell id="projects" motion="projects" cv={[6210, 4365]}>
+  <div class="projects">
+    {features.map((p) => <FeatureSpread project={p} />)}
+
+    <div class="projects__cards" data-module="project-activate">
+      {spreads.map((p, i) => <ProjectSpread project={p} mirror={i % 2 === 1} />)}
+
+      {briefs.length > 0 && (
+        <div class="briefs grid" data-print="hide" {...cvAttrs([2030, 880])}>
+          <h3 id="projects-briefs-title" class="briefs__title" data-reveal="lift">{copy.projects.briefsHeading}</h3>
+          <ul class="briefs__list" role="list" aria-labelledby="projects-briefs-title" data-briefs>
+            {briefs.map((p) => <BriefRow project={p} />)}
+          </ul>
+        </div>
+      )}
+    </div>
+
+    <ul class="projects__print" data-print="only">
+      {all.map((p) => <li>{p.index} {p.name}: {p.what} ({p.stack.join(' · ')}){url(p) && <> <span class="projects__url">{url(p)}</span></>}</li>)}
+    </ul>
+  </div>
+</SectionShell>

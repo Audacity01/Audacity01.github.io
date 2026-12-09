@@ -1,0 +1,68 @@
+---
+/**
+ * ProjectSpread.astro: a spread-tier project, 03.2 and 03.3 (docs/DESIGN_SPEC.md §6.5.2, §6.5.4).
+ *
+ * Text: index, the h3 link, `what`, then `summary` (only when the project has one: what it is and how it's built),
+ * the stack chips and the GitHub cue.
+ * Desktop: a 4:3 plate in cols 1-7 and the text in cols 9-12; `mirror` swaps them (text 1-4, plate 6-12).
+ * Tablet: plate across all 8 columns, then the text in cols 1-6. Mobile: plate, then text.
+ * The whole card is one tab stop: the h3 holds the only link, stretched over the card by its ::after. The plate
+ * and the GitHub cue are decorative (aria-hidden). The h3, its link and the article are named by the project name
+ * alone; an external link's destination (e.g. "(GitHub repository)") is an sr-only span after the h3 that the link
+ * points to with aria-describedby, so it never becomes part of the heading or the article name.
+ * Card one-shots (hover on fine pointers, focus inside, or `.is-active` from project-activate.ts on touch): crop
+ * marks open, the plate plays its motif, the title underline draws, the cue arrow edge-crosses.
+ * No link: a project with no case study and no link, whose link is held back on purpose (`linkWithheld`, listed by
+ * check-content), renders its h3 as plain text with no cue, so the card is not a tab stop; the plate still plays.
+ * Any other project without a link throws.
+ *
+ * Styles: ./project-spread.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Icon from '../ui/Icon.astro';
+import Plate from './Plate.astro';
+import StackChips from './StackChips.astro';
+import { cvAttrs } from '../../lib/cv';
+import { copy } from '../../data/copy';
+import type { Project } from '../../data/types';
+import { externalSuffix } from '../../lib/derive';
+
+interface Props {
+  project: Project;
+  /** Mirrored layout on desktop (text left, plate right). */
+  mirror?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { project, mirror = false, class: className, ...rest } = Astro.props;
+const external = project.links.repo ?? project.links.releases;
+// §6.5.6: a written case study gets the link; everything else goes straight to its repository.
+const href = project.caseStudy ? `/work/${project.caseStudy}/` : external;
+if (!href && !project.linkWithheld) throw new Error(`ProjectSpread: project "${project.slug}" has no repo, releases or case study link.`);
+const suffix = href && !project.caseStudy ? externalSuffix({ href }).trim() : '';
+const titleId = `project-${project.slug}-title`;
+const destId = `project-${project.slug}-dest`;
+---
+
+<article
+  id={`project-${project.slug}`}
+  class:list={['spread', 'grid', mirror && 'spread--mirror', className]}
+  aria-labelledby={titleId}
+  data-card
+  data-print="hide"
+  {...cvAttrs([670, 570])}
+  {...rest}
+>
+  <div class="spread__plate"><Plate project={project} size="spread" /></div>
+  <div class="spread__text" data-reveal-group>
+    <p class="spread__index mono-label" data-reveal-item>{project.index}</p>
+    <div class="spread__body">
+      <h3 id={titleId} class="spread__title" data-reveal-item>{href ? <a class="stretched spread__link" href={href} aria-describedby={suffix ? destId : undefined}>{project.name}</a> : project.name}</h3>
+      {suffix && <span id={destId} class="visually-hidden">{suffix}</span>}
+      <p class="spread__what" data-reveal-item>{project.what}</p>
+      {project.summary && <p class="spread__summary" data-reveal-item>{project.summary}</p>}
+      <StackChips stack={project.stack} class="spread__chips" data-reveal-item />
+      {href && <p class="spread__cue mono-label" aria-hidden="true" data-reveal-item>{project.caseStudy ? copy.projects.readCase : copy.common.github}<span class="spread__arrow"><Icon name={project.caseStudy ? 'arrow-right' : 'arrow-up-right'} size={16} /></span></p>}
+    </div>
+  </div>
+</article>

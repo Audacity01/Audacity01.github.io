@@ -1,0 +1,20 @@
+---
+/**
+ * EditionToggle.astro: "Light edition" (docs/DESIGN_SPEC.md §4.9, §5.10). Pressed = Paper.
+ * Persists localStorage.edition and updates data-edition, theme-color and color-scheme (core/toggles.ts); the
+ * switch runs inside the edition-wipe view transition under full motion. Markup and styles: Toggle.astro.
+ *
+ * variant="icon": header (>= 1024 px), 44 x 44 with a tooltip. variant="text": footer and index sheet.
+ */
+import Toggle from './Toggle.astro';
+
+interface Props {
+  variant: 'icon' | 'text';
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { variant, ...rest } = Astro.props;
+---
+
+<Toggle kind="edition" variant={variant} {...rest} />

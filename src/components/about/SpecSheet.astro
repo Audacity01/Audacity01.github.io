@@ -1,0 +1,46 @@
+---
+/**
+ * SpecSheet.astro: the About spec sheet (docs/DESIGN_SPEC.md §6.3), a <dl> of hairline rows.
+ *
+ * The rows are derive.specSheet(), rendered in a loop: Role, Based in, Daily stack. No row text lives here; the
+ * labels come from copy.about.specLabels.
+ *
+ * Layout: the <dl> is a subgrid of whatever grid columns it is given, so labels and values snap to the page grid.
+ * From 640 px a row is label | value; values start at the sheet's grid line --spec-split (default 4), which the
+ * parent sets (About: tablet cols 1–8 with values from col 4; desktop cols 5–12 with values from col 9, on the
+ * second paragraph's axis). Below 640 px each label stacks above its value. A list value ('C# · .NET · …', split
+ * by derive.listItems()) is a <ul role="list">, so screen readers get separate items. It wraps only between items,
+ * and no line starts or ends with a separator: a decorative '·' (CSS) hangs just outside each item's start, and the
+ * list clips it at the start of a line (spec-sheet.css).
+ *
+ * Rules: every row draws its top hairline as ::before (the last row also draws the closing one as ::after), scaled
+ * by --draw (unset = 1, the drawn line: the static and print state). about.motion.ts draws each line by animating
+ * the pseudo-element's transform from scaleX(0) (a held Web Animation, composited), then lifts the text.
+ * Nothing is pre-hidden by CSS; print neutralises any motion state left inline.
+ *
+ * Styles: ./spec-sheet.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import { listItems, specSheet } from '../../lib/derive';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+/** List values ('C# · .NET · …') are split into items; the separators are drawn by CSS. */
+const rows = specSheet().map((row) => ({ ...row, items: listItems(row.value) }));
+---
+
+<dl class:list={['spec', className]} data-spec-sheet {...rest}>
+  {rows.map((row) => (
+    <div class="spec__row" data-spec-row>
+      <dt class="spec__label mono-label">{row.label}</dt>
+      {row.items.length > 1 ? (
+        <dd class="spec__value"><ul class="spec__list" role="list">{row.items.map((item, i) => <>{i > 0 && ' '}<li>{item}</li></>)}</ul></dd>
+      ) : (
+        <dd class="spec__value">{row.value}</dd>
+      )}
+    </div>
+  ))}
+</dl>

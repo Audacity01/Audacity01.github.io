@@ -1,0 +1,118 @@
+---
+/**
+ * Button.astro (docs/DESIGN_SPEC.md §5.1). An <a> when `href` is set, otherwise a <button>.
+ * The label is the default slot. Colours come from the --btn-* tokens with page fallbacks, so the .on-accent
+ * scope inverts every button without a prop. Arrow icons play the edge-crossing motif on hover and focus.
+ * A named `icon` slot replaces the icon glyph (CopyButton uses it for its copy/check pair).
+ */
+import Icon from './Icon.astro';
+import { externalSuffix } from '../../lib/derive';
+
+interface Props {
+  href?: string;
+  variant: 'primary' | 'secondary';
+  size?: 'md' | 'sm';
+  icon?: 'down' | 'right' | 'external' | 'copy' | 'document';
+  type?: 'button' | 'submit';
+  /** sr-only destination suffix, e.g. '(PDF)'. External hrefs get derive.externalSuffix() when omitted. */
+  dest?: string;
+  download?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const GLYPH = { down: 'arrow-down', right: 'arrow-right', external: 'arrow-up-right', copy: 'copy', document: 'document' } as const;
+
+const { href, variant, size = 'md', icon, type = 'button', dest, download = false, class: className, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'button';
+const own = href ? { href, download } : { type };
+const suffix = dest ? ` ${dest.trim()}` : href && /^(https?:|mailto:)/.test(href) ? externalSuffix({ href }) : '';
+const hasIconSlot = Astro.slots.has('icon');
+---
+
+<Tag class:list={['btn', `btn--${variant}`, `btn--${size}`, className]} {...own} {...rest}>
+  <span class="btn__label"><slot /></span>{suffix && <span class="visually-hidden">{suffix}</span>}{(icon || hasIconSlot) && (
+    <span class="btn__icon" aria-hidden="true">{hasIconSlot ? <slot name="icon" /> : icon && <Icon name={GLYPH[icon]} size={16} />}</span>
+  )}
+</Tag>
+
+<style is:global>
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-block: var(--sp-2xs);
+    border: 1px solid transparent;
+    border-radius: 0;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: .005em;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--dur-fast) var(--ease-snap),
+      color var(--dur-fast) var(--ease-snap),
+      border-color var(--dur-fast) var(--ease-snap),
+      transform var(--dur-instant) var(--ease-snap);
+  }
+  .btn--md { min-block-size: 48px; padding-inline: 20px; }
+  @media (min-width: 480px) { .btn--md { padding-inline: 24px; } }
+  .btn--sm { min-block-size: 40px; padding-inline: 16px; }
+  /* 40 px box, 44 px hit area. */
+  .btn--sm::before { content: ''; position: absolute; inset: -2px 0; }
+
+  /* --btn-* tokens are undefined on the page (fallbacks apply) and set by the .on-accent scope (§3.1.2a). */
+  .btn--primary {
+    background-color: var(--btn-bg, var(--accent));
+    color: var(--btn-fg, var(--on-accent));
+  }
+  .btn--primary:hover {
+    background-color: var(--btn-bg-hover, var(--accent-hover));
+    color: var(--btn-fg-hover, var(--on-accent));
+  }
+  .btn--secondary {
+    background-color: transparent;
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+  .btn--secondary:hover {
+    background-color: var(--btn2-bg-hover, var(--surface));
+    color: var(--btn2-fg-hover, var(--text));
+    border-color: var(--btn2-border-hover, var(--text));
+  }
+  .btn:active { transform: translateY(1px); }
+
+  .btn__icon {
+    display: inline-flex;
+    inline-size: 16px;
+    block-size: 16px;
+    overflow: clip;
+  }
+  .btn__icon > svg { inline-size: 100%; block-size: 100%; }
+
+  /* Edge crossing (Icon.astro owns the animation and its reduced-motion opt-out). */
+  .btn:focus-visible .btn__icon > .icon--edge { animation: var(--edge-cross); }
+  @media (hover: hover) {
+    .btn:hover .btn__icon > .icon--edge { animation: var(--edge-cross); }
+  }
+  @media (hover: none) {
+    .btn:active .btn__icon > .icon--edge { animation: var(--edge-cross); }
+  }
+
+  /* Forced colours (§3.1.6): the token remap makes the primary fill CanvasText with Canvas text, and Chromium paints
+     its Canvas backplate behind that text, so the label would vanish. Primary buttons drop the fill instead and are
+     drawn as system buttons, like the secondary ones (CopyButton and the .on-accent panel included). */
+  @media (forced-colors: active) {
+    .btn--primary,
+    .btn--primary:hover {
+      background-color: ButtonFace;
+      color: ButtonText;
+      border-color: ButtonText;
+    }
+  }
+</style>

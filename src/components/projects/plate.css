@@ -1,0 +1,209 @@
+/* Plate.astro styles: on the home page in the deferred stylesheet (src/styles/deferred/home.css), on the case study
+   imported normally by work/[slug].astro, so inlined there (docs/DESIGN_SPEC.md §8). */
+/* ---- Frame ---- */
+.plate {
+  --ix: 1.5%;                 /* the 12-unit inset as a share of the width and the height */
+  --iy: 2%;
+  position: relative;
+  aspect-ratio: 4 / 3;        /* reserved before anything paints: CLS 0 */
+}
+.plate--brief { aspect-ratio: 3 / 2; --ix: 2%; --iy: 3%; }
+.plate--case  { aspect-ratio: 16 / 9; --ix: .75%; --iy: 1.3333%; }
+
+.plate__frame {
+  position: absolute;
+  inset: 0;
+  overflow: clip;             /* clips the parallax layer; the frame is its ScrollTrigger */
+  isolation: isolate;
+  background-color: var(--surface);
+}
+.plate__frame::after {        /* Ink vignette (none in Paper); under the labels */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--plate-vignette);
+  pointer-events: none;
+}
+.plate__base,
+.plate__layer {
+  position: absolute;
+  inset: 0;
+}
+.plate__layer { z-index: 1; }
+.plate__base,
+.plate__art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.plate__art { position: relative; user-select: none; }
+.plate__art--over { opacity: .08; }
+
+.plate__label {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: calc(var(--ix) + var(--sp-2xs));
+  max-inline-size: calc(100% - 2 * (var(--ix) + var(--sp-2xs)));
+  overflow: clip;
+  color: var(--text-2);
+  line-height: 1;
+  white-space: nowrap;
+}
+.plate__label--fig { top: calc(var(--iy) + var(--sp-2xs)); }
+.plate__label--stack { bottom: calc(var(--iy) + var(--sp-2xs)); }
+/* Legend marks, the same shapes as the motif's nodes. */
+.plate__mark::before {
+  content: '';
+  display: inline-block;
+  inline-size: .7em;
+  block-size: .7em;
+  margin-inline-end: .5em;
+  border-radius: 50%;
+  vertical-align: -.05em;
+}
+.plate__mark--fill::before { background-color: var(--text-2); }
+.plate__mark--ring::before { border: 1.5px solid var(--text-2); }
+
+/* ---- Cover image: grayscale in Ink, full colour on hover or focus; natural colour in Paper. ---- */
+.plate__layer .plate__img {
+  position: absolute;
+  inset: -4% 0;               /* room for the ±4% parallax */
+  inline-size: 100%;
+  block-size: 108%;
+  max-inline-size: none;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.05);
+  transition: filter var(--dur-base) var(--ease-glide);
+}
+html[data-edition="paper"] .plate__layer .plate__img { filter: none; }
+
+/* ---- Tones: every motif element names a role; the editions decide the colour. ---- */
+.plate :is(.p-grid, .p-frame, .p-ln, .p-scr, .p-cell) {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.plate .p-grid { fill: none; stroke: var(--plate-grid); shape-rendering: crispEdges; }
+.plate .p-frame { fill: none; stroke: var(--plate-line); shape-rendering: crispEdges; }
+.plate .p-ln { fill: none; stroke: var(--plate-line); }
+.plate .p-ln2 { fill: none; stroke: var(--text-3); }
+.plate .p-ink { fill: none; stroke: var(--text-2); }
+.plate .p-scr { fill: var(--surface-hover); stroke: var(--plate-line); }
+.plate .p-cell { fill: var(--surface-hover); stroke: var(--plate-line); }
+.plate .p-fill,
+.plate .p-bar { fill: var(--plate-line); }
+.plate .p-tool {
+  fill: var(--surface-hover);
+  fill-rule: evenodd;
+  stroke: var(--text-3);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.plate .p-seat { fill: none; stroke: var(--plate-line); }
+.plate .p-holes { fill: none; stroke: var(--plate-line); stroke-linecap: round; }
+.plate .p-peg { fill: none; stroke: var(--text-3); stroke-linecap: round; }
+.plate .p-wall { fill: none; stroke: var(--text-3); }
+.plate .p-trail { fill: none; stroke: var(--text-3); stroke-linecap: round; }
+.plate .p-ptr {
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-dasharray: 0 200;    /* one round dot riding the path (pathLength 100) */
+  stroke-dashoffset: -99.9;   /* at rest: at the end of its path, just past the seam */
+}
+.plate .p-node { fill: var(--surface); stroke: var(--text-2); }
+.plate .p-nodef { fill: var(--text-2); }
+.plate .p-noder { fill: var(--surface); stroke: var(--text-2); }
+.plate .p-prompt {
+  fill: var(--text-2);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-stretch: 75%;
+}
+.plate .p-mono { fill: var(--text-2); font-family: var(--font-mono); font-weight: 500; }
+.plate .p-faint { fill: var(--text-3); }
+/* The one accent element of each plate. */
+.plate .p-acc { fill: none; stroke: var(--accent); }
+.plate .p-accf { fill: var(--accent); fill-rule: evenodd; stroke: none; }
+.plate .p-noder.p-acc { fill: var(--surface); }
+
+/* Forced colours (§3.1.6): SVG paint is not forced, so the plate's own tokens map to system colours here
+   (accent is already CanvasText from base.css); the grid drops out. */
+@media (forced-colors: active) {
+  .plate {
+    --plate-line: CanvasText;
+    --plate-grid: transparent;
+    --surface: Canvas;
+    --surface-hover: Canvas;
+    --text: CanvasText;
+    --text-2: CanvasText;
+    --text-3: CanvasText;
+  }
+}
+
+/* ---- One-shots (§6.5.4, §6.5.5): `.m-a` elements play --anim, `.m-t` elements transition to --to. ---- */
+.plate .m-travel { --anim: plate-travel 1s var(--ease-glide) both; }
+.plate .m-draw { --anim: plate-draw 760ms var(--ease-glide) both; }
+.plate .m-step { --anim: plate-step 1.2s linear both; }
+.plate .m-blink { --anim: plate-blink 1.2s steps(1, end) both; }
+.plate .m-cross { --anim: plate-cross 440ms both; }
+.plate .m-flow { --anim: plate-flow 1.2s linear both; }
+.plate .m-visit { --anim: plate-visit 240ms var(--ease-snap) calc(var(--i, 0) * 40ms) both; }
+.plate .m-t {
+  transform-box: fill-box;
+  transform-origin: 0 0;
+  transition: transform var(--dur, 800ms) var(--ease-glide) calc(var(--i, 0) * var(--stagger, 0ms));
+}
+.plate .m-lift { --to: translateY(-10px); --dur: 320ms; --stagger: 40ms; }
+
+[data-card]:is(:focus-within, .is-active) .plate { --crop-offset: -14px; }
+[data-card]:is(:focus-within, .is-active) .plate .m-a { animation: var(--anim); }
+[data-card]:is(:focus-within, .is-active) .plate .m-t { transform: var(--to); }
+[data-card]:is(:focus-within, .is-active) .plate__layer .plate__img { filter: none; }
+@media (hover: hover) and (pointer: fine) {
+  [data-card]:hover .plate { --crop-offset: -14px; }
+  [data-card]:hover .plate .m-a { animation: var(--anim); }
+  [data-card]:hover .plate .m-t { transform: var(--to); }
+  [data-card]:hover .plate__layer .plate__img,
+  .plate:hover .plate__layer .plate__img { filter: none; }   /* also a plate outside any card (Fig. 03.1b) */
+}
+
+/* Reduced motion: the final state, without motion (the global reduce rules keep delays, so drop them here). */
+html[data-motion="reduce"] .plate .m-a { animation: none !important; }
+html[data-motion="reduce"] .plate .m-t { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .plate .m-a { animation: none !important; }
+  .plate .m-t { transition: none !important; }
+}
+
+@keyframes plate-travel {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -99.9; }
+}
+@keyframes plate-draw {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+@keyframes plate-step {
+  0%, 62% { stroke-dasharray: 1 1; stroke-dashoffset: 1; stroke-width: var(--sw); }
+  74% { stroke-dasharray: 1 1; stroke-dashoffset: 0; stroke-width: var(--sw); }
+  86% { stroke-width: calc(var(--sw) * 2.6); }
+  100% { stroke-dasharray: 1 1; stroke-dashoffset: 0; stroke-width: var(--sw); }
+}
+@keyframes plate-blink {
+  0%, 33.33%, 66.67% { fill-opacity: 0; }
+  16.67%, 50%, 83.33%, 100% { fill-opacity: 1; }
+}
+@keyframes plate-cross {
+  0% { transform: translateX(0); animation-timing-function: var(--ease-exit); }
+  40.9% { transform: translateX(26px); animation-timing-function: steps(1, end); }
+  41% { transform: translateX(-26px); animation-timing-function: var(--ease-settle); }
+  100% { transform: translateX(0); }
+}
+@keyframes plate-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: var(--flow); }
+}
+@keyframes plate-visit {
+  40% { fill: var(--accent); stroke: var(--accent); }
+}

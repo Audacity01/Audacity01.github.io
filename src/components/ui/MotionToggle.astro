@@ -1,0 +1,21 @@
+---
+/**
+ * MotionToggle.astro: "Reduce motion" (docs/DESIGN_SPEC.md §4.9, §5.10). Pressed = reduced. Constant label.
+ * Persists localStorage.motion = 'reduce' (un-pressing removes it) through core/profile.ts. When the OS forces
+ * reduced motion the button is aria-pressed="true" + aria-disabled="true" (never `disabled`), activation is
+ * ignored and "System setting" is shown and appended to its name. Markup and styles: Toggle.astro.
+ *
+ * variant="icon": header (>= 1024 px), 44 x 44 with a tooltip. variant="text": footer and index sheet.
+ */
+import Toggle from './Toggle.astro';
+
+interface Props {
+  variant: 'icon' | 'text';
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { variant, ...rest } = Astro.props;
+---
+
+<Toggle kind="motion" variant={variant} {...rest} />

@@ -1,0 +1,56 @@
+---
+/**
+ * Rule.astro: the beam-lit hairline (docs/DESIGN_SPEC.md §5.9). Spans its container (and every column of a grid).
+ *
+ * States: no JS / reduced motion / `trigger="none"` = static lit line (--rule-lit), beam hidden.
+ * - trigger="scroll": motion/generic/rules.ts arms the line (`.is-armed`, --line) below the fold, then fires it
+ *   (`.is-fired`): the beam passes once and the line settles lit.
+ * - trigger="mast-done": pure CSS. Armed while `html.js[data-motion="full"]:not(.mast-done)`; the beam fires when
+ *   hero.ts adds `html.mast-done`. The generic runtime ignores it.
+ */
+interface Props {
+  trigger?: 'scroll' | 'mast-done' | 'none';
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { trigger = 'scroll', class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['rule', className]} data-rule={trigger} aria-hidden="true" data-print="hide" {...rest}><span class="rule__beam"></span></div>
+
+<style is:global>
+  .rule {
+    grid-column: 1 / -1;
+    position: relative;
+    block-size: 1px;
+    background-color: var(--rule-lit);
+    overflow-x: clip;           /* the beam travels beyond both ends; its glow may spill vertically */
+    transition: background-color var(--dur-reveal) var(--ease-glide);
+  }
+  .rule__beam {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 25%;
+    background: var(--beam);
+    box-shadow: var(--glow-beam);
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+
+  .rule.is-armed { background-color: var(--line); }
+  .rule.is-fired { background-color: var(--rule-lit); }
+  .rule.is-fired .rule__beam { animation: rule-pass var(--dur-reveal) var(--ease-glide) 1 both; }
+
+  html.js[data-motion="full"]:not(.mast-done) .rule[data-rule="mast-done"] { background-color: var(--line); }
+  html.mast-done .rule[data-rule="mast-done"] .rule__beam { animation: rule-pass var(--dur-reveal) var(--ease-glide) 1 both; }
+  /* Reduced motion: always the static lit line, even if a run armed it before the profile changed. */
+  html[data-motion="reduce"] .rule { background-color: var(--rule-lit); }
+
+  @keyframes rule-pass {
+    0%   { opacity: 1; transform: translateX(-100%); }
+    85%  { opacity: 1; }
+    100% { opacity: 0; transform: translateX(400%); }
+  }
+</style>

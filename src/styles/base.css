@@ -1,0 +1,178 @@
+/* =====================================================================
+   src/styles/base.css: reset, page defaults, utilities and progressive-enhancement hooks
+   (docs/DESIGN_SPEC.md §3.3, §4.7.7, §4.8, §4.9, §5.16). Tokens only: every value is a var() from tokens.css.
+   Low-specificity defaults use :where() so component styles always win.
+   ===================================================================== */
+
+/* ---- Reset ---- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+:where(img, picture, video, canvas) { display: block; max-inline-size: 100%; block-size: auto; }
+:where(input, button, textarea, select) { font: inherit; color: inherit; letter-spacing: inherit; }
+:where(button) { background: none; border: 0; padding: 0; cursor: pointer; }
+/* Explicit heading sizes: components set their own, and no h1 falls back to the UA's sectioned-h1 sizes. */
+:where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+:where(p, li, dd, h1, h2, h3, h4, h5, h6) { overflow-wrap: break-word; }
+:where(h1, h2, h3, h4, h5, h6):where(:not(.locked, [data-split])) { text-wrap: balance; }
+:where(p) { text-wrap: pretty; }
+:where(li, dd, figcaption, caption) { text-wrap: pretty; }   /* no one-word last lines in lists, facts and captions */
+/* Without text-wrap: pretty (Firefox) these, and the component rules that say pretty (dropped as invalid there), get
+   balance: no one-word last lines either, for blocks within the browser's balancing limit (Firefox: 10 lines). */
+@supports not (text-wrap: pretty) {
+  :where(p, li, dd, figcaption, caption) { text-wrap: balance; }
+}
+:where(a) { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+:where(code, kbd, samp, pre) { font-family: var(--font-mono); font-size: 1em; }
+:where(table) { border-collapse: collapse; }
+[hidden]:not([hidden="until-found"]) { display: none !important; }
+
+/* ---- Page ---- */
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-weight: var(--wght-body);
+  font-size: 100%;
+  font-optical-sizing: auto;
+  font-synthesis-style: none;          /* no italics anywhere (§3.2.6); weight synthesis never triggers (real Arial Bold fallback) */
+  scroll-padding-top: calc(var(--header-h) + 24px);   /* the ONLY anchor offset: targets get no scroll-margin (§3.3) */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* Landscape phones: a jump lands 8 px under the header, not 24. Below 360 px of height the header is absolute
+   (Header.astro): it scrolls away, so no anchor clears it. */
+@media (max-height: 480px) { html { scroll-padding-top: calc(var(--header-h) + var(--sp-2xs)); } }
+@media (max-height: 360px) { html { scroll-padding-top: var(--sp-s); } }
+html, body { overflow-x: clip; }
+body {
+  background: var(--bg) var(--grain-image) repeat;
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+/* With JS the Ink grain waits for the load event (main.ts adds html.grain), so its request stays outside the
+   before-load transfer (§8); only body changes, never a custom property the whole tree inherits. Without JS it
+   loads with the page. */
+html.js:not(.grain) body { background-image: none; }
+
+/* ---- Selection and focus ---- */
+::selection { background: var(--selection-bg); color: var(--selection-fg); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+/* ---- Utilities ---- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+.wrap { width: var(--container); margin-inline: auto; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gutter);
+  --cols: 4;
+}
+@media (min-width: 640px)  { .grid { --cols: 8 } }
+@media (min-width: 1024px) { .grid { --cols: 12 } }
+/* Data numerals, readouts and dates: JetBrains Mono is monospaced by design (never tabular-nums on Mona, §3.2.1). */
+.mono { font-family: var(--font-mono); font-weight: 400; font-feature-settings: "zero" 1; }
+/* Mono labels (§3.2.6): stored in sentence case, uppercased here. */
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+@media (pointer: coarse) {
+  :where(button, [role="button"], select, summary, input:not([type="hidden"])) { min-block-size: 44px; min-inline-size: 44px; }
+}
+
+/* ---- Deferred rendering (§8) ----
+   Blocks below the fold carry data-cv: they skip style, layout and paint until they come near the viewport, so the
+   first render covers only the header and the hero. The placeholder height is the block's own estimate (inline
+   --cv-block, --cv-block-lg from 1024 px); `auto` then remembers its real height once it has rendered. After load,
+   core/deferred.ts removes data-cv from every block, one per idle period, and the motion runtime waits for that
+   before it measures anything, so ScrollTrigger and the reveals never see a placeholder (§4.8). Print renders
+   everything (print.css). */
+[data-cv] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--cv-block, 1000px);
+}
+@media (min-width: 1024px) {
+  [data-cv] { contain-intrinsic-block-size: auto var(--cv-block-lg, var(--cv-block, 1000px)); }
+}
+
+/* ---- Scrolling ---- */
+/* Native smooth scrolling follows the Motion profile, not just the OS, and never runs under Lenis (§4.8). */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]):not(.lenis) { scroll-behavior: smooth; }
+}
+/* Fallback scroll lock when Lenis isn't running (core/scroll.ts lockScroll()). */
+html.is-scroll-locked { overflow: hidden; scrollbar-gutter: stable; }
+
+/* ---- Progressive-enhancement hooks (§5.16) ---- */
+html:not(.js) [data-js-only] { display: none; }
+html.js [data-no-js-only] { display: none; }
+/* Controls waiting for their module keep their normal colours; handlers ignore activation meanwhile (§4.7.4). */
+[aria-disabled="true"] { cursor: default; }
+@media not print { [data-print="only"] { display: none !important; } }
+
+/* ---- Cross-document view transitions (§4.9) ---- */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+html[data-motion="reduce"]::view-transition-group(*),
+html[data-motion="reduce"]::view-transition-old(*),
+html[data-motion="reduce"]::view-transition-new(*) { animation: none !important; }
+
+/* ---- Forced colours (§3.1.6): hairlines, beams and marks become CanvasText, focus Highlight, panel Canvas ---- */
+@media (forced-colors: active) {
+  :root, :root[data-edition="paper"], .on-accent {
+    --line: CanvasText;
+    --line-strong: CanvasText;
+    --rule-lit: CanvasText;
+    --accent: CanvasText;
+    --accent-hover: CanvasText;
+    --accent-core: CanvasText;
+    --on-accent: Canvas;                 /* text on accent fills (primary buttons, chips), now CanvasText fills */
+    --on-accent-2: Canvas;
+    --focus: Highlight;
+    --beam: linear-gradient(CanvasText, CanvasText);
+    --glow-beam: none;
+    --tint: Canvas;
+    --panel-bg: Canvas;
+    --grain-image: none;
+    --scan: none;
+    --plate-vignette: none;
+    --selection-bg: Highlight;
+    --selection-fg: HighlightText;
+  }
+  /* The panel remaps its text and button tokens from --on-accent/--signal (tokens.css): map them to system colours
+     here too, so nothing inside the panel depends on the UA forcing every colour (emulators don't always). The
+     button tokens are reset to the guaranteed-invalid value, so panel buttons take the page buttons' fallbacks. */
+  .on-accent {
+    --text: CanvasText;
+    --text-2: CanvasText;
+    --text-3: CanvasText;
+    --danger: CanvasText;
+    --btn-bg: initial;
+    --btn-fg: initial;
+    --btn-bg-hover: initial;
+    --btn-fg-hover: initial;
+    --btn2-bg-hover: initial;
+    --btn2-fg-hover: initial;
+    --btn2-border-hover: initial;
+    background: Canvas;
+    color: CanvasText;
+  }
+  :focus-visible { outline-color: Highlight; }
+}

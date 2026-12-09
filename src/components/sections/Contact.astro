@@ -1,0 +1,102 @@
+---
+/**
+ * Contact.astro: §05 "Correspondence", the full-bleed accent panel (docs/DESIGN_SPEC.md §6.8).
+ *
+ * Its own <section class="on-accent"> (not a SectionShell: the headline and contact line replace the deck), built
+ * from the F primitives. Every colour comes from the F-owned .on-accent scope in tokens.css (§3.1.2a): this file
+ * writes no colour overrides, only token reads, so text tiers, lines, beams, focus, selection, danger and the
+ * inverted secondary buttons are right in both editions.
+ *
+ * Reading order: beam rule, folio, h2 #contact-title, headline (data-split mask rise), contact line, the fitted
+ * e-mail link #contact-email with its CopyButton (failure selects the link text and shows the prefixed message),
+ * then the columns from copy.contact.columns: Elsewhere, Based in (+ Clock) and, only when profile.resumeUrl is
+ * set, the Résumé (PDF) download.
+ *
+ * One dominant line: the h2 is set at the label scale (--step-2) and the headline holds to two lines, so after the
+ * hero's "Get in touch" or the nav's "05 Contact" the e-mail and the CopyButton are on screen down to 1024 x 600
+ * (contact.css tightens the head on short screens, r3-33).
+ *
+ * Layout (§6.8): Desktop >= 1024: folio cols 1-3, titles cols 4-12, the e-mail fitted to the full grid width with
+ * the CopyButton right-aligned on the row below; from a 1480 px container the e-mail fills cols 1-10 and the
+ * CopyButton cols 11-12, standing on its baseline (r3-14). Columns at 4-6 / 7-9 / 10-12. Tablet 640-1023: folio above the h2,
+ * everything on the 8 columns, CopyButton under the e-mail on the left, columns 2 + 1. Mobile < 640: stacked,
+ * CopyButton full width.
+ *
+ * Motion (contact.motion.ts, full motion only): the panel develops bottom-up on entry; the generic runtime does
+ * the beam, the title unsqueeze and the headline's line rise. No JS, reduced motion and print: static.
+ * Print: the Elsewhere column is data-print="hide": the CV's header (the hero's deck links) already prints both
+ * profiles with their URLs, so Based in takes the first column.
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): the panel is one deferred block, and its head (folio, h2, headline, contact
+ * line) is a block of its own inside it (placeholder: its measured height at 412 and 1440 px), so the panel is laid
+ * out in two short tasks. Not the e-mail row or the columns: paint containment would clip the e-mail's descenders
+ * and the focus rings at the column edge until the release, and for good without JS.
+ *
+ * Styles: ./contact.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import ArrowLink from '../ui/ArrowLink.astro';
+import Button from '../ui/Button.astro';
+import Clock from '../ui/Clock.astro';
+import { cvAttrs } from '../../lib/cv';
+import CopyButton from '../ui/CopyButton.astro';
+import LockedTitle from '../ui/LockedTitle.astro';
+import Rule from '../ui/Rule.astro';
+import EmailLine from '../contact/EmailLine.astro';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { nav, socials } from '../../data/site';
+
+const item = nav.find((n) => n.id === 'contact');
+if (!item) throw new Error('Contact: no `contact` nav item in src/data/site.ts.');
+const elsewhere = socials.filter((s) => s.id !== 'email');
+const resumeUrl: string | undefined = profile.resumeUrl;
+---
+
+<section id="contact" class="contact on-accent" aria-labelledby="contact-title" data-motion-section="contact" {...cvAttrs([800, 830])}>
+  <div class="contact__inner wrap">
+    <Rule trigger="scroll" />
+    <div class="contact__head grid" {...cvAttrs([235, 345])}>
+      <p class="contact__folio mono-label">§{item.index} — {item.folio}</p>
+      <div class="contact__titles">
+        <LockedTitle id="contact-title" key="h2-contact" text={item.label} />
+        <p class="contact__headline" data-split="lines">{profile.contactHeadline.text}</p>
+        <p class="contact__line">{profile.contactLine.text}</p>
+      </div>
+    </div>
+
+    <div class="contact__mail">
+      <div class="contact__mailrow">
+        <EmailLine />
+        <div class="contact__copy" data-js-only>
+          <CopyButton value={profile.email} label={copy.contact.copyEmail} target="contact-email" size="md" />
+        </div>
+      </div>
+    </div>
+
+    <div class="contact__cols grid">
+      <div class="contact__col contact__col--elsewhere" data-print="hide">
+        <h3 class="contact__label mono-label">{copy.contact.columns.elsewhere}</h3>
+        <ul class="contact__list" role="list">
+          {elsewhere.map((s) => (
+            <li><ArrowLink href={s.href} label={s.label} direction="external" dest={s.dest} data-print-url={s.href} /></li>
+          ))}
+        </ul>
+      </div>
+      <div class="contact__col contact__col--based">
+        <h3 class="contact__label mono-label">{copy.contact.columns.basedIn}</h3>
+        {/* `{location} · {tzLabel} · Clock`, set as the place, then a mono data line. The visible words are
+            aria-hidden because Clock's sr-only sibling already reads "{location}, {tzLabel}". */}
+        <p class="contact__based">
+          <span class="contact__place" aria-hidden="true">{profile.location}<span class="contact__sep"> · </span></span>
+          <span class="contact__zone"><span aria-hidden="true">{profile.tzLabel}</span><span data-js-only data-print="hide" aria-hidden="true"> · </span><Clock /></span>
+        </p>
+      </div>
+      {resumeUrl && (
+        <div class="contact__col contact__col--resume">
+          <h3 class="contact__label mono-label">{copy.contact.columns.resume}</h3>
+          <Button variant="secondary" href={resumeUrl} download icon="document" dest={copy.common.resumeDest} data-print-url={resumeUrl}>{copy.common.resume}</Button>
+        </div>
+      )}
+    </div>
+  </div>
+</section>

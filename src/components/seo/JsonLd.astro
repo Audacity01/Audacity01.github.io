@@ -1,0 +1,15 @@
+---
+/**
+ * JsonLd.astro (docs/DESIGN_SPEC.md §4.10): one <script type="application/ld+json"> per node. serializeJsonLd()
+ * escapes `<`, so no string value can close the script element.
+ */
+import { serializeJsonLd, type JsonLd } from '../../lib/seo';
+
+interface Props {
+  data: readonly JsonLd[];
+}
+
+const { data } = Astro.props;
+---
+
+{data.map((node) => <script type="application/ld+json" is:inline set:html={serializeJsonLd(node)}></script>)}

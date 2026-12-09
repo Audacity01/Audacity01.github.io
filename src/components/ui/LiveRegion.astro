@@ -1,0 +1,14 @@
+---
+/**
+ * LiveRegion.astro (docs/DESIGN_SPEC.md §5.13): the page's single polite announcer. Only core/announce.ts writes
+ * to it (throttled, deduplicated, cleared after 3 s), and only from press, keyboard or selection handlers.
+ */
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<div id="announcer" class:list={['visually-hidden', className]} aria-live="polite" aria-atomic="true" {...rest}></div>

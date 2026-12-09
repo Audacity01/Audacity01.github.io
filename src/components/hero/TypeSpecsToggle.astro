@@ -1,0 +1,76 @@
+---
+/**
+ * TypeSpecsToggle.astro: the keyboard and touch way into the masthead's spec view (docs/DESIGN_SPEC.md §6.2.7).
+ * A JS-only toggle button: aria-disabled + data-await-module until hero.ts mounts (the module loader then removes
+ * both), aria-pressed for state, described by copy.typeSpecs.description. Pressing it puts .is-spec on
+ * .hero__grid: glyph boxes, guides, per-letter labels and the line readout, and the scrub is suspended.
+ * States: unpressed --text-2; hover --surface; pressed --text on --tint with a 4 px accent square; focus = the
+ * global ring. 44 px minimum; it lives in the cover-lines row, never near the masthead. Never printed.
+ */
+import Icon from '../ui/Icon.astro';
+import { copy } from '../../data/copy';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+const descriptionId = 'type-specs-description';
+---
+
+<button
+  type="button"
+  class:list={['tspec', className]}
+  aria-pressed="false"
+  aria-disabled="true"
+  aria-describedby={descriptionId}
+  data-await-module
+  data-type-specs
+  data-js-only
+  data-print="hide"
+  {...rest}
+><span class="tspec__mark" aria-hidden="true"></span><Icon name="type-specs" size={20} /><span class="tspec__label">{copy.typeSpecs.label}</span></button><span id={descriptionId} hidden>{copy.typeSpecs.description}</span>
+
+<style is:global>
+  .tspec {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--sp-2xs);
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 18px 14px;
+    border: var(--hairline-strong);
+    background-color: transparent;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-snap),
+      color var(--dur-fast) var(--ease-snap);
+  }
+  @media (hover: hover) {
+    .tspec:hover { background-color: var(--surface); color: var(--text); }
+  }
+  .tspec[aria-pressed="true"] {
+    background-color: var(--tint);
+    color: var(--text);
+  }
+  /* Pressed mark: a 4 px accent square in the leading padding, so the label never shifts. */
+  .tspec__mark {
+    position: absolute;
+    inset-inline-start: 7px;
+    inset-block-start: calc(50% - 2px);
+    inline-size: 4px;
+    block-size: 4px;
+    background-color: transparent;
+  }
+  .tspec[aria-pressed="true"] .tspec__mark { background-color: var(--accent); }
+</style>

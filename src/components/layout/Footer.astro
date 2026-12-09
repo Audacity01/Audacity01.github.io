@@ -1,0 +1,231 @@
+---
+/**
+ * Footer.astro: the "Colophon" (docs/DESIGN_SPEC.md §6.9). Rendered by BaseLayout on every page.
+ *
+ * Props `variant` (same as the Header's, §5.15):
+ * - 'home': section links are `#id`; Back to top targets #top (anchors.ts focuses #hero-title).
+ * - 'sub' (case study, 404): section links are `/#id`; Back to top targets #main, which exists on every page.
+ * So every footer anchor resolves on every page.
+ *
+ * Content: the colophon (copy.footer.colophon) with the static build stamp `BUILD <sha7> · <YYYY-MM-DD>` from
+ * lib/build-info.ts (the sha links to its commit only when it is real and clean: never `local` or `-dirty`; the
+ * link is named copy.footer.buildLink, "Build <sha7> on GitHub", which contains the visible sha);
+ * <nav id="site-index"> with the header's five section links (also the no-JS target of the header's Index link,
+ * §6.1); Elsewhere (socials, with data-print-url), Back to top, and the text-variant Edition / Motion toggles under
+ * Settings (core/toggles.ts keeps every instance in sync with the header's). Bottom strip: © {year} {name} and the
+ * SwatchBar. No relative times, nothing unverifiable.
+ *
+ * Layout (§6.9): Desktop >= 1024: colophon cols 1-5 · nav cols 7-9 · Elsewhere / Back to top / toggles cols 10-12.
+ * Tablet 640-1023: colophon cols 1-8, then nav cols 1-4 and the aside cols 5-8. Mobile < 640: stacked in source
+ * order; the swatch bar wraps. The whole footer is data-print="hide": contact details print from #contact.
+ */
+import ArrowLink from '../ui/ArrowLink.astro';
+import EditionToggle from '../ui/EditionToggle.astro';
+import MotionToggle from '../ui/MotionToggle.astro';
+import SwatchBar from './SwatchBar.astro';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { nav, socials } from '../../data/site';
+import { buildInfo } from '../../lib/build-info';
+import { cvAttrs } from '../../lib/cv';
+import { fill } from '../../lib/derive';
+
+interface Props {
+  variant: 'home' | 'sub';
+}
+
+const { variant } = Astro.props;
+const home = variant === 'home';
+const prefix = home ? '' : '/';
+---
+
+<footer class:list={['ftr', `ftr--${variant}`]} data-print="hide" {...cvAttrs([930, 495])}>
+  <div class="ftr__inner wrap">
+    <div class="ftr__grid grid">
+      <div class="ftr__colophon">
+        {/* The stamp sits on the label row of the neighbouring columns; the colophon text starts on their first line. */}
+        <p class="ftr__build">
+          <span class="mono-label">{copy.footer.build}</span>{' '}
+          {buildInfo.commitUrl ? (
+            <ArrowLink class="ftr__sha" href={buildInfo.commitUrl} label={buildInfo.sha} direction="external" aria-label={fill(copy.footer.buildLink, { sha: buildInfo.sha })} />
+          ) : (
+            <span class="ftr__sha">{buildInfo.sha}</span>
+          )}
+          <span aria-hidden="true">·</span>
+          <time class="ftr__date" datetime={buildInfo.date}>{buildInfo.date}</time>
+        </p>
+        <p class="ftr__text">{copy.footer.colophon.text}</p>
+      </div>
+
+      <nav id="site-index" class="ftr__nav" aria-label={copy.footer.sections}>
+        {/* The nav's accessible name is this same word, so the visible label is not read twice. */}
+        <p class="ftr__label mono-label" aria-hidden="true">{copy.footer.sections}</p>
+        <ul class="ftr__list ftr__list--nav" role="list">
+          {nav.map((item) => (
+            <li>
+              <a class="ftr__link" href={`${prefix}#${item.id}`}><span class="ftr__num">{item.index}</span> <span class="ftr__name">{item.label}</span></a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="ftr__aside">
+        <div class="ftr__group">
+          <p id="ftr-elsewhere" class="ftr__label mono-label">{copy.footer.elsewhere}</p>
+          <ul class="ftr__list" role="list" aria-labelledby="ftr-elsewhere">
+            {socials.map((s) => (
+              <li><ArrowLink href={s.href} label={s.label} direction={s.id === 'email' ? 'mail' : 'external'} dest={s.dest} data-print-url={s.href} /></li>
+            ))}
+          </ul>
+        </div>
+        <div class="ftr__group ftr__group--top">
+          <ArrowLink class="ftr__top" href={home ? '#top' : '#main'} label={copy.common.backToTop} direction="up" />
+        </div>
+        <div class="ftr__group" data-js-only>
+          <p class="ftr__label ftr__label--settings mono-label">{copy.footer.settings}</p>
+          <div class="ftr__toggles">
+            <EditionToggle variant="text" />
+            <MotionToggle variant="text" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ftr__base">
+      <p class="ftr__legal mono-label">© {buildInfo.year} {profile.name}</p>
+      <SwatchBar />
+    </div>
+  </div>
+</footer>
+
+<style is:global>
+  .ftr {
+    padding-block: var(--sp-3xl) var(--sp-l);
+    color: var(--text-2);
+  }
+  /* Sub pages end on ordinary content: a hairline closes it. On home the accent panel's edge does. */
+  .ftr--sub { border-block-start: var(--hairline); }
+
+  .ftr__grid { row-gap: var(--sp-xl); }
+  .ftr__colophon,
+  .ftr__nav,
+  .ftr__aside { grid-column: 1 / -1; }
+
+  /* ---- Colophon + build stamp ---- */
+  .ftr__text {
+    max-inline-size: var(--measure-lead);
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+  }
+  /* Set like the column labels (mono step--2, line-height 1.3, same bottom margin), so the three columns share
+     one label row. The sha link has no neighbouring target within 24 px (2.5.8 spacing). */
+  .ftr__build {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--sp-2xs);
+    margin-block-end: var(--sp-s);
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-feature-settings: "zero" 1;
+    line-height: 1.3;
+  }
+  .ftr__build .ftr__sha { color: var(--text-2); }
+
+  /* ---- Column labels and lists ---- */
+  .ftr__label {
+    margin-block-end: var(--sp-s);
+    color: var(--text-3);
+  }
+  .ftr__list {
+    display: grid;
+    gap: var(--sp-3xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ftr__list,
+  .ftr__group--top {
+    font-size: var(--step-0);
+    line-height: 1.4;
+  }
+  .ftr__list .arrow-link,
+  .ftr__group--top .arrow-link {
+    display: inline-block;
+    padding-block: var(--sp-3xs);
+    color: var(--text);
+  }
+
+  /* Section links: mono number + label, like the header's. */
+  .ftr__link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--sp-2xs);
+    padding-block: var(--sp-3xs);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .ftr__num {
+    min-inline-size: 2ch;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-feature-settings: "zero" 1;
+  }
+  .ftr__name {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: transparent;
+    text-underline-offset: .2em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-snap);
+  }
+  .ftr__link:focus-visible .ftr__name { text-decoration-color: var(--accent); }
+  @media (hover: hover) {
+    .ftr__link:hover .ftr__name { text-decoration-color: var(--accent); }
+  }
+  @media (hover: none) {
+    .ftr__link:active .ftr__name { text-decoration-color: var(--accent); }
+  }
+
+  /* ---- Aside: Elsewhere, Back to top, Settings ---- */
+  .ftr__aside {
+    display: grid;
+    align-content: start;
+    row-gap: var(--sp-l);
+  }
+  .ftr__toggles {
+    display: grid;
+    justify-items: start;
+  }
+  .ftr__label--settings { margin-block-end: var(--sp-2xs); }
+
+  /* ---- Bottom strip ---- */
+  .ftr__base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-s) var(--sp-xl);
+    margin-block-start: var(--sp-3xl);
+    padding-block-start: var(--sp-m);
+    border-block-start: var(--hairline);
+  }
+  .ftr__legal { color: var(--text-3); }
+
+  /* ---- Tablet (640-1023): colophon on all 8 columns; nav 1-4, aside 5-8 ---- */
+  @media (min-width: 640px) {
+    .ftr__grid { row-gap: var(--sp-2xl); }
+    .ftr__nav { grid-column: 1 / span 4; }
+    .ftr__aside { grid-column: 5 / span 4; }
+  }
+
+  /* ---- Desktop (>= 1024): colophon 1-5 · nav 7-9 · aside 10-12 ---- */
+  @media (min-width: 1024px) {
+    .ftr__colophon { grid-column: 1 / span 5; }
+    .ftr__nav { grid-column: 7 / span 3; }
+    .ftr__aside { grid-column: 10 / span 3; }
+  }
+</style>

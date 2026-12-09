@@ -1,0 +1,114 @@
+---
+/**
+ * TimelineEntry.astro: one row of the §04 Record ledger (docs/DESIGN_SPEC.md §6.7). The caller wraps it in the
+ * <li> of an <ol>.
+ *
+ * Everything comes from the entry: the period and duration through derive.period() / derive.duration() (counted
+ * to buildInfo.date), the tag from copy.experience.tags, tool names from skills.ts. Adding an entry to
+ * src/data/experience.ts needs no change here.
+ *
+ * DOM order is heading first, so a screen reader meets "Role · Org", then the dates, the summary, the highlights
+ * and the tools; the grid puts the period first on screen (nothing focusable is reordered). Layout:
+ *   Desktop (>=1024): cols 1-2 period + duration · 3-6 h4 role, org, location, and the summary under them ·
+ *                     7-11 <=6 highlights, then the tools · 12 tag. Role, first highlight and tag share a first
+ *                     baseline. The summary stays with the role and the highlights get the wider column, so a job
+ *                     with five or six highlights reads as two balanced columns, not one long column beside a
+ *                     short title.
+ *   Tablet (640-1023): cols 1-2 period + duration · 3-8 h4 with the tag inline after the org, then the summary,
+ *                     the highlights and the tools, one row each.
+ *   Mobile (<640):     one column indented past the rail: period + duration, h4 (tag inline), summary,
+ *                     highlights, tools.
+ * An entry with neither summary nor highlights nor tools (today the degree) is .entry--bare: on Desktop its head
+ * runs cols 3-11, so a long degree and school keep to one or two lines instead of stacking in four columns.
+ * From 640 px the period's line box is the role's first line (1.15 x --step-2), so the period, its tick and the
+ * resting carriage share one horizontal axis with the role.
+ * The period is derive.periodParts(): each month a <time datetime="YYYY-MM">, its visible '2024.04' aria-hidden
+ * beside a visually hidden spoken form, so a screen reader hears 'April 2024 to present, 2 years 9 months' rather
+ * than '2024.04 dash NOW 2y 9m' (copy.experience.spoken); a visually hidden comma ends the period, so the end date
+ * and the length are two phrases ('November 2023, 10 months'), never one run of numbers. The end ('— 2023.11',
+ * '— NOW') is one unbreakable unit: a period too wide for its column breaks before the dash, and no line ever ends
+ * on it.
+ * The tools are a list value, like the other ' · ' lists (r3-12): a <ul role="list"> of nowrap items whose
+ * separators are CSS, hung into a clipped start margin, so no line starts or ends with one (timeline-entry.css).
+ * The list has no visible heading, so it is named (copy.experience.toolsLabel): 'Tools, list, 13 items'.
+ *
+ * Rail geometry comes from .record in Experience.astro (custom properties, with fallbacks here):
+ *   --rail-x, --rail-gap, --indent   the rail's x, rail to text, where text starts
+ *   --entry-pad, --entry-anchor      the row's top padding, and the period line's centre from the row's top
+ * The tick joins the rail to the period; on the current entry (.is-current: the carriage's entry, the first one
+ * without motion) it turns accent and the period turns --text. The row rule runs from the text column.
+ * Dev placeholders render in --text-3 with a hatched stamp in place of the period; they never ship (§4.5).
+ * Hooks for experience.motion.ts: [data-entry], [data-entry-rule], [data-entry-tick], [data-entry-part].
+ *
+ * Styles: ./timeline-entry.css, shipped only with visible entries (styles/deferred/home-record.css, spec §8).
+ */
+import ArrowLink from '../ui/ArrowLink.astro';
+import { copy } from '../../data/copy';
+import { tools } from '../../data/skills';
+import type { TimelineEntry } from '../../data/types';
+import { buildInfo } from '../../lib/build-info';
+import { duration, periodParts, spokenDuration } from '../../lib/derive';
+
+interface Props {
+  entry: TimelineEntry;
+  /** Static state of the carriage: true for the entry it rests on without motion (the first one). */
+  current?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { entry, current = false, class: className, ...rest } = Astro.props;
+const titleId = `experience-${entry.id}-title`;
+const when = periodParts(entry);
+const length = duration(entry, buildInfo.date);
+const spokenLength = spokenDuration(entry, buildInfo.date);
+const words = copy.experience.spoken;
+/** The data curates (src/data/experience.ts: the strongest four to six per job); this only caps a runaway list. */
+const MAX_HIGHLIGHTS = 6;
+const highlights = (entry.highlights ?? []).slice(0, MAX_HIGHLIGHTS);
+const toolNames = (entry.tools ?? []).flatMap((id) => tools.find((t) => t.id === id)?.label ?? []);
+const tag = copy.experience.tags[entry.kind];
+const hasDetail = highlights.length > 0 || toolNames.length > 0;
+---
+
+<article
+  class:list={['entry', 'grid', !entry.summary && !hasDetail && 'entry--bare', entry.placeholder && 'is-placeholder', current && 'is-current', className]}
+  aria-labelledby={titleId}
+  data-entry
+  {...rest}
+>
+  <span class="entry__rule" aria-hidden="true" data-entry-rule></span>
+  <span class="entry__tick" aria-hidden="true" data-print="hide" data-entry-tick></span>
+  <div class="entry__head" data-entry-part>
+    <h4 class="entry__title" id={titleId}>
+      <span class="entry__role">{entry.role}</span><span class="visually-hidden"> · </span>
+      <span class="entry__org">{entry.orgUrl ? (
+        <ArrowLink href={entry.orgUrl} label={entry.org} direction="external" data-print-url={entry.orgUrl} />
+      ) : entry.org}</span>
+    </h4>
+    <span class="entry__tag entry__tag--inline mono-label" aria-hidden="true">{tag}</span>
+    {entry.location && <p class="entry__where">{entry.location}</p>}
+  </div>
+  <p class="entry__when mono" data-entry-part>
+    {when ? (
+      <span class="entry__period"><time datetime={when.start.datetime}><span aria-hidden="true">{when.start.text}</span><span class="visually-hidden">{when.start.spoken}</span></time> <span class="entry__until"><span aria-hidden="true">— </span><span class="visually-hidden">{words.to} </span>{when.end.datetime ? (
+        <><time datetime={when.end.datetime}><span aria-hidden="true">{when.end.text}</span><span class="visually-hidden">{when.end.spoken}</span></time>{length && <span class="visually-hidden">,</span>}</>
+      ) : <><span aria-hidden="true">{when.end.text}</span><span class="visually-hidden">{when.end.spoken}{length && ','}</span></>}</span></span>
+    ) : <span class="entry__period"><span class="entry__stamp"><span class="entry__stamp-txt">{copy.common.tba}</span></span></span>}
+    {length && <span class="entry__duration"><span aria-hidden="true">{length}</span><span class="visually-hidden">{spokenLength}</span></span>}
+  </p>
+  {entry.summary && <p class="entry__summary" data-entry-part>{entry.summary}</p>}
+  {hasDetail && (
+    <div class="entry__detail" data-entry-part>
+      {highlights.length > 0 && (
+        <ul class="entry__highlights" role="list">
+          {highlights.map((item) => <li>{item}</li>)}
+        </ul>
+      )}
+      {toolNames.length > 0 && (
+        <ul class="entry__tools mono" role="list" aria-label={copy.experience.toolsLabel}>{toolNames.map((name, i) => <>{i > 0 && ' '}<li>{name}</li></>)}</ul>
+      )}
+    </div>
+  )}
+  <span class="entry__tag entry__tag--col mono-label" aria-hidden="true" data-entry-part>{tag}</span>
+</article>

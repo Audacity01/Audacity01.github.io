@@ -1,0 +1,264 @@
+---
+/**
+ * Hero.astro: the cover (docs/DESIGN_SPEC.md §6.2). Section #top, labelled by the sr-only h1 (the only thing
+ * printed besides the deck and lead). Reading order: name (h1), VAIBHAV, deck (role, tagline, CTAs, links),
+ * JOSHI, lead, meta strip, cover lines, Type specs; the grid places them per breakpoint without reordering
+ * any focusable element:
+ *   >= 1360   A meta 1-12 · B VAIBHAV 1-12 · C deck 1-4 | JOSHI 5-12 · baseline rule · D lead 1-5 | cover lines 7-12
+ *   1024-1359 the same, deck 1-5 | JOSHI 6-12 (the role line needs five columns below about 1270)
+ *   640-1023  meta · VAIBHAV · JOSHI · rule · deck 1-6 · lead 1-6 · cover lines (2-up)
+ *   < 640     meta (3 lines) · VAIBHAV · JOSHI · rule · deck (stacked CTAs) · lead · cover lines · Type specs
+ *   short landscape (any width): meta on one row (none below 640) · VAIBHAV | JOSHI on one row · rule · deck:
+ *             520-1023 role + tagline | CTAs stacked on the right; otherwise stacked, CTAs in a row.
+ * Height is content-driven (no vh). hero.ts (eager) drives html.mast-done, Type specs, the readouts and the
+ * inspector; hero.motion.ts (tier 2) owns the scroll decompile.
+ */
+import CoverLines from '../hero/CoverLines.astro';
+import Masthead from '../hero/Masthead.astro';
+import MetaStrip from '../hero/MetaStrip.astro';
+import TypeSpecsToggle from '../hero/TypeSpecsToggle.astro';
+import ArrowLink from '../ui/ArrowLink.astro';
+import Button from '../ui/Button.astro';
+import Rule from '../ui/Rule.astro';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { socials } from '../../data/site';
+import { fill } from '../../lib/derive';
+import { fontMetrics } from '../../lib/metrics';
+
+const deckLinks = socials.filter((s) => s.id === 'github' || s.id === 'linkedin');
+/** Hyphenated words in the role (e.g. 'Full-Stack') never break at the hyphen. */
+const roleWords = profile.role.split(' ');
+const resumeUrl: string | undefined = profile.resumeUrl;
+const { wght } = fontMetrics.axes;
+/** {char} and {adv} stay as tokens for inspector.ts; the face's metrics are filled in here. */
+const chip = fill(copy.typeSpecs.inspectorChip, { char: '{char}', adv: '{adv}', cap: fontMetrics.capHeight, min: wght.min, max: wght.max });
+---
+
+<section id="top" class="hero" aria-labelledby="hero-title" data-module="hero" data-module-load="eager" data-motion-section="hero">
+  <h1 id="hero-title" class="visually-hidden" data-print="show">{profile.name}</h1>
+  <div class="hero__grid wrap grid" data-chip={chip}>
+    <Masthead line={1} />
+    <div class="deck">
+      <p class="deck__role">{roleWords.map((word, i) => <>{i > 0 && ' '}{word.includes('-') ? <span class="deck__nowrap">{word}</span> : word}</>)}</p>
+      <p class="deck__tagline">{profile.tagline}</p>
+      <div class="deck__ctas" data-print="hide">
+        <Button variant="primary" icon="down" href="#projects">{copy.hero.ctas.primary}</Button>
+        <Button variant="secondary" href="#contact">{copy.hero.ctas.secondary}</Button>
+      </div>
+      <ul class="deck__links" role="list">
+        {deckLinks.map((s) => (
+          <li><ArrowLink href={s.href} label={s.label} direction="external" dest={s.dest} data-print-url={s.href} /></li>
+        ))}
+        {resumeUrl && (
+          <li><ArrowLink href={resumeUrl} label={copy.common.resume} direction="down" dest={copy.common.resumeDest} download /></li>
+        )}
+      </ul>
+    </div>
+    <Masthead line={2} />
+    <p class="hero__lead">{profile.lead.text}</p>
+    <MetaStrip data-print="hide" />
+    <CoverLines data-print="hide"><TypeSpecsToggle /></CoverLines>
+    <Rule trigger="mast-done" class="hero__baseline" />
+  </div>
+</section>
+
+<style is:global>
+  .hero { padding-block: calc(var(--header-h) + var(--sp-m)) var(--sp-l); }
+
+  /* The masthead container (§6.2.3): its width picks the width step of both lines. */
+  .hero__grid {
+    --spec: var(--scrub, 0);              /* the scroll decompile writes --scrub (hero.motion.ts) */
+    container: mast / inline-size;
+    position: relative;                   /* the inspector chip */
+    align-items: start;
+  }
+  .hero__grid.spec-tween,
+  .hero__grid.mast-step { transition: --spec var(--dur-base) var(--ease-glide); }
+  .hero__grid.is-spec,
+  .hero__grid.mast-specced { --spec: 1; }
+
+  /* ---- Mobile (< 640): one column, in this order ---- */
+  .hero__grid > .meta { grid-column: 1 / -1; grid-row: 1; }
+  .hero__grid > .mast-line--1 { grid-column: 1 / -1; grid-row: 2; margin-block-start: var(--sp-m); }
+  .hero__grid > .mast-line--2 { grid-column: 1 / -1; grid-row: 3; margin-block-start: var(--sp-2xs); }
+  .hero__grid > .hero__baseline { grid-row: 4; margin-block-start: var(--sp-s); }
+  .deck { grid-column: 1 / -1; grid-row: 5; margin-block-start: var(--sp-m); }
+  .hero__lead { grid-column: 1 / -1; grid-row: 6; margin-block-start: var(--sp-xl); }
+  .hero__grid > .cover { grid-column: 1 / -1; grid-row: 7; margin-block-start: var(--sp-xl); }
+
+  /* ---- Deck ---- */
+  .deck__role {
+    color: var(--text);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -.012em;
+    text-wrap: balance;
+  }
+  .deck__nowrap { white-space: nowrap; }
+  .deck__tagline {
+    margin-block-start: var(--sp-2xs);
+    color: var(--text-2);
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+  }
+  .deck__ctas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-xs);
+    margin-block-start: var(--sp-m);
+  }
+  .deck__links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--sp-m);
+    margin-block-start: var(--sp-s);
+    padding: 0;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    list-style: none;
+  }
+  .deck__links .arrow-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    transition: color var(--dur-fast) var(--ease-snap);
+  }
+  .deck__links .arrow-link:hover { color: var(--text); }
+  @media (pointer: coarse) {
+    .deck__links .arrow-link { min-block-size: 44px; }
+  }
+
+  .hero__lead {
+    max-inline-size: var(--measure-lead);
+    color: var(--text-2);
+    font-size: var(--step-0);
+    line-height: 1.6;
+  }
+  /* Print: the CV's header runs the text width: the two profile links and their URLs share a line, and the lead
+     runs the body measure (two lines on A4, not four). */
+  @media print {
+    .hero__grid > .deck { grid-column: 1 / -1; }
+    .hero__lead { max-inline-size: var(--measure); }
+  }
+
+  /* The baseline rule draws in on load; its beam fires on html.mast-done (Rule.astro). */
+  html[data-motion="full"] .hero__grid > .hero__baseline {
+    transform-origin: left;
+    animation: hero-rule-draw var(--dur-slow) var(--ease-settle) both;
+  }
+  @keyframes hero-rule-draw { from { transform: scaleX(0); } to { transform: none; } }
+
+  /* ---- Tablet (640-1023, 8 columns) ---- */
+  @media (min-width: 640px) {
+    .deck,
+    .hero__lead { grid-column: 1 / span 6; }
+    .deck__ctas { flex-direction: row; flex-wrap: wrap; }
+    .hero__grid > .mast-line--2 { margin-block-start: var(--sp-xs); }
+  }
+
+  /* ---- Desktop (>= 1024, 12 columns) ---- */
+  @media (min-width: 1024px) {
+    .hero__grid > .mast-line--1 { margin-block-start: var(--sp-l); }
+    .deck {
+      grid-column: 1 / span 5;
+      grid-row: 3;
+      align-self: end;
+      margin-block-start: var(--sp-l);
+    }
+    .hero__grid > .mast-line--2 {
+      --span: 7;
+      --start: 5;
+      grid-column: 6 / -1;
+      grid-row: 3;
+      align-self: end;
+      margin-block-start: var(--sp-l);
+    }
+    .hero__grid > .hero__baseline { grid-row: 4; margin-block-start: var(--sp-m); }
+    .hero__lead { grid-column: 1 / span 5; grid-row: 5; margin-block-start: var(--sp-xl); }
+    .hero__grid > .cover { grid-column: 7 / -1; grid-row: 5; margin-block-start: var(--sp-xl); }
+  }
+  /* Deck 1-4 | JOSHI 5-12 from 1360 rather than 1280: the role line (profile.role at --step-2; 'Senior Software
+     Engineer' measures 366 px at 1280 against four columns of 373, and needed five below about 1305 for the earlier,
+     longer role) would sit within a few px of breaking; 1360 leaves the metric fallback room too (one line at every
+     width from 1024). Re-measure after changing the role. */
+  @media (min-width: 1360px) {
+    .deck { grid-column: 1 / span 4; }
+    .hero__grid > .mast-line--2 {
+      --span: 8;
+      --start: 4;
+      grid-column: 5 / -1;
+    }
+  }
+
+  /* ---- Short landscape (any width): the name on one row, deck below ----
+     A column split (5 | 3 of 8, 7 | 5 of 12) sets JOSHI about 10% smaller or larger than VAIBHAV on the same row.
+     Instead the row (less one gutter, the word space) is shared in proportion to the two lines' measured ink ems
+     (--share, Masthead.astro), so both set at one font size: VAIBHAV from the first column's edge, JOSHI to the last
+     column's edge. The scan light keeps spanning the whole grid (--scan-x / --scan-w, in this line's 100%).
+     Tighter vertical rhythm than portrait (the meta strip on one row, MetaStrip.astro; the deck in two columns from 520
+     to 1024, further down), so the name, role, tagline and both CTAs fit a landscape phone's first screen. A 16:9 window
+     up to 540 px tall (960x540: 1920x1080 at 200% zoom) takes this layout too; 1024x600 and 1280x720 keep the
+     stacked one. */
+  @media (orientation: landscape) and (max-height: 520px), (min-aspect-ratio: 16/9) and (max-height: 540px) {
+    .hero { padding-block-start: calc(var(--header-h) + var(--sp-2xs)); }
+    .hero__grid > .mast-line--1,
+    .hero__grid > .mast-line--2 {
+      --scan-w: calc(100% / var(--share) + var(--gutter));
+      grid-column: 1 / -1;
+      grid-row: 2;
+      align-self: end;
+      inline-size: calc((100% - var(--gutter)) * var(--share));
+      margin-block-start: var(--sp-s);
+    }
+    .hero__grid > .mast-line--1 { --scan-x: 0px; justify-self: start; }
+    .hero__grid > .mast-line--2 { --scan-x: calc(100% - 100% / var(--share) - var(--gutter)); justify-self: end; }
+    .hero__grid > .hero__baseline { grid-row: 3; margin-block-start: var(--sp-xs); }
+    .deck { grid-column: 1 / -1; grid-row: 4; align-self: start; margin-block-start: var(--sp-s); }
+    .deck__ctas { flex-direction: row; flex-wrap: wrap; margin-block-start: var(--sp-s); }
+    .hero__lead { grid-row: 5; }
+    .hero__grid > .cover { grid-row: 6; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 640px), (min-aspect-ratio: 16/9) and (max-height: 540px) and (min-width: 640px) {
+    .deck { grid-column: 1 / span 6; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 1024px), (min-aspect-ratio: 16/9) and (max-height: 540px) and (min-width: 1024px) {
+    .hero__lead { grid-row: 5; }
+    .hero__grid > .cover { grid-row: 5; }
+  }
+  /* From 520 to 1024 (phones turned sideways, 16:9 windows zoomed in) the deck spans the grid in two columns: role,
+     tagline and links on the left, the CTAs stacked on the right (equal widths) and top-aligned with the role. The
+     deck is then only as tall as role and tagline, so both CTAs clear the first screen of a phone with its browser
+     bars (568x320, 667x320, 812x330, 844x340). Narrower (400% zoom) the left column would be too thin for the role:
+     the deck stays stacked there. */
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) and (max-width: 1023.98px), (min-aspect-ratio: 16/9) and (max-height: 540px) and (min-width: 520px) and (max-width: 1023.98px) {
+    .deck {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto 1fr;  /* a CTA stack taller than role and tagline grows the links row only */
+      column-gap: var(--gutter);
+    }
+    .deck__role,
+    .deck__tagline,
+    .deck__links { grid-column: 1; }
+    .deck__ctas {
+      flex-direction: column;
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      margin-block-start: 0;
+    }
+  }
+  /* Below 640 (4 columns) the condensed step sets the name taller and the role and tagline take two lines each, so
+     the meta strip goes (MetaStrip.astro) and the name rises to just under the header. */
+  @media (orientation: landscape) and (max-height: 520px) and (max-width: 639.98px), (min-aspect-ratio: 16/9) and (max-height: 540px) and (max-width: 639.98px) {
+    .hero__grid > .mast-line--1,
+    .hero__grid > .mast-line--2 { margin-block-start: var(--sp-2xs); }
+    .deck { margin-block-start: var(--sp-xs); }
+  }
+</style>

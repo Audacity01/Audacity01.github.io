@@ -1,0 +1,53 @@
+---
+/**
+ * CropMarks.astro (docs/DESIGN_SPEC.md §5.5): four 12 px L-marks in --accent at the corners of the nearest
+ * positioned ancestor (give the parent `position: relative`). They sit at --crop-offset (default -6px) and move
+ * out to -14px while the parent is hovered or contains focus. A parent can also set --crop-offset itself,
+ * e.g. for a touch `.is-active` state. The insets stay at -6px: the move is a `translate` transition, so it
+ * never causes a layout shift.
+ */
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<span class:list={['crop', className]} aria-hidden="true" {...rest}>
+  <span class="crop__mark crop__mark--tl"></span>
+  <span class="crop__mark crop__mark--tr"></span>
+  <span class="crop__mark crop__mark--bl"></span>
+  <span class="crop__mark crop__mark--br"></span>
+</span>
+
+<style is:global>
+  /* Never the scroll anchor (overflow-anchor: none covers the marks too): Firefox could pick a mark at the top of the
+     viewport, and its 8 px hover move then made ten consecutive anchoring adjustments of -0.8 px, so Firefox
+     disabled scroll anchoring and warned (a page stopped by PageDown with a plate under the pointer). */
+  .crop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow-anchor: none;
+  }
+  /* The marks rest at -6px and move by `translate` only (no layout, so no layout shift): out along both axes by
+     the distance from the rest inset to --crop-offset. --d is negative outward, e.g. -8px for -14px. */
+  .crop__mark {
+    --d: calc(var(--crop-offset, -6px) + 6px);
+    position: absolute;
+    inline-size: 12px;
+    block-size: 12px;
+    border: 0 solid var(--accent);
+    transition: translate 300ms var(--ease-settle);
+  }
+  .crop__mark--tl { top: -6px; left: -6px; translate: var(--d) var(--d); border-top-width: 1px; border-left-width: 1px; }
+  .crop__mark--tr { top: -6px; right: -6px; translate: calc(-1 * var(--d)) var(--d); border-top-width: 1px; border-right-width: 1px; }
+  .crop__mark--bl { bottom: -6px; left: -6px; translate: var(--d) calc(-1 * var(--d)); border-bottom-width: 1px; border-left-width: 1px; }
+  .crop__mark--br { bottom: -6px; right: -6px; translate: calc(-1 * var(--d)) calc(-1 * var(--d)); border-bottom-width: 1px; border-right-width: 1px; }
+
+  :focus-within > .crop { --crop-offset: -14px; }
+  @media (hover: hover) {
+    :hover > .crop { --crop-offset: -14px; }
+  }
+</style>

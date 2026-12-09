@@ -1,0 +1,53 @@
+---
+/**
+ * BriefRow.astro: one line of the briefs ledger, 03.4-03.7 (docs/DESIGN_SPEC.md §6.5.3, §6.5.4). Renders an <li>
+ * for the ledger's <ul>, holding the project's <article id="project-<slug>">.
+ *
+ * Desktop: index (col 1), the name block (2-5: h4 name, the repository slug in mono under it), what with the chips
+ * under it (6-9), a capped 3:2 plate thumbnail (10-12).
+ * Tablet: index 1, name block 2-4, what 5-8; then thumbnail 2-4 beside the chips 5-8.
+ * Mobile: thumbnail on top, then the index over the name block, what, chips.
+ * The slug line shows only when it differs from the name; it is secondary metadata, never part of the h4.
+ * One tab stop per row: the h4 link is stretched over the article. The h4, its link and the article are named by
+ * the project name alone; an external link's destination (e.g. "(GitHub repository)") is an sr-only span outside
+ * the h4 that the link points to with aria-describedby. The hairline above each row is the li's ::before, so
+ * projects.motion.ts can draw it (a Web Animation on its transform) without extra markup.
+ *
+ * Styles: ./brief-row.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Icon from '../ui/Icon.astro';
+import Plate from './Plate.astro';
+import StackChips from './StackChips.astro';
+import type { Project } from '../../data/types';
+import { externalSuffix } from '../../lib/derive';
+
+interface Props {
+  project: Project;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { project, class: className, ...rest } = Astro.props;
+const external = project.links.repo ?? project.links.releases;
+// §6.5.6: a written case study gets the link; everything else goes straight to its repository.
+const href = project.caseStudy ? `/work/${project.caseStudy}/` : external;
+if (!href) throw new Error(`BriefRow: project "${project.slug}" has no repo, releases or case study link.`);
+const suffix = project.caseStudy ? '' : externalSuffix({ href }).trim();
+const titleId = `project-${project.slug}-title`;
+const destId = `project-${project.slug}-dest`;
+const showSlug = project.slug.toLowerCase() !== project.name.toLowerCase();
+---
+
+<li class:list={['brief', className]} data-brief {...rest}>
+  <article id={`project-${project.slug}`} class="brief__card grid" aria-labelledby={titleId} data-card>
+    <p class="brief__index mono" data-brief-item>{project.index}</p>
+    <div class="brief__name">
+      <h4 id={titleId} class="brief__title" data-brief-item><a class="stretched brief__link" href={href} aria-describedby={suffix ? destId : undefined}>{project.name}</a><span class="brief__arrow" aria-hidden="true"><Icon name={project.caseStudy ? 'arrow-right' : 'arrow-up-right'} size={16} /></span></h4>
+      {showSlug && <p class="brief__slug mono" data-brief-item>{project.slug}</p>}
+    </div>
+    {suffix && <span id={destId} class="visually-hidden">{suffix}</span>}
+    <p class="brief__what" data-brief-item>{project.what}</p>
+    <div class="brief__plate"><Plate project={project} size="brief" /></div>
+    <StackChips stack={project.stack} class="brief__chips" data-brief-item />
+  </article>
+</li>

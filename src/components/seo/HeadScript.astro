@@ -1,0 +1,61 @@
+---
+/**
+ * HeadScript.astro: the tier-0 inline head script (docs/DESIGN_SPEC.md §4.7.2), verbatim minus comments so it
+ * stays under the 1.5 KB budget (inline scripts are shipped as written). Head.astro places it AFTER the <Font>
+ * components and the theme-color meta, so document.fonts already holds the CSS-connected faces.
+ *
+ * Synchronously, before first paint:
+ * - html.js and html.at-top (modules/header.ts keeps at-top in sync; without JS the header stays solid);
+ * - html[data-edition] from localStorage.edition (Ink by default; Paper also updates meta theme-color);
+ * - html[data-motion]: 'reduce' when the OS prefers it or localStorage.motion === 'reduce' (OS reduce always wins);
+ * - a pagereveal listener for cross-document view transitions: unless data-motion is 'full' it skips them (the skip
+ *   rejects the transition's `ready` promise, so it gets a handler: no "Uncaught (in promise)" error); under full
+ *   motion it unnames every title (FittedLine's data-vt) that is off screen in this page before the new state is
+ *   captured, so an outgoing title whose counterpart is off screen fades out in place instead of being carried
+ *   off-screen behind the page (§4.9; core/view-transitions.ts names the outgoing side). It runs at the first
+ *   rendering opportunity, so it sees the elements that will be captured, laid out where they will be captured.
+ *   (Chromium may scroll to a URL's fragment only after that frame: a title the fragment would bring on screen is
+ *   then still off screen here, and the page cross-fades without the morph. Never a ghost.)
+ * Then the masthead decision, settled exactly once, each outcome dispatching document 'mast:settled':
+ * - html.mast-skip at once on a weak device (navigator.deviceMemory < 4 or hardwareConcurrency <= 2, env.ts'
+ *   'low' thresholds): the compile re-lays out the masthead every frame and would run at a few fps there (§8);
+ * - html.mast-compile when the Mona Sans FontFace (hashed family 'Mona Sans-<hash>', never a fallback face)
+ *   loads within 600 ms of navigation start; html.mast-skip otherwise ("show the final state now");
+ * - html.fonts-ready whenever Mona Sans arrives, even late. main.ts adds it independently as a backstop.
+ */
+---
+
+<script is:inline>
+(function (d, w) {
+  var h = d.documentElement;
+  function get(k) { try { return w.localStorage.getItem(k); } catch (e) {} }
+  h.classList.add('js', 'at-top');
+  var paper = get('edition') === 'paper';
+  h.setAttribute('data-edition', paper ? 'paper' : 'ink');
+  if (paper) { var m = d.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', '#F2F0EA'); }
+  var reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches || get('motion') === 'reduce';
+  h.setAttribute('data-motion', reduce ? 'reduce' : 'full');
+  w.addEventListener('pagereveal', function (e) {
+    var t = e.viewTransition;
+    if (!t) return;
+    if (h.getAttribute('data-motion') !== 'full') { t.ready.catch(function () {}); t.skipTransition(); }
+    else d.querySelectorAll('[data-vt]').forEach(function (x) {
+      var r = x.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) x.style.viewTransitionName = 'none';
+    });
+  });
+  var settled = false;
+  function done(c) { settled = true; h.classList.add(c); d.dispatchEvent(new Event('mast:settled')); }
+  function ready() { h.classList.add('fonts-ready'); if (!settled) done('mast-compile'); }
+  function late() { if (!settled) done('mast-skip'); }
+  var n = w.navigator;
+  if (n.deviceMemory < 4 || n.hardwareConcurrency <= 2) late();
+  try {
+    d.fonts.forEach(function (f) {
+      var fam = f.family.replace(/["']/g, '');
+      if (fam.indexOf('Mona Sans') === 0 && fam.indexOf('fallback') < 0) f.load().then(ready, late);
+    });
+  } catch (e) { late(); }
+  setTimeout(late, Math.max(0, 600 - performance.now()));
+})(document, window);
+</script>

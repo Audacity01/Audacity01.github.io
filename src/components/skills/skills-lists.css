@@ -1,0 +1,113 @@
+/* SkillsLists.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.lists {
+  display: grid;
+  gap: var(--sp-xl);
+}
+@media (min-width: 640px), print {
+  .lists { display: none; }
+}
+
+.lists__heading {
+  padding-block-end: var(--sp-xs);
+  border-block-end: var(--hairline-strong);
+  color: var(--text-2);
+}
+.lists__items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A traced item's tint bleeds 12 px past the column; its hairline stays on the column. */
+.item {
+  position: relative;
+  display: grid;
+  gap: var(--sp-3xs);
+  margin-inline: calc(-1 * var(--sp-xs));
+  padding: var(--sp-s) var(--sp-xs);
+  transition: background-color var(--dur-fast) var(--ease-snap);
+}
+.item::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--sp-xs);
+  inset-block-end: 0;
+  border-block-end: var(--hairline);
+}
+.item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2xs) var(--sp-xs);
+}
+.item__name {
+  margin-inline-end: var(--sp-3xs);
+  color: var(--text);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  transition: color var(--dur-fast) var(--ease-snap);
+}
+/* "USED IN" then the project links, wrapping under the first link (a hanging indent). */
+.item__refs {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2xs);
+  color: var(--text-3);
+  font-size: var(--step--1);
+  line-height: max(1.6em, 24px);     /* every link box is a 24 px target (WCAG 2.5.8), wrapped or not */
+}
+.item__used {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+/* Each link is an unbreakable inline unit carrying its leading dot in a --sep wide slot. The row starts one slot
+   early and clips that strip, so a dot that would start a wrapped line is cut off and none dangles at a line end.
+   The clip stops 6 px short of each link, so its focus ring (2 px at a 3 px offset) stays whole. */
+.item__links {
+  --sep: 1.375em;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  margin-inline-start: calc(-1 * var(--sep));
+  clip-path: inset(-1em -1em -1em calc(var(--sep) - 6px));
+  text-wrap: pretty;
+}
+.item__ref {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.item__ref:first-child { padding-inline-start: var(--sep); }
+.item__sep {
+  flex: none;
+  inline-size: var(--sep);
+  text-align: center;
+}
+.item__link {
+  color: var(--text-2);
+  text-decoration-color: var(--line-strong);
+  white-space: nowrap;                 /* a project name never breaks at its hyphens */
+  transition: color var(--dur-fast) var(--ease-snap);
+}
+
+/* Trace: the traced item gets the tint and a 1 px accent inset outline (its hairline steps aside so the outline's
+   bottom edge shows); every other name, and its chips, swaps to --text-3. */
+.item.is-traced {
+  background-color: var(--tint);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.item.is-traced::after { visibility: hidden; }
+[data-tracing] .item__name,
+[data-tracing] .item:not(.is-traced) .item__chip { color: var(--text-3); }
+[data-tracing] .item.is-traced .item__name { color: var(--text); }
+[data-tracing] .item__link { color: var(--text-3); }
+[data-tracing] .item__link.is-traced {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}

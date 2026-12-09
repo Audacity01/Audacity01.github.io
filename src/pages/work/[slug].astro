@@ -1,0 +1,323 @@
+---
+/**
+ * Case-study page, /work/<slug>/ (docs/DESIGN_SPEC.md §6.11): one page per project whose `caseStudy` exists in
+ * src/data/case-studies. Header/Footer variant `sub` (links `/#id`), og:type article, SoftwareApplication JSON-LD.
+ *
+ * Outline: one h1 (CaseHeader, the project name), then one h2 per section (copy.caseStudy.headings), ADR titles
+ * as h3; table titles are <caption>s.
+ *
+ * Order: header, Fig. CS-1 (the plate, captioned with caseStudy.figCaption), Overview (the overview paragraphs,
+ * then the owner's own motivation / challenges paragraphs when set, then the spec table), How it works (the demo
+ * as Fig. CS-2), Decision records, Release log, Shortcuts (when the case study has any), Links. The §0N folios
+ * follow that order.
+ *
+ * Grid, per section:
+ *   Desktop (>=1024): the h2 in a label column (cols 1-3, mono folio + --step-2 h2, sticky while its section
+ *                     scrolls), content in cols 4-12 (prose max 62ch, tables across the column); Fig. CS-1 and
+ *                     the demo span cols 1-12.
+ *   Tablet (640-1023): h2 above its content; content cols 1-8.
+ *   Mobile (<640):    one column; tables reflow into stacked rows.
+ * Print: the figure, the demo and the beam rules are hidden; links print their URLs, and the internal Back link
+ * (no destination on paper) is not printed.
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): each section below Fig. CS-1 is a deferred block, and the demo (Fig. CS-2)
+ * and each decision record are blocks of their own inside theirs, so no single release lays out a whole demo or the
+ * whole ADR list. Placeholders: measured content-box heights at 412 and 1440 px (each record gets the records' average).
+ */
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CaseHeader from '../../components/case/CaseHeader.astro';
+import DecisionRecord from '../../components/case/DecisionRecord.astro';
+import ReleaseLog from '../../components/case/ReleaseLog.astro';
+import ShortcutTable from '../../components/case/ShortcutTable.astro';
+import SpecTable from '../../components/case/SpecTable.astro';
+import EdgeCrossing from '../../components/demo/EdgeCrossing.astro';
+import Plate from '../../components/projects/Plate.astro';
+import ArrowLink from '../../components/ui/ArrowLink.astro';
+import Rule from '../../components/ui/Rule.astro';
+// Plate and the Edge Crossing demo keep their styles in .css files so the home page can defer them (§8); here they
+// are imported normally, so they are inlined with the rest of this page's CSS.
+import '../../components/projects/plate.css';
+import '../../components/demo/crossing-figure.css';
+import '../../components/demo/edge-crossing.css';
+import { caseStudies } from '../../data/case-studies/index';
+import { copy } from '../../data/copy';
+import { projects } from '../../data/projects';
+import type { CaseStudy, Project } from '../../data/types';
+import { cvAttrs } from '../../lib/cv';
+import { softwareApplicationLd } from '../../lib/seo';
+
+export const getStaticPaths = (() => {
+  const all: readonly Project[] = projects;
+  return all.flatMap((project) => {
+    const caseStudy = project.caseStudy ? caseStudies[project.caseStudy] : undefined;
+    return caseStudy ? [{ params: { slug: caseStudy.slug }, props: { project, caseStudy } }] : [];
+  });
+}) satisfies GetStaticPaths;
+
+interface Props {
+  project: Project;
+  caseStudy: CaseStudy;
+}
+
+const { project, caseStudy } = Astro.props;
+const headings = copy.caseStudy.headings;
+const shortcuts = caseStudy.shortcuts ?? [];
+
+/** Owner-only paragraphs (his own words), rendered in Overview only when set. */
+const ownerProse = [...(caseStudy.motivation ?? []), ...(caseStudy.challenges ?? [])];
+
+type SectionId = 'overview' | 'how-it-works' | 'decisions' | 'releases' | 'shortcuts' | 'links';
+/** Reference material (Shortcuts) follows the story (Release log); Links close the page. */
+const order: readonly SectionId[] = [
+  'overview', 'how-it-works', 'decisions', 'releases', ...(shortcuts.length ? (['shortcuts'] as const) : []), 'links',
+];
+/** Mono folio over each h2: §01, §02, … in page order. */
+const folio = (id: SectionId) => `§${String(order.indexOf(id) + 1).padStart(2, '0')}`;
+/** Visible form of an external URL: no scheme, cut after every '/' into segments. Each segment renders unbreakable
+ *  (with its trailing '/') and a <wbr> follows it, so the URL wraps only after a '/', never at a hyphen. */
+const urlSegments = (href: string) => href.replace(/^https?:\/\//, '').split(/(?<=\/)/);
+---
+
+<BaseLayout
+  page="case"
+  title={`${project.name} · ${copy.caseStudy.kicker}`}
+  description={caseStudy.oneLiner}
+  ogType="article"
+  jsonLd={[softwareApplicationLd(project, caseStudy)]}
+>
+  <article class="case wrap" aria-labelledby="case-title">
+    <CaseHeader project={project} caseStudy={caseStudy} titleId="case-title" />
+
+    <figure class="case__fig" data-print="hide">
+      <Plate project={project} size="case" loading="eager" fig="CS-1" />
+      <figcaption class="case__cap mono">FIG. CS-1 — {caseStudy.figCaption.text}</figcaption>
+    </figure>
+
+    <section id="cs-overview" class="cs grid" aria-labelledby="cs-overview-title" {...cvAttrs([1720, 1170])}>
+      <Rule />
+      <div class="cs__label">
+        <div class="cs__sticky">
+          <p class="cs__folio mono-label" aria-hidden="true">{folio('overview')}</p>
+          <h2 id="cs-overview-title" class="cs__h2">{headings.overview}</h2>
+        </div>
+      </div>
+      <div class="cs__body">
+        <div class="cs__prose">
+          {caseStudy.overview.map((p, i) => <p class:list={[i === 0 && 'cs__lead']}>{p.text}</p>)}
+          {ownerProse.map((p) => <p>{p.text}</p>)}
+        </div>
+        <SpecTable class="cs__table" caption={copy.caseStudy.specCaption} rows={caseStudy.facts} />
+      </div>
+    </section>
+
+    <section id="cs-how-it-works" class="cs grid" aria-labelledby="cs-how-it-works-title" {...cvAttrs([1530, 1170])}>
+      <Rule />
+      <div class="cs__label">
+        <div class="cs__sticky">
+          <p class="cs__folio mono-label" aria-hidden="true">{folio('how-it-works')}</p>
+          <h2 id="cs-how-it-works-title" class="cs__h2">{headings.howItWorks}</h2>
+        </div>
+      </div>
+      <div class="cs__body">
+        <div class="cs__prose">{caseStudy.howItWorks.map((p) => <p>{p.text}</p>)}</div>
+      </div>
+      <div class="cs__wide" data-print="hide" {...cvAttrs([905, 740])}>
+        <EdgeCrossing id="xing-case" caption={true} fig="CS-2" />
+      </div>
+    </section>
+
+    <section id="cs-decisions" class="cs grid" aria-labelledby="cs-decisions-title" {...cvAttrs([2160, 1410])}>
+      <Rule />
+      <div class="cs__label">
+        <div class="cs__sticky">
+          <p class="cs__folio mono-label" aria-hidden="true">{folio('decisions')}</p>
+          <h2 id="cs-decisions-title" class="cs__h2">{headings.decisions}</h2>
+        </div>
+      </div>
+      <div class="cs__body cs__body--flush">
+        {/* One lift per record: each is about a screen tall, so a group stagger would play mostly off-screen. */}
+        {caseStudy.decisions.map((record) => <DecisionRecord record={record} data-reveal="lift" {...cvAttrs([455, 295])} />)}
+      </div>
+    </section>
+
+    <section id="cs-releases" class="cs grid" aria-labelledby="cs-releases-title" {...cvAttrs([780, 435])}>
+      <Rule />
+      <div class="cs__label">
+        <div class="cs__sticky">
+          <p class="cs__folio mono-label" aria-hidden="true">{folio('releases')}</p>
+          <h2 id="cs-releases-title" class="cs__h2">{headings.releases}</h2>
+        </div>
+      </div>
+      <div class="cs__body">
+        <ReleaseLog releases={caseStudy.releases} />
+      </div>
+    </section>
+
+    {shortcuts.length > 0 && (
+      <section id="cs-shortcuts" class="cs grid" aria-labelledby="cs-shortcuts-title" {...cvAttrs([850, 460])}>
+        <Rule />
+        <div class="cs__label">
+          <div class="cs__sticky">
+            <p class="cs__folio mono-label" aria-hidden="true">{folio('shortcuts')}</p>
+            <h2 id="cs-shortcuts-title" class="cs__h2">{headings.shortcuts}</h2>
+          </div>
+        </div>
+        <div class="cs__body">
+          <ShortcutTable caption={copy.caseStudy.shortcutCaption} cols={copy.caseStudy.shortcutCols} rows={shortcuts} />
+        </div>
+      </section>
+    )}
+
+    <section id="cs-links" class="cs cs--last grid" aria-labelledby="cs-links-title" {...cvAttrs([400, 240])}>
+      <Rule />
+      <div class="cs__label">
+        <div class="cs__sticky">
+          <p class="cs__folio mono-label" aria-hidden="true">{folio('links')}</p>
+          <h2 id="cs-links-title" class="cs__h2">{headings.links}</h2>
+        </div>
+      </div>
+      <div class="cs__body">
+        <ul class="cs-links" role="list">
+          {caseStudy.links.map((l) => (
+            <li class="cs-links__item">
+              <ArrowLink class="cs-links__link" href={l.href} label={l.label} direction="external" dest={l.dest} data-print-url={l.href} />
+              <span class="cs-links__url mono" data-print="hide">{urlSegments(l.href).map((seg, i) => <>{i > 0 && <wbr />}<span class="cs-links__seg">{seg}</span></>)}</span>
+            </li>
+          ))}
+          <li class="cs-links__item" data-print="hide">
+            <ArrowLink class="cs-links__link" href="/#projects" label={copy.caseStudy.back} direction="up" />
+          </li>
+        </ul>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .case {
+    padding-block: calc(var(--header-h) + var(--sp-xl)) var(--sp-3xl);
+  }
+
+  /* ---- Fig. CS-1: cols 1-12 ---- */
+  .case__fig {
+    display: grid;
+    gap: var(--sp-s);
+    margin-block: var(--sp-xl) var(--sp-3xl);
+  }
+  .case__cap {
+    max-inline-size: var(--measure);
+    color: var(--text-2);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+
+  /* ---- Sections ---- */
+  /* A fixed 96 px between chapters: a list's closing hairline never crowds the next section's beam rule. */
+  .cs { padding-block-end: var(--sp-3xl); }
+  .cs--last { padding-block-end: 0; }
+  .cs__label,
+  .cs__body,
+  .cs__wide { grid-column: 1 / -1; }
+  /* >= 24 px between the lit rule and any text (beam glow, §3.1.4). */
+  .cs__label { margin-block-start: var(--sp-l); }
+  .cs__body { margin-block-start: var(--sp-m); }
+  .cs__wide { margin-block-start: var(--sp-xl); }
+  /* The demo and each decision record are deferred blocks (data-cv, src/lib/cv.ts), paint-contained until
+     core/deferred.ts releases them (for good without JS): crop marks and focus rings just outside one still show. */
+  .cs__wide,
+  .cs__body--flush > .adr { overflow-clip-margin: var(--sp-s); }
+
+  .cs__folio { color: var(--text-3); }
+  .cs__h2 {
+    margin-block-start: var(--sp-2xs);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -.012em;
+  }
+
+  .cs__prose {
+    display: grid;
+    gap: var(--sp-s);
+    max-inline-size: var(--measure);
+    color: var(--text-2);
+  }
+  .cs__lead {
+    color: var(--text);
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+  }
+  .cs__prose + .cs__table { margin-block-start: var(--sp-xl); }
+
+  /* The ADR list draws its own rules between records; the section's spacing follows the last one. */
+  .cs__body--flush > .adr:last-child { padding-block-end: 0; }
+
+  /* ---- Links ---- */
+  .cs-links {
+    display: grid;
+    padding: 0;
+    list-style: none;
+    border-block-end: var(--hairline);
+  }
+  .cs-links__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3xs) var(--sp-m);
+    padding-block: var(--sp-s);
+    border-block-start: var(--hairline);
+  }
+  .cs-links__item .cs-links__link {
+    display: inline-block;
+    padding-block: var(--sp-3xs);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .cs-links__url {
+    min-inline-size: 0;
+    color: var(--text-3);
+    font-size: var(--step--1);
+  }
+  .cs-links__seg { white-space: nowrap; }
+
+  /* ---- Desktop: label column cols 1-3, content cols 4-12 ---- */
+  @media (min-width: 1024px) {
+    /* The label cell stretches to its row; the folio + h2 inside it stay in view while the row scrolls (a
+       sticky box is confined by its parent, not by its grid area, so the wide demo row below is never overlapped). */
+    .cs__label {
+      grid-column: 1 / span 3;
+      grid-row: 2;
+      padding-inline-end: var(--gutter);
+    }
+    .cs__sticky {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--sp-m));
+    }
+    .cs__body {
+      grid-column: 4 / -1;
+      grid-row: 2;
+      margin-block-start: var(--sp-l);
+    }
+    .cs__folio { padding-block-start: var(--sp-3xs); }
+    /* The first record / release / link starts level with the folio: the section rule above is its divider. */
+    .cs__body--flush > .adr:first-child,
+    .cs__body .rel__item:first-child,
+    .cs-links__item:first-child { border-block-start: 0; padding-block-start: 0; }
+  }
+
+  @media print {
+    /* The page-wide article may break anywhere (print.css keeps <article> entries whole). */
+    .case { padding-block: 0; break-inside: auto; }
+    /* No beam rule in print: the space above each label separates the sections instead. */
+    .cs { padding-block: var(--sp-xl) 0; }
+    .cs__label { margin-block-start: 0; }
+    .cs__body { margin-block-start: var(--sp-s); }
+    /* The folio stays with its h2 (and the h2, through print.css, with the section's first content). */
+    .cs__sticky { position: static; break-inside: avoid; }
+  }
+</style>

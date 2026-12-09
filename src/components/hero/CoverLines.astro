@@ -1,0 +1,138 @@
+---
+/**
+ * CoverLines.astro: the cover's three "cover lines" (docs/DESIGN_SPEC.md §6.2.2, row D), set as a ruled contents
+ * list: derive.coverLines() builds them from copy.hero.coverLines and the flagship's data (03.1 the flagship, 02
+ * Skills, CS its case study). Each row's arrow follows its link: in-page (#...) links point down, a link to another
+ * page points right. Below the list, the mono readout row:
+ *   SCROLL 012%   wdth 98.4 · wght 482 · 255px   [Type specs]
+ * - SCROLL nnn% is the page scroll progress (hero.ts). A 40 px cue hairline under SCROLL draws three times once
+ *   the masthead settles, then rests; it goes away after the first 40 px of scrolling.
+ * - The line readout (hero.ts on Type specs, hero.motion.ts while scrubbing) shows only while --spec > 0.
+ * - The default slot is the Type specs toggle, so it always sits in this row and never near the masthead.
+ * Both readouts are aria-hidden and JS-only; the whole block is data-print="hide" (passed by Hero.astro).
+ */
+import ArrowLink from '../ui/ArrowLink.astro';
+import { copy } from '../../data/copy';
+import { coverLines } from '../../lib/derive';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+const lines = coverLines();
+---
+
+<div class:list={['cover', className]} {...rest}>
+  <ul class="cover__list" role="list">
+    {lines.map((item) => (
+      <li class="cover__item"><ArrowLink href={item.href} index={item.index} label={item.text} direction={item.href.startsWith('#') ? 'down' : 'right'} glue={false} /></li>
+    ))}
+  </ul>
+  <div class="cover__row">
+    <p class="cover__scroll mono-label" aria-hidden="true" data-js-only><span class="cover__cue">{copy.hero.scroll}</span> <span data-hero-scroll>000</span>%</p>
+    <p class="cover__readout mono" aria-hidden="true" data-js-only data-hero-readout={copy.hero.readout}></p>
+    <slot />
+  </div>
+</div>
+
+<style is:global>
+  .cover { min-inline-size: 0; }
+  .cover__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cover__item { border-block-end: var(--hairline); }
+  .cover__item:first-child { border-block-start: var(--hairline); }
+
+  /* Each line is one row: index | label | arrow. The whole row is the link (>= 44 px tall). */
+  .cover__item > .arrow-link {
+    display: grid;
+    grid-template-columns: 3em minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--sp-xs);
+    min-block-size: 44px;
+    padding-block: var(--sp-xs);
+    color: var(--text);
+    font-size: var(--step-0);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -.005em;
+    text-wrap: balance;     /* a label that wraps splits evenly: never a lone last word */
+  }
+  .cover__item > .arrow-link .arrow-link__index { font-size: var(--step--1); }
+  .cover__item > .arrow-link .arrow-link__arrow {
+    align-self: center;
+    margin-inline-start: 0;
+    color: var(--text-2);
+  }
+  .cover__item > .arrow-link:focus-visible { outline-offset: 2px; }
+
+  /* ---- Readout row: SCROLL over the line readout on the left, Type specs on the right. The readout's line is
+          reserved from the start, so its first write never moves anything. ---- */
+  .cover__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--sp-m);
+    row-gap: var(--sp-3xs);
+    margin-block-start: var(--sp-m);
+  }
+  .cover__scroll,
+  .cover__readout { user-select: none; }     /* decorative readouts stay out of copied text */
+  .cover__scroll {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+  .cover__scroll [data-hero-scroll] { font-feature-settings: "zero" 1; }
+  .cover__readout {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-block-size: 1.3em;
+    color: var(--text-3);
+    font-size: var(--step--2);
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: clamp(0, var(--spec) * 1000, 1);   /* shown while decompiled at all; never a dimmed state */
+  }
+  .cover__row > .tspec { grid-column: 2; grid-row: 1; }
+  @media (min-width: 640px) {
+    .cover__readout { grid-column: 1; }
+    .cover__row > .tspec { grid-row: 1 / span 2; }
+  }
+
+  /* Scroll cue: a 40 px hairline under SCROLL. Rests drawn; armed under full motion until the masthead settles. */
+  .cover__cue {
+    position: relative;
+    display: inline-block;
+  }
+  .cover__cue::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: calc(100% + 3px);
+    inline-size: 40px;
+    block-size: 1px;
+    background-color: var(--accent);
+    transform-origin: left;
+    transition: opacity var(--dur-base) var(--ease-snap);
+  }
+  html.js[data-motion="full"]:not(.mast-done) .cover__cue::after { transform: scaleX(0); }
+  html[data-motion="full"].mast-done .cover__cue::after { animation: cover-cue 1.2s var(--ease-glide) 300ms 3 both; }
+  .hero.is-scrolled .cover__cue::after { opacity: 0; }
+  @keyframes cover-cue { from { transform: scaleX(0); } to { transform: none; } }
+
+  /* ---- Tablet: the list runs 2-up ---- */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .cover__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gutter);
+    }
+    .cover__item:nth-child(2) { border-block-start: var(--hairline); }
+  }
+</style>

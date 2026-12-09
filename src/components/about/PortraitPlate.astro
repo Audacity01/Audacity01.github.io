@@ -1,0 +1,107 @@
+---
+/**
+ * PortraitPlate.astro: the About figure (docs/DESIGN_SPEC.md §6.3). A 4:5 --surface plate with CropMarks and a mono
+ * caption that names what it shows: `FIG. 01 — MONOGRAM` (copy.about.monogramCaption) without a photo,
+ * `FIG. 01 — PORTRAIT` (copy.about.portraitCaption) with one. Never printed (data-print="hide").
+ *
+ * - No `profile.photo` (the default): a monogram of the owner's initials in Mona wdth 75 / wght 800, set on an
+ *   8 × 10 construction grid (--plate-grid) with cap-height and baseline guides. Its 1 px --line-strong box is the
+ *   measured glyph box: advance × cap height from type-metrics.json (the masthead's own wdth 75 / wght 800
+ *   characters, kerning off), so the letters sit exactly in it. `textLength` holds that width in the fallback face
+ *   too, so the letters never leave the box. The whole figure is decorative: aria-hidden, no alt.
+ * - With `profile.photo` ({ src, alt }, file under src/assets/): <Picture> (avif/webp, 320/480/640 w) with the
+ *   owner's alt text. Ink shows a duotone (grayscale + a 35% accent colour overlay) that turns to natural colour on
+ *   hover or focus-within (400 ms); Paper shows natural colour. The duotone never carries information.
+ *
+ * Motion: data-reveal="develop" on the art window (generic runtime: below the fold, full profile only). The crop
+ * marks sit outside that window, so the develop clip never cuts them.
+ *
+ * Styles: ./portrait-plate.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import { Picture } from 'astro:assets';
+import CropMarks from '../ui/CropMarks.astro';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { nav } from '../../data/site';
+import type { Profile } from '../../data/types';
+import { asset } from '../../lib/images';
+import { fontMetrics, line, lineStep, type CharMetrics } from '../../lib/metrics';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+/** Widened from the seed's literal `undefined`, so the photo branch type-checks before a photo is set. */
+const photo = profile.photo as Profile['photo'];
+const index = nav.find((n) => n.id === 'about')?.index;
+if (!index) throw new Error('PortraitPlate: no "about" nav item in src/data/site.ts.');
+
+/* ---- Monogram geometry (viewBox units). The plate is 8 × 10 cells; the glyph box is 4 cells wide, its baseline
+        on the 7th grid line, so the initials are constructed on the grid like a specimen plate. ---- */
+const STEP = 75;                      // wdth: the masthead's condensed proof width
+const CELL = 50;
+const VIEW = { w: 8 * CELL, h: 10 * CELL };
+const BOX_W = 4 * CELL;
+const BASELINE = 7 * CELL;
+/** The initials are the first letters of the two masthead lines (the name as it is set), with their measured advances. */
+const initials = (['mast-1', 'mast-2'] as const).map((key): CharMetrics => {
+  const first = lineStep(key, STEP).chars?.[0];
+  if (!first || first.c !== line(key).text[0]) throw new Error(`PortraitPlate: no wdth ${STEP} character metrics for "${key}". Run \`npm run fonts\`.`);
+  return first;
+});
+const wght = line('mast-1').wght;
+const advance = initials.reduce((sum, ch) => sum + ch.a, 0);     // em, kerning off
+const size = BOX_W / advance;                                       // font size that makes the box 4 cells wide
+const boxH = fontMetrics.capHeight * size;
+const box = { x: (VIEW.w - BOX_W) / 2, y: BASELINE - boxH, w: BOX_W, h: boxH };
+const mark = CELL / 2;                                              // Signal square, as in the favicon mark
+const r = (n: number) => Math.round(n * 100) / 100;
+const gridPath = [
+  ...Array.from({ length: VIEW.w / CELL - 1 }, (_, i) => `M${(i + 1) * CELL} 0V${VIEW.h}`),
+  ...Array.from({ length: VIEW.h / CELL - 1 }, (_, i) => `M0 ${(i + 1) * CELL}H${VIEW.w}`),
+].join('');
+const guidePath = `M0 ${r(box.y)}H${VIEW.w}M0 ${BASELINE}H${VIEW.w}`;
+---
+
+<figure class:list={['portrait', photo ? 'portrait--photo' : 'portrait--mono', className]} aria-hidden={photo ? undefined : 'true'} data-print="hide" {...rest}>
+  <div class="portrait__frame">
+    <div class="portrait__art" data-reveal="develop">
+      {photo ? (
+        <div class="portrait__photo" data-develop-art>
+          <Picture
+            src={asset(photo.src)}
+            alt={photo.alt}
+            formats={['avif', 'webp']}
+            widths={[320, 480, 640]}
+            sizes="(min-width:1024px) 22vw, 60vw"
+            loading="lazy"
+            decoding="async"
+            class="portrait__img"
+          />
+          <span class="portrait__tone"></span>
+        </div>
+      ) : (
+        <svg class="portrait__mono" data-develop-art viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} preserveAspectRatio="xMidYMid meet" focusable="false">
+          <path class="portrait__grid" d={gridPath} />
+          <path class="portrait__guides" d={guidePath} />
+          <rect class="portrait__box" x={r(box.x)} y={r(box.y)} width={r(box.w)} height={r(box.h)} />
+          <text
+            class="portrait__glyphs"
+            x={r(box.x)}
+            y={BASELINE}
+            font-size={r(size)}
+            textLength={r(box.w)}
+            lengthAdjust="spacingAndGlyphs"
+            style={`--wght:${wght}`}
+          >{initials.map((ch) => ch.c).join('')}</text>
+          <rect class="portrait__mark" x={r(box.x + box.w + mark / 2)} y={BASELINE - mark} width={mark} height={mark} />
+        </svg>
+      )}
+      {!photo && <ul role="list" class="portrait__spec mono-label"><li>wdth {STEP}</li> <li>wght {wght}</li></ul>}
+    </div>
+    <CropMarks />
+  </div>
+  <figcaption class="portrait__caption mono-label">FIG. {index} — {photo ? copy.about.portraitCaption : copy.about.monogramCaption}</figcaption>
+</figure>

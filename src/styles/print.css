@@ -1,0 +1,153 @@
+/* =====================================================================
+   src/styles/print.css: print-as-CV (docs/DESIGN_SPEC.md §6.12). Loaded last by BaseLayout.
+   Targets ONLY the attribute contract below, plus the Foundation's .on-accent and .visually-hidden classes, the
+   arrow of an in-page ArrowLink, and bare elements; never class names owned by a section. Each unit marks its
+   own markup:
+     data-print="hide"        removed from print
+     data-print="show"        forced visible in print (a .visually-hidden element is revealed)
+     data-print="only"        print-only content (hidden on screen by base.css)
+     data-print="keep"        a heading group kept whole and on the page of what follows it (SectionShell's
+                              .section__head: folio, h2 and deck never end a page)
+     data-print-url="{href}"  the URL is printed after the element, kept on one line
+   Black #111111 on white (18.88:1), #444444 secondary (9.74:1); no accent anywhere, no backgrounds.
+   ===================================================================== */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  /* ---- Tokens: one ink on white. Remapping the tokens (rather than colours per component) reaches every unit,
+          the Paper edition and the .on-accent scope, whose tokens resolve through --on-accent / --on-accent-2.
+          Only tokens that colour text, lines, strokes or fills are remapped: those used only as backgrounds or
+          shadows (--bg-raised, --tint, --panel-bg, --beam, --glow-beam, --rule-lit, --scan, --grain-image,
+          --plate-vignette, --header-bg, the accent hover and selection colours) need nothing: the * rule below
+          removes every background and shadow. ---- */
+  :root,
+  :root[data-edition] {
+    color-scheme: light;
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-hover: #FFFFFF;
+    --line: #BBBBBB;
+    --line-strong: #444444;
+    --text: #111111;
+    --text-2: #444444;
+    --text-3: #444444;
+    --accent: #111111;
+    --signal: #111111;
+    --on-accent: #111111;
+    --on-accent-2: #444444;
+    --danger: #111111;
+    --focus: #111111;
+    --plate-line: #BBBBBB;
+    --plate-grid: transparent;
+    --header-h: 0px;
+
+    /* A CV scale: the contact headline (--step-5) prints at --step-3, section titles (--step-4) at --step-2. */
+    --step--2: 8pt;
+    --step--1: 8.5pt;
+    --step-0: 10pt;
+    --step-1: 11.5pt;
+    --step-2: 15pt;
+    --step-3: 22pt;
+    --step-4: var(--step-2);
+    --step-5: var(--step-3);
+    --wght-body: 400;
+    --wght-lead: 400;
+
+    /* Paper is narrow: tighter vertical rhythm. The spacing scale is in rem on screen; in print the body is 10 pt,
+       so the scale is remapped to pt values in proportion, and the home page prints on 3 A4 pages (§6.12). */
+    --section-y: 4mm;
+    --head-gap: 3mm;
+    --gutter: 5mm;
+    --margin: 0px;
+    --sp-3xs: 1pt;
+    --sp-2xs: 2pt;
+    --sp-xs: 3pt;
+    --sp-s: 4pt;
+    --sp-m: 6pt;
+    --sp-l: 8pt;
+    --sp-xl: 10pt;
+    --sp-2xl: 12pt;
+    --sp-3xl: 14pt;
+    --sp-4xl: 16pt;
+    --sp-5xl: 18pt;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+  /* Body copy at 10 pt reads well at a CV's 1.45 leading (the screen's 1.6 is for 16-18 px type); with the
+     résumé's record this keeps the home page on 3 A4 pages. Components that set their own leading keep it. */
+  body { line-height: 1.45; }
+  *,
+  *::before,
+  *::after {
+    background: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* ---- The attribute contract ---- */
+  [data-cv] { content-visibility: visible; }   /* deferred blocks (base.css) render in print */
+  [data-print="hide"] { display: none !important; }
+  [data-print="show"] { display: revert !important; }
+  .visually-hidden[data-print="show"] {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip: auto !important;
+    clip-path: none !important;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  /* data-print="only" needs no rule here: base.css hides it on screen only, so print shows it as authored. */
+  /* The URL is one box that never breaks at its own hyphens ("vaibhav-" / "joshi-..."): an atomic inline as wide
+     as the URL, so it stays on the element's line or moves to the next one whole. Only a URL longer than a whole
+     line (wider than its column) breaks, and then where the line is full (break-all, and no balancing inherited
+     from the host), never clipped. The gap is a margin, not a leading space: a flex or grid host (the hero's
+     inline-flex links) drops a pseudo-element's leading white space. */
+  [data-print-url]::after {
+    content: "(" attr(data-print-url) ")";
+    display: inline-block;
+    max-inline-size: calc(100% - .4em);
+    margin-inline-start: .4em;
+    color: #444444;
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    text-wrap: wrap;
+    word-break: break-all;
+  }
+
+  /* The headline: the hero's real h1 (sr-only on screen, `show` in print) leads the CV at --step-3. */
+  h1[data-print="show"] {
+    font-size: var(--step-3) !important;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -.02em;
+  }
+
+  /* ---- The accent panel prints as plain text (its background goes with every other, above) ---- */
+  .on-accent { color: #111111 !important; }
+
+  /* ---- Ink, links, breaks ---- */
+  a { color: inherit; }
+  /* An in-page link's arrow points up or down the screen; paper has no direction (the label still reads). */
+  .arrow-link[href^="#"] .arrow-link__arrow { display: none; }
+  /* Headings and [data-print="keep"] heads (SectionShell's folio, h2 and deck) stay with what follows them.
+     Not dt: in a grid <dl> (dt and dd side by side) an item's break-after spreads to its whole row, so the last
+     row's avoid reaches the end of the list and turns every break around the entry into an avoided one. Chrome
+     then breaks before the whole section and leaves half a page empty. dt and dd stay whole (below). */
+  h1, h2, h3, h4, caption, [data-print="keep"] { break-after: avoid; }
+  /* Entries, table rows, spec rows and keep heads stay whole; tables and sections may break between them. */
+  li, tr, dt, dd, figure, blockquote, article, [data-print="keep"] { break-inside: avoid; }
+  p { orphans: 3; widows: 3; }
+  img, svg { max-inline-size: 100% !important; }
+}

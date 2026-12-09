@@ -1,0 +1,107 @@
+---
+/**
+ * FeatureSpread.astro: the flagship, 03.1 MouseBridge (docs/DESIGN_SPEC.md §6.5.1).
+ *
+ * Order at every width: header (mono kicker, fitted MOUSEBRIDGE h3, then the deck line: project.what, so the spread
+ * says what MouseBridge is before the figure asks for interaction, and under it the case-study link when the project
+ * has one, so the case study is in reach before the demo) > Fig. 03.1, the playable EdgeCrossing demo (U6),
+ * preceded by a skip link that appears on focus (JS only: without JS the figure is a static picture, nothing to skip)
+ * > text (summary, highlights) > facts > CTAs.
+ * Desktop: summary and highlights in cols 1-6, the facts <dl> in cols 8-12, CTAs under the summary.
+ * Tablet: everything in cols 1-8, facts below the summary (dt cols 1-3, dd cols 4-8). Mobile: stacked, dt over dd.
+ * A fact whose value is a list ('C# · .NET 10 · Avalonia'; not the mono Latest release) is a <ul role="list"> of its
+ * items (derive.listItems()), so screen readers get separate items; the '·' separators are CSS and never start or end
+ * a line. Lines break between items; an item wraps inside only when it can't fit a line by itself, and never inside
+ * its first word (the separator stays glued to it) or a parenthetical ('(Apple silicon & Intel)'): derive.itemParts()
+ * marks those runs, and the item is nowrap except for the runs between them (<span>s; feature-spread.css).
+ * The h3 shares its view-transition name with the case page's h1. If cover.image is set, an image plate
+ * (Fig. 03.1b) follows the text.
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): the header, the figure and the text are each a deferred block (placeholders:
+ * their measured heights at 412 and 1440 px), so the spread is released in three short tasks rather than one long
+ * one. Not the facts: they are a subgrid of the text grid, and containment would undo that.
+ *
+ * Styles: ./feature-spread.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import EdgeCrossing from '../demo/EdgeCrossing.astro';
+import ArrowLink from '../ui/ArrowLink.astro';
+import Button from '../ui/Button.astro';
+import FittedLine from '../ui/FittedLine.astro';
+import Plate from './Plate.astro';
+import { copy } from '../../data/copy';
+import { displays } from '../../data/displays';
+import type { Project } from '../../data/types';
+import { cvAttrs } from '../../lib/cv';
+import { itemParts, listItems, projectFacts } from '../../lib/derive';
+
+interface Props {
+  project: Project;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { project, class: className, ...rest } = Astro.props;
+const id = `project-${project.slug}`;
+const textId = `${id}-text`;
+const platforms = Object.values(displays).map((d) => d.os).join(copy.projects.osJoin);
+const facts = projectFacts(project).map((f) => {
+  const release = f.label === copy.projects.latestRelease;
+  return { ...f, release, items: release ? [] : listItems(f.value) };
+});
+---
+
+<article id={id} class:list={['feature', 'grid', className]} aria-labelledby={`${id}-title`} data-print="hide" {...rest}>
+  <header class="feature__head" {...cvAttrs([220, 310])}>
+    <p class="feature__kicker mono-label"><span class="feature__index">{project.index}</span> · {copy.projects.flagshipTag} · {platforms}</p>
+    <FittedLine
+      key="flagship"
+      as="h3"
+      text={project.name}
+      transform="uppercase"
+      vtName={`case-${project.slug}-title`}
+      id={`${id}-title`}
+      class="feature__title"
+      data-compile
+    />
+    <p class="feature__deck">{project.what}</p>
+    {project.caseStudy && <ArrowLink class="feature__case" href={`/work/${project.caseStudy}/`} label={copy.projects.readCase} direction="right" />}
+  </header>
+
+  <div class="feature__demo" {...cvAttrs([905, 740])}>
+    <a class="feature__skip mono-label" href={`#${textId}`} data-js-only>{copy.projects.skipDemo}</a>
+    <EdgeCrossing />
+  </div>
+
+  <div id={textId} class="feature__text grid" tabindex="-1" {...cvAttrs([1080, 480])}>
+    <div class="feature__copy" data-reveal-group>
+      {project.summary && <p class="feature__summary" data-reveal-item>{project.summary}</p>}
+      {project.highlights && project.highlights.length > 0 && (
+        <ul class="feature__highlights" role="list">
+          {project.highlights.map((h) => <li data-reveal-item>{h}</li>)}
+        </ul>
+      )}
+    </div>
+    {facts.length > 0 && (
+      <dl class="feature__facts" data-facts>
+        {facts.map((f) => (
+          <div class="feature__fact" data-fact>
+            <dt class="mono-label">{f.label}</dt>
+            <dd class:list={[f.release && 'mono']}>{f.items.length > 1 ? (
+              <ul class="feature__list" role="list">{f.items.map((item, i) => (
+                <>{i > 0 && ' '}<li>{itemParts(item).map((p) => (p.nowrap ? p.text : <span>{p.text}</span>))}</li></>
+              ))}</ul>
+            ) : f.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    <div class="feature__ctas" data-reveal="lift">
+      {project.caseStudy && <Button variant="primary" icon="right" href={`/work/${project.caseStudy}/`}>{copy.projects.readCase}</Button>}
+      {project.links.releases && <ArrowLink href={project.links.releases} label={copy.projects.releases} direction="external" data-print-url={project.links.releases} />}
+    </div>
+  </div>
+
+  {project.cover.image && (
+    <div class="feature__plate"><Plate project={project} size="spread" fig={`${project.index}${copy.projects.imageFigSuffix}`} /></div>
+  )}
+</article>

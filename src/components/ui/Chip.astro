@@ -1,0 +1,49 @@
+---
+/**
+ * Chip.astro (docs/DESIGN_SPEC.md §5.3): a mono tag. Tone is never colour-only: `daily` adds a square mark and
+ * full-contrast text, `exploring` a dashed border.
+ */
+interface Props {
+  label: string;
+  tone?: 'default' | 'daily' | 'exploring';
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { label, tone = 'default', class: className, ...rest } = Astro.props;
+---
+
+<span class:list={['chip', `chip--${tone}`, className]} {...rest}>{label}</span>
+
+<style is:global>
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border: var(--hairline-strong);
+    border-radius: var(--radius-chip);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .chip--daily { color: var(--text); }
+  .chip--daily::before {
+    content: '';
+    flex: none;
+    inline-size: 4px;
+    block-size: 4px;
+    background-color: var(--accent);
+  }
+  .chip--exploring { border-style: dashed; }
+  /* print.css strips every background, which left an empty 4 px slot before "DAILY": the mark prints as a solid
+     ink square drawn with its border instead. */
+  @media print {
+    .chip--daily::before { border: 2px solid currentColor; }
+  }
+</style>

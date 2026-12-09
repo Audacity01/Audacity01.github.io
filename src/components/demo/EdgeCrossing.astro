@@ -1,0 +1,179 @@
+---
+/**
+ * EdgeCrossing.astro: the playable MouseBridge demo, Fig. 03.1 on the home page and Fig. CS-2 on the case study
+ * (the `fig` prop; docs/DESIGN_SPEC.md §6.6).
+ * A 34″ ultrawide and a 13.3″ laptop at true millimetre scale (src/data/displays.ts); the pointer crosses only
+ * along the seam where the displays meet. src/scripts/modules/edge-crossing.ts (visible) makes it playable.
+ *
+ * Without JS it is a static frame: the pointer just past the seam on the laptop, the dashed trajectory crossing the
+ * seam, the caption describing the figure. The stage is server-rendered WITHOUT role, aria-label, tabindex,
+ * aria-roledescription or aria-describedby (no dead tab stop, no aria-label on a role-less div); the module loader
+ * adds them in tier 1 from the data-strings JSON (core/modules.ts), so Tab reaches the stage before Copy even while
+ * the module's chunk loads. Help and controls are data-js-only; the controls wait for the module (aria-disabled).
+ * The help is one input-neutral line; its key list (.xing__help-keys) shows for a fine pointer or while keyboard
+ * focus is in the figure. The Wi-Fi wake note closes the figcaption: it describes the static frame too.
+ *
+ * Every id derives from `id`: `${id}-art` (CrossingFigure), `${id}-help`, `${id}-where`, `${id}-email`.
+ * `${id}-where` is the position line for assistive tech (data-js-only, visually hidden, not live): the static frame's
+ * position here; the module appends it to the stage's aria-describedby after the help and keeps it current.
+ * Overlays are HTML positioned in desk millimetres: each sets --ax/--ay and the stage maps them to pixels with
+ * container units, so they track whichever camera frame (full or crop) is showing, with or without JS.
+ * Stage state for the module: data-screen="uw|lt" (chips glide), data-wake (Wi-Fi WAKE), [hidden] on the paste,
+ * cue and packet, and --px/--py (plus data-off in the crop, when the pointer is outside the frame) on .xing__pointer.
+ *
+ * Styles: ./edge-crossing.css, deferred on the home page, inlined on the case study (spec §8).
+ */
+import CrossingFigure from './CrossingFigure.astro';
+import Button from '../ui/Button.astro';
+import CopyButton from '../ui/CopyButton.astro';
+import CropMarks from '../ui/CropMarks.astro';
+import Icon from '../ui/Icon.astro';
+import { copy } from '../../data/copy';
+import { deskLayout, displays, inchMark } from '../../data/displays';
+import { profile } from '../../data/profile';
+import { projects } from '../../data/projects';
+import { fill } from '../../lib/derive';
+import { FRAMES, local, marks, nearSeam, scene } from '../../lib/crossing';
+
+interface Props {
+  id?: string;
+  /** The `FIG. … —` line describing the figure (default true). The Wi-Fi wake note shows either way. */
+  caption?: boolean;
+  /** Figure number in the caption, `FIG. {fig} —`; defaults to the flagship's index (Fig. 03.1 on the home page). */
+  fig?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { id = 'xing', caption = true, fig, class: className, ...rest } = Astro.props;
+const layout = deskLayout();
+const s = scene(layout);
+const { uw, lt } = s;
+const m = marks(layout);
+const flagship = projects.find((p) => p.slug === 'mousebridge');
+if (!flagship) throw new Error('EdgeCrossing: no "mousebridge" project in src/data/projects.ts.');
+const figNumber = fig ?? flagship.index;
+
+const mm = (v: number) => `${Math.round(v)} MM`;
+const fixed = (v: number) => (Math.round(v * 100) / 100).toString();
+type Display = (typeof displays)[keyof typeof displays];
+const model = (d: Display) => `${d.os} · ${d.diagonalIn}${inchMark}`;
+const pixels = (d: Display) => d.resolution.join('×');
+const spec = (d: Display) => `${model(d)} · ${pixels(d)}`;
+const seamText = `${copy.demo.seam} · ${mm(layout.seam.length)}`;
+const captionText = fill(copy.demo.caption, {
+  uwDiag: displays.ultrawide.diagonalIn, uwW: Math.round(uw.w), uwH: Math.round(uw.h),
+  ltDiag: displays.laptop.diagonalIn, ltW: Math.round(lt.w), ltH: Math.round(lt.h),
+  seam: Math.round(layout.seam.length),
+});
+
+// The no-JS frame: the pointer 40 mm past the seam on the laptop (the end of the crossing).
+const still = m.toMac;
+const stillLocal = local(layout, still);
+const readout = {
+  screen: fill(copy.demo.status.screen, { active: copy.demo.status.active, os: displays.laptop.os }),
+  coords: fill(copy.demo.status.coords, { x: stillLocal.x.toFixed(1), y: stillLocal.y.toFixed(1) }),
+};
+const whereText = fill(copy.demo.where, { os: displays.laptop.os, x: Math.round(stillLocal.x), y: Math.round(stillLocal.y) });
+
+const at = (x: number, y: number) => `--ax:${fixed(x)};--ay:${fixed(y)}`;
+/** The pasted address may wrap only before its '@' (never mid-word), so on a small laptop it takes two lines instead
+ *  of overhanging the drawing; the bubble is at least as wide as the longer half (--n, in ch). */
+const atSign = profile.email.lastIndexOf('@');
+const mailParts = atSign > 0 ? [profile.email.slice(0, atSign), profile.email.slice(atSign)] : [profile.email];
+const mailCh = Math.max(...mailParts.map((part) => part.length));
+// Overlay placement in desk mm, relative to the screens (layout offsets, not display data).
+const INSET = 14;                                        // labels inside the ultrawide
+const labelY = s.uwB - 29;                               // just above the Windows taskbar
+const macY = lt.y - 44;                                  // the macOS label sits above the laptop's dimension line
+interface Label { text: string; mods: readonly string[]; x: number; y: number }
+const labels: readonly Label[] = [
+  { text: mm(uw.w), mods: ['dim'], x: s.uwCx, y: uw.y - s.dim },
+  { text: mm(uw.h), mods: ['dim', 'v'], x: uw.x - s.dim, y: uw.y + uw.h / 2 },
+  { text: mm(lt.w), mods: ['dim'], x: s.ltCx, y: lt.y - s.dim },
+  { text: mm(lt.h), mods: ['dim', 'v'], x: s.ltR + s.dim, y: lt.y + lt.h / 2 },
+  { text: spec(displays.ultrawide), mods: ['start'], x: uw.x + INSET, y: labelY },
+  { text: spec(displays.laptop), mods: ['start', 'above'], x: lt.x, y: macY },
+  { text: seamText, mods: ['end', 'seam'], x: s.uwR - INSET, y: labelY },
+];
+const legend = [
+  { text: spec(displays.ultrawide), tail: `${Math.round(uw.w)} × ${mm(uw.h)}`, kind: 'screen' },
+  { text: spec(displays.laptop), tail: `${Math.round(lt.w)} × ${mm(lt.h)}`, kind: 'screen' },
+  { text: seamText, kind: 'seam' },
+];
+
+const frameVars = (['full', 'crop'] as const)
+  .map((k) => `--${k}-x:${FRAMES[k].x};--${k}-y:${FRAMES[k].y};--${k}-w:${FRAMES[k].w};--${k}-h:${FRAMES[k].h}`)
+  .join(';') + `;--lt-w:${fixed(lt.w)}`;
+
+/** Strings for the client module (it never imports copy.ts, §4.7.4). `<` is escaped so nothing closes the script. */
+const strings = JSON.stringify({
+  label: copy.demo.label,
+  roleDescription: copy.demo.roleDescription,
+  messages: copy.demo.messages,
+  readout: { screen: copy.demo.status.screen, coords: copy.demo.status.coords },
+  where: copy.demo.where,
+  active: copy.demo.status.active,
+  edge: copy.demo.status.edge,
+  os: { uw: displays.ultrawide.os, lt: displays.laptop.os },
+}).replace(/</g, '\\u003c');
+
+const button = { variant: 'secondary', size: 'sm', 'data-await-module': true, 'aria-disabled': 'true' } as const;
+---
+
+<figure id={id} class:list={['xing', 'grid', className]} data-module="edge-crossing" data-print="hide" {...rest}>
+  <div class="xing__frame">
+    <CropMarks />
+    <div class="xing__stage" data-screen={still.screen} data-wake={nearSeam(layout, still) ? '' : undefined} style={frameVars}>
+      <CrossingFigure id={id} />
+      <div class="xing__layer" aria-hidden="true">
+        {labels.map((l) => (
+          <span class:list={['xing__at', 'xing__label', l.mods.map((mod) => `xing__label--${mod}`)]} style={at(l.x, l.y)}>{l.text}</span>
+        ))}
+        <span class="xing__at xing__wifi" style={at(s.ltR - 8, lt.y + 22)}>
+          <Icon name="wifi" size={16} /><span class="xing__wake">{copy.demo.wake}</span>
+        </span>
+        <span class="xing__at xing__chips" style={`--ax-uw:${fixed(s.chips.uw)};--ax-uwc:${fixed((FRAMES.crop.x + s.uwR) / 2)};--ax-lt:${fixed(s.chips.lt)};--ay:${fixed(s.lan)}`}>
+          <span class="xing__chip"><Icon name="keyboard" size={16} /><span class="xing__chip-label">{copy.demo.keys}</span></span>
+          <span class="xing__chip"><Icon name="clipboard" size={16} /><span class="xing__chip-label">{copy.demo.clipboard}</span></span>
+        </span>
+        <span class="xing__at xing__packet" hidden></span>
+        <p class="xing__at xing__paste" style={`${at(s.ltCx, lt.y + lt.h * 0.72)};--n:${mailCh}`} hidden>
+          <kbd class="xing__key">{copy.demo.paste}</kbd><Icon name="arrow-right" size={16} /><span class="xing__pasted">{mailParts.map((part, i) => <>{i > 0 && <wbr />}<span>{part}</span></>)}</span>
+        </p>
+        <p class="xing__at xing__cue" style={`--ax:${fixed(s.ltCx)};--ay-full:${fixed(macY)};--ay-crop:${fixed(lt.y)}`} hidden>{copy.demo.yourTurn}</p>
+        <div class="xing__at xing__pointer" style={`--px:${fixed(still.x)};--py:${fixed(still.y)}`}>
+          <svg class="xing__glyph" viewBox="0 0 16 24" width="16" height="24" focusable="false">
+            <path d="M1.5 1.5V19l4.3-4.1 2.9 6.7 2.8-1.2-2.9-6.6h5.9z" />
+          </svg>
+          <span class="xing__handle" data-js-only></span>
+        </div>
+      </div>
+      <div class="xing__at xing__clip" style={at(s.uwR - 24, uw.y + 24)}>
+        <Icon name="clipboard" size={16} class="xing__clip-icon" />
+        <span id={`${id}-email`} class="xing__email">{profile.email}</span>
+        <CopyButton value={profile.email} label={copy.demo.copyLabel} size="sm" target={`${id}-email`} announce={copy.demo.messages.copied} />
+      </div>
+      <p class="xing__status" aria-hidden="true">
+        <span class="xing__status-mark"></span><span class="xing__readout"><span data-xing-readout>{readout.screen}</span><span data-xing-coords>{readout.coords}</span></span>
+      </p>
+    </div>
+  </div>
+  <ul class="xing__legend" aria-hidden="true">
+    {legend.map((l) => (
+      <li class:list={['xing__legend-item', `xing__legend-item--${l.kind}`]}>
+        <span>{l.text}{l.tail && <span class="xing__tail"><span class="xing__sep"> · </span>{l.tail}</span>}</span>
+      </li>
+    ))}
+  </ul>
+  <script type="application/json" data-strings is:inline set:html={strings}></script>
+  <p id={`${id}-help`} class="xing__help" data-js-only>{copy.demo.help}<span class="xing__help-keys"> {copy.demo.helpKeys}</span></p>
+  <p id={`${id}-where`} class="visually-hidden" data-js-only>{whereText}</p>
+  <div class="xing__controls" role="group" aria-label={copy.demo.controlsLabel} data-js-only>
+    <Button {...button} icon="right" data-xing-action="cross">{copy.demo.buttons.cross}</Button>
+    <Button {...button} class="xing__btn--back" data-xing-action="back">{copy.demo.buttons.back}<Fragment slot="icon"><Icon name="arrow-right" size={16} /></Fragment></Button>
+    <Button {...button} data-xing-action="above">{copy.demo.buttons.above}<Fragment slot="icon"><Icon name="arrow-up" size={16} /></Fragment></Button>
+    <Button {...button} data-xing-action="replay">{copy.demo.buttons.replay}</Button>
+  </div>
+  <figcaption class="xing__caption">{caption && <Fragment><span class="xing__fig">FIG. {figNumber} —</span> {captionText}{' '}</Fragment>}{copy.demo.wakeHelp}</figcaption>
+</figure>

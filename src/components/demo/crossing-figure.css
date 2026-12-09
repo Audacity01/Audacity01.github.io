@@ -1,0 +1,79 @@
+/* CrossingFigure.astro styles: on the home page in the deferred stylesheet (src/styles/deferred/home.css), on the case study
+   imported normally by work/[slug].astro, so inlined there (docs/DESIGN_SPEC.md §8). */
+.xf-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+.xf-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: hidden;
+}
+/* The crop hides the dimension lines; their labels move to the HTML legend. */
+.xf-svg--crop { --xa-dims: none; }
+@container xing (width < 640px) { .xf-svg--full { display: none; } }
+@container xing (width >= 640px) { .xf-svg--crop { display: none; } }
+
+/* ---- Art (single-class selectors: they also match the <use> clones) ---- */
+.xa-fill { fill: var(--surface-hover); }
+.xa-bar { fill: var(--surface); }
+.xa-line,
+.xa-mark,
+.xa-faint,
+.xa-stand,
+.xa-lan,
+.xa-wall,
+.xa-seam,
+.xa-seam-tick,
+.xa-dims,
+.xa-trail {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.xa-line { stroke: var(--line-strong); }
+.xa-mark { stroke: var(--line-strong); }
+.xa-faint { stroke: var(--line); }
+.xa-stand { fill: var(--surface); stroke: var(--line-strong); }
+.xa-lan {
+  stroke: var(--xa-lan, var(--line-strong));
+  stroke-dasharray: 2 4;
+  transition: stroke var(--dur-fast) linear;
+}
+.xa-wall {
+  stroke-dasharray: 4 4;
+  transition: stroke var(--dur-instant) linear;
+}
+.xa-wall--uw { stroke: var(--xa-wall-uw, var(--line-strong)); }
+.xa-wall--lt { stroke: var(--xa-wall-lt, var(--line-strong)); }
+.xa-seam {
+  stroke: var(--accent);
+  stroke-width: var(--xa-seam-w, 2px);
+  stroke-linecap: square;
+}
+.xa-seam-tick { stroke: var(--accent); }
+.xa-dims {
+  display: var(--xa-dims, inline);
+  stroke: var(--line-strong);
+}
+.xa-trail {
+  stroke: var(--accent);
+  stroke-dasharray: 3 5;
+  opacity: var(--xa-trail, 1);
+  transition: opacity var(--dur-base) var(--ease-snap);
+}
+
+@media (forced-colors: active) {
+  .xa-fill, .xa-bar, .xa-stand { fill: Canvas; }
+  .xa-seam { stroke: Highlight; }
+}
+
+/* Short landscape screens (edge-crossing.css): always the full desk, without the dimension lines (their labels
+   are in the legend). */
+@media (orientation: landscape) and (max-height: 520px) {
+  .xf-svg--full { display: block; --xa-dims: none; }
+  .xf-svg--crop { display: none; }
+}

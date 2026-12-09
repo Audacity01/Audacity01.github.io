@@ -1,0 +1,28 @@
+/* =====================================================================
+   src/styles/deferred/home.css: the home page's deferred stylesheet (docs/DESIGN_SPEC.md §8).
+   Styles for the sections below the hero. index.astro links the built file (?url) between the hero and §01, so
+   the inline CSS in <head> stays the critical set (tokens, base, header, hero, shared controls) and the first
+   paint never waits for this request; the parser holds the sections below until it arrives, so nothing renders
+   unstyled. Order matters only where two files style the same element at equal specificity; keep it.
+   The Experience record and timeline styles are not here: home-record.css adds them when the record has entries.
+   ===================================================================== */
+@import "../../components/projects/plate.css";
+@import "../../components/demo/crossing-figure.css";
+@import "../../components/demo/edge-crossing.css";
+@import "../../components/about/portrait-plate.css";
+@import "../../components/about/spec-sheet.css";
+@import "../../components/ui/locked-title.css";
+@import "../../components/ui/section-shell.css";
+@import "../../components/sections/about.css";
+@import "../../components/sections/contact.css";
+@import "../../components/experience/now-panel.css";
+@import "../../components/projects/stack-chips.css";
+@import "../../components/projects/brief-row.css";
+@import "../../components/projects/feature-spread.css";
+@import "../../components/projects/project-spread.css";
+@import "../../components/sections/projects.css";
+@import "../../components/skills/skills-lists.css";
+@import "../../components/skills/tool-cell.css";
+@import "../../components/skills/skills-matrix.css";
+@import "../../components/skills/trace-control.css";
+@import "../../components/sections/skills.css";

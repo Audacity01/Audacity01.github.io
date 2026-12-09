@@ -1,0 +1,31 @@
+---
+/**
+ * LockedTitle.astro: section h2 with the anamorphic unsqueeze (docs/DESIGN_SPEC.md §5.7).
+ *
+ * Unlocked by default (no JS, reduced motion, settled): it wraps like normal text, so a text-spacing override
+ * never clips it. motion/generic/titles.ts adds `.is-armed` below the fold (box width locked to the build-time
+ * metric at wdth 112.5 / wght 700), tweens --squeeze 1 -> 0 on `.locked__box` and the mask rise, then removes
+ * `.is-armed`. The parent column must be an inline-size container: the size is min(--step-4, fit to column).
+ *
+ * Styles: ./locked-title.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import { line, lineStep, type FittedKey } from '../../lib/metrics';
+
+interface Props {
+  id: string;
+  key: FittedKey;
+  text: string;
+  level?: 2 | 3;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { id, key, text, level = 2, class: className, ...rest } = Astro.props;
+if (line(key).text !== text) {
+  throw new Error(`LockedTitle: "${text}" is not the measured text of "${key}" ("${line(key).text}"). Run \`npm run fonts\` after renaming.`);
+}
+const em = lineStep(key, 112.5).em;
+const Tag = level === 3 ? 'h3' : 'h2';
+---
+
+<Tag id={id} class:list={['locked', className]} data-locked-title style={`--em:${em}`} {...rest}><span class="locked__mask"><span class="locked__box">{text}</span></span></Tag>

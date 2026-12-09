@@ -1,0 +1,119 @@
+---
+/**
+ * Icon.astro: the site's only arrows and pictograms (docs/DESIGN_SPEC.md §5.4). Mona Sans has no arrow glyphs,
+ * so every arrow is this inline SVG: 24-unit grid, 1.5 px non-scaling stroke in currentColor, always aria-hidden.
+ *
+ * Arrow icons (class `icon--edge`) also own the edge-crossing motif (§5.2): the direction (--edge-x / --edge-y),
+ * the `edge-out` / `edge-in` keyframes and `--edge-cross`, the complete animation value. A component plays the
+ * crossing on an arrow inside an `overflow: clip` box by applying it in its trigger state:
+ *   .my-link:hover .my-link__arrow > .icon--edge { animation: var(--edge-cross); }
+ * Under reduced motion (OS setting or html[data-motion="reduce"]) --edge-cross is `none`: colour change only.
+ */
+interface Props {
+  name: IconName;
+  size?: 16 | 20 | 24;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+type IconName =
+  | 'arrow-right' | 'arrow-down' | 'arrow-up' | 'arrow-up-right'
+  | 'github' | 'linkedin' | 'mail' | 'copy' | 'check' | 'edition' | 'motion' | 'type-specs'
+  | 'index' | 'close' | 'document' | 'wifi' | 'keyboard' | 'clipboard' | 'lock';
+
+/** A path is stroked by default; `fill` paints it solid instead, `dash` strokes it dashed. */
+type Shape = string | { d: string; fill?: true; dash?: true };
+
+const SHAPES: Record<IconName, readonly Shape[]> = {
+  'arrow-right': ['M4 12h14', 'M13 6l6 6-6 6'],
+  'arrow-down': ['M12 4v14', 'M6 13l6 6 6-6'],
+  'arrow-up': ['M12 20V6', 'M6 11l6-6 6 6'],
+  'arrow-up-right': ['M6 18L17 7', 'M8 6h10v10'],
+  github: [
+    'M9 19.5c-3.9 1.2-3.9-2-5.5-2.4',
+    'M14.5 21.5v-3.2c0-.9.1-1.5-.6-2.1 2.6-.3 5.3-1.3 5.3-5.7a4.5 4.5 0 0 0-1.2-3.1c.2-.4.5-1.6-.1-3.2 0 0-1-.3-3.2 1.2a11 11 0 0 0-5.8 0C6.7 3.9 5.7 4.2 5.7 4.2c-.6 1.6-.3 2.8-.1 3.2a4.5 4.5 0 0 0-1.2 3.1c0 4.4 2.7 5.4 5.3 5.7-.6.6-.7 1.2-.7 2.1v3.2',
+  ],
+  linkedin: ['M3.5 3.5h17v17h-17z', 'M8 10.5V17', 'M8 7.5v.01', 'M11.5 17v-6.5', 'M11.5 13.5c0-1.9 1.1-3 2.6-3s2.4 1.1 2.4 3V17'],
+  mail: ['M3 5.5h18v13H3z', 'M3.5 6.5l8.5 6.5 8.5-6.5'],
+  copy: ['M9 9h11v11H9z', 'M15 9V4H4v11h5'],
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
+  edition: ['M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z', { d: 'M12 4a8 8 0 0 1 0 16z', fill: true }],
+  // The same 16-unit box and centre as its header sibling 'edition' (x and y 4-20): an r 6 ball offset right, and
+  // three speed lines at y 4 / 12 / 20 that stop short of it.
+  motion: ['M8 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0z', 'M4 4h4.5', 'M4 12h1', 'M4 20h4.5'],
+  'type-specs': [{ d: 'M4.5 3.5h15v17h-15z', dash: true }, 'M8.5 17l3.5-10 3.5 10', 'M9.8 13.5h4.4'],
+  index: ['M4 6h2', 'M9 6h11', 'M4 12h2', 'M9 12h11', 'M4 18h2', 'M9 18h11'],
+  close: ['M6 6l12 12', 'M18 6L6 18'],
+  document: ['M5.5 3h9l4 4v14h-13z', 'M14.5 3v4h4', 'M8.5 12h7', 'M8.5 16h7'],
+  wifi: ['M3 10.5a13 13 0 0 1 18 0', 'M6 14a9 9 0 0 1 12 0', 'M9 17.5a4.5 4.5 0 0 1 6 0', 'M12 20.5v.01'],
+  keyboard: ['M2.5 6.5h19v11h-19z', 'M6.5 10v.01', 'M10 10v.01', 'M14 10v.01', 'M17.5 10v.01', 'M7.5 14h9'],
+  clipboard: ['M8.5 4.5h-3v16h13v-16h-3', 'M8.5 3h7v3h-7z'],
+  lock: ['M5.5 11h13v9.5h-13z', 'M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11'],
+};
+
+/** Arrows that take part in the edge-crossing motif, and the edge each one points through. */
+const EDGE: Partial<Record<IconName, string>> = {
+  'arrow-right': 'icon--edge-right',
+  'arrow-down': 'icon--edge-down',
+  'arrow-up': 'icon--edge-up',
+  'arrow-up-right': 'icon--edge-external',
+};
+
+const { name, size = 20, class: className, ...rest } = Astro.props;
+const shapes = SHAPES[name].map((s) => (typeof s === 'string' ? { d: s } : s));
+const edge = EDGE[name];
+---
+
+<svg
+  class:list={['icon', edge && ['icon--edge', edge], className]}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.5"
+  stroke-linecap="square"
+  stroke-linejoin="miter"
+  aria-hidden="true"
+  focusable="false"
+  {...rest}
+>
+  {shapes.map((s) => (
+    <path
+      d={s.d}
+      fill={s.fill ? 'currentColor' : undefined}
+      stroke={s.fill ? 'none' : undefined}
+      stroke-dasharray={s.dash ? '2 2' : undefined}
+    />
+  ))}
+</svg>
+
+<style is:global>
+  .icon { display: inline-block; flex: none; vertical-align: middle; }
+  .icon path { vector-effect: non-scaling-stroke; }
+
+  /* Edge-crossing direction: the arrow leaves through the edge it points at, re-enters from the opposite one. */
+  .icon--edge-right    { --edge-x: 1; --edge-y: 0; }
+  .icon--edge-down     { --edge-x: 0; --edge-y: 1; }
+  .icon--edge-up       { --edge-x: 0; --edge-y: -1; }
+  .icon--edge-external { --edge-x: 1; --edge-y: -1; }
+
+  /* Out through the leading edge (180 ms), back in from the opposite one (260 ms). Both ends of each keyframe
+     are explicit: an implicit end would resolve to the underlying value, which includes edge-out's fill. */
+  .icon--edge {
+    --edge-cross: edge-out 180ms var(--ease-exit) forwards, edge-in 260ms var(--ease-settle) 180ms forwards;
+  }
+  html[data-motion="reduce"] .icon--edge { --edge-cross: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .icon--edge { --edge-cross: none; }
+  }
+
+  @keyframes edge-out {
+    from { transform: none; }
+    to   { transform: translate(calc(var(--edge-x) * 110%), calc(var(--edge-y) * 110%)); }
+  }
+  @keyframes edge-in {
+    from { transform: translate(calc(var(--edge-x) * -110%), calc(var(--edge-y) * -110%)); }
+    to   { transform: none; }
+  }
+</style>

@@ -1,0 +1,9 @@
+/* StackChips.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2xs);
+  padding: 0;
+  list-style: none;
+}
+.chips__item { display: flex; }

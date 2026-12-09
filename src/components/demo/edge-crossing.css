@@ -1,0 +1,467 @@
+/* EdgeCrossing.astro styles: on the home page in the deferred stylesheet (src/styles/deferred/home.css), on the case study
+   imported normally by work/[slug].astro, so inlined there (docs/DESIGN_SPEC.md §8). */
+/* ---------------------------------------------------------------- Layout */
+.xing {
+  container: xing / inline-size;
+  row-gap: var(--sp-m);
+  align-items: start;
+}
+.xing__frame,
+.xing__legend,
+.xing__help,
+.xing__controls,
+.xing__caption { grid-column: 1 / -1; }
+.xing__frame { position: relative; }
+
+@media (min-width: 640px) {
+  .xing__help { grid-column: 1 / span 6; }
+  .xing__caption { grid-column: 1 / span 7; }
+}
+@media (min-width: 1024px) {
+  .xing__help { grid-column: 1 / span 6; grid-row: 2; }
+  .xing__caption { grid-column: 8 / -1; grid-row: 2; }
+  .xing__controls { grid-row: 3; }
+  /* Without JS there is no help text: the caption takes its place under the figure. */
+  html:not(.js) .xing__caption { grid-column: 1 / span 7; }
+}
+
+/* ---------------------------------------------------------------- Stage */
+.xing__stage {
+  /* Camera frame in desk mm: the full desk, or the crop on the seam below 640 px of figure width. */
+  --vbx: var(--full-x);
+  --vby: var(--full-y);
+  --vbw: var(--full-w);
+  --vbh: var(--full-h);
+  --xing-grid: calc(50 * 100cqi / var(--vbw));
+  --label-fs: clamp(11px, 9px + .3cqi, 13px);   /* resolved on each overlay: cqi is the stage width */
+  --local: translate(-50%, -50%);       /* overlays are centred on their anchor unless they say otherwise */
+  position: relative;
+  container-type: inline-size;
+  overflow: clip;
+  border: var(--hairline);
+  outline-offset: 4px;
+  /* Drafting dots every 50 mm, registered to the desk origin (they show only around the screens). */
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--line-strong) 75%, var(--surface)) .75px, transparent 1.25px)
+      calc(-1 * var(--vbx) * 100cqi / var(--vbw) - var(--xing-grid) / 2)
+      calc(-1 * var(--vby) * 100cqi / var(--vbw) - var(--xing-grid) / 2) / var(--xing-grid) var(--xing-grid),
+    var(--surface);
+}
+@container xing (width < 640px) {
+  .xing__stage {
+    --vbx: var(--crop-x);
+    --vby: var(--crop-y);
+    --vbw: var(--crop-w);
+    --vbh: var(--crop-h);
+  }
+}
+.xing__layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* An overlay anchored at (--ax, --ay) desk mm. 100cqi is the stage width, so --vbw mm span it. */
+.xing__at {
+  --tx: calc((var(--ax) - var(--vbx)) * 100cqi / var(--vbw));
+  --ty: calc((var(--ay) - var(--vby)) * 100cqi / var(--vbw));
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(var(--tx), var(--ty)) var(--local);
+  transform-origin: 0 0;
+}
+
+/* ---------------------------------------------------------------- Labels (≥ 11 px at every width) */
+.xing__label,
+.xing__chip,
+.xing__wake,
+.xing__status,
+.xing__legend {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-feature-settings: "zero" 1;
+}
+.xing__label {
+  font-size: var(--label-fs);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.xing__label--dim {
+  padding: 2px 6px;
+  background: var(--surface);
+  color: var(--text-3);
+}
+.xing__label--v { --local: rotate(-90deg) translate(-50%, -50%); }
+.xing__label--start { --local: translate(0, -50%); }
+.xing__label--end { --local: translate(-100%, -50%); }
+.xing__label--seam { color: var(--accent); }
+.xing__label--above { --local: translate(0, -100%); }
+/* Narrow full frames: tighter tracking keeps the macOS spec on one line inside the frame. */
+@container xing (width < 720px) { .xing__label { letter-spacing: .02em; } }
+/* Below 640 px the labels move to the legend under the figure. */
+@container xing (width < 640px) { .xing__label { display: none; } }
+
+/* ---------------------------------------------------------------- Laptop Wi-Fi (MouseBridge 1.3.1 wake) */
+.xing__wifi {
+  --local: translate(-100%, -50%);
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+}
+.xing__wake {
+  display: none;
+  font-size: 11px;
+  line-height: 1;
+}
+[data-wake] .xing__wifi { color: var(--accent); }
+[data-wake] .xing__wake { display: inline; }
+
+/* ---------------------------------------------------------------- KEYS and CLIPBOARD ride the LAN link */
+.xing__chips {
+  --ax: var(--ax-uw);
+  display: flex;
+  gap: 6px;
+  transition: transform 500ms var(--ease-glide);
+}
+[data-screen="lt"] .xing__chips { --ax: var(--ax-lt); }
+/* The crop shows only the seam side of the ultrawide: the chips drop their labels and centre on that part. */
+@container xing (width < 640px) {
+  .xing__chips { --ax: var(--ax-uwc); }
+  [data-screen="lt"] .xing__chips { --ax: var(--ax-lt); }
+  .xing__chip { padding: 4px 6px; }
+  .xing__chip-label { display: none; }
+}
+.xing__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px 5px;
+  border: var(--hairline-strong);
+  border-radius: var(--radius-chip);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.xing__chip .icon { inline-size: 14px; block-size: 14px; }
+
+.xing__packet {
+  inline-size: 7px;
+  block-size: 7px;
+  background: var(--accent);
+}
+
+/* ---------------------------------------------------------------- Paste and cue */
+.xing__paste {
+  /* As wide as the laptop allows, never narrower than the longer half of the address (--n): it never breaks
+     mid-word, only before its '@' (EdgeCrossing.astro); the shortcut and arrow then sit on a line of their own.
+     Centred on the laptop, kept 6 px inside the stage. */
+  --pad: 10px;
+  --paste-w: max(calc(var(--n) * 1ch + 2 * var(--pad) + 2px), calc(var(--lt-w) * 100cqi / var(--vbw) - 16px));
+  --tx: min(calc((var(--ax) - var(--vbx)) * 100cqi / var(--vbw)), calc(100cqi - 6px - var(--paste-w) / 2));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  inline-size: max-content;
+  max-inline-size: var(--paste-w);
+  padding: 6px var(--pad);
+  border: var(--hairline-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  transition: opacity var(--dur-base) var(--ease-snap);
+}
+.xing__pasted > span { white-space: nowrap; }
+/* Smaller frames: the two-line paste stays about as wide as the laptop. */
+@container xing (width < 900px) { .xing__paste { --pad: 8px; font-size: 11px; } }
+.xing__key {
+  padding: 1px 5px;
+  border: var(--hairline);
+  border-radius: var(--radius-chip);
+  color: var(--text-2);
+  font-size: 11px;
+}
+.xing__paste .icon { color: var(--accent); }
+
+/* The cue sits just above the laptop: above its spec label in the full frame, on its top edge in the crop.
+   Centred on the laptop and kept 8 px inside the stage. */
+.xing__cue {
+  --cue-w: calc(18ch + 26px);
+  --ay: var(--ay-full);
+  --tx: min(calc((var(--ax) - var(--vbx)) * 100cqi / var(--vbw)), calc(100cqi - 8px - var(--cue-w) / 2));
+  --local: translate(-50%, calc(-100% - var(--label-fs) - 10px));
+  z-index: 3;
+  inline-size: var(--cue-w);
+  padding: 8px 12px;
+  border: var(--hairline-strong);
+  background: var(--surface);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  text-align: center;
+  transition: opacity var(--dur-base) var(--ease-snap);
+}
+.xing__cue.is-leaving { opacity: 0; }
+@container xing (width < 640px) {
+  .xing__cue {
+    --ay: var(--ay-crop);
+    --local: translate(-50%, calc(-100% - 8px));
+  }
+}
+@starting-style {
+  .xing__paste,
+  .xing__cue { opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- The bridged pointer */
+.xing__pointer {
+  --ax: var(--px);
+  --ay: var(--py);
+  --local: translate(-9.375%, -6.25%);   /* the glyph's hotspot (1.5, 1.5) of 16 x 24 */
+  z-index: 2;
+}
+.xing__glyph {
+  display: block;
+  inline-size: clamp(16px, 1.25cqi, 22px);
+  block-size: auto;
+  overflow: visible;
+  fill: var(--text);
+  stroke: var(--surface);
+  stroke-width: 1.25px;
+  stroke-linejoin: round;
+  transition: opacity var(--dur-fast) linear;
+}
+/* Crop only: the pointer is on the part of the ultrawide outside the frame. It waits at the frame's left edge,
+   dimmed, at its true height; the status readout carries its exact position. */
+.xing__pointer[data-off] { --tx: 2px; }
+.xing__pointer[data-off] .xing__glyph { opacity: .45; }
+/* 44 × 44 drag handle around the hotspot: the ONLY touch-action:none element (page scroll and pinch stay native). */
+.xing__handle {
+  position: absolute;
+  inset-block-start: -22px;
+  inset-inline-start: calc(-22px + var(--hdx, 0px));
+  inline-size: 44px;
+  block-size: 44px;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+@media (hover: hover) and (pointer: fine) {
+  .xing__handle { pointer-events: none; }
+}
+@media (pointer: coarse) {
+  .xing__handle {
+    border: 1px dashed var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+}
+.xing__handle:active { cursor: grabbing; }
+
+/* ---------------------------------------------------------------- Clipboard window (on the ultrawide) */
+.xing__clip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2xs) var(--sp-xs);
+  padding: var(--sp-xs);
+  border-block-start: var(--hairline);
+  background: var(--surface);
+  transform: none;
+}
+@container xing (width >= 640px) {
+  .xing__clip {
+    position: absolute;
+    --local: translate(-100%, 0);
+    transform: translate(var(--tx), var(--ty)) var(--local);
+    padding: 6px 6px 6px 12px;
+    border: var(--hairline-strong);
+    background: var(--surface);
+  }
+}
+.xing__clip .xing__clip-icon { flex: none; color: var(--text-3); }
+.xing__email {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+}
+/* Narrow phones: a tighter bar and a smaller address. Where the address and Copy can't share a line, Copy wraps
+   under it, right-aligned (the rule after this block). */
+@container xing (width < 360px) {
+  .xing__clip { column-gap: var(--sp-2xs); padding-inline: 10px; }
+  .xing__clip .xing__clip-icon { display: none; }
+  .xing__email { font-size: 12px; }
+}
+.xing__clip .copy__status { flex-basis: 100%; font-size: 12px; }
+@container xing (width < 640px) {
+  .xing__clip .copy { margin-inline-start: auto; }
+}
+
+/* ---------------------------------------------------------------- Status strip */
+.xing__status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 12px;
+  border-block-start: var(--hairline);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--step--2);
+  line-height: 1.3;
+}
+.xing__readout {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2ch;
+}
+.xing__status-mark {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  background: var(--accent);
+}
+/* Narrow phones: the longest readout (ACTIVE · WINDOWS  X 796.6 Y 333.5 MM) still fits one line, so the strip's
+   height never changes while the pointer moves. */
+@container xing (width < 400px) {
+  .xing__status { gap: 8px; padding-inline: 10px; font-size: 11px; letter-spacing: 0; }
+  .xing__readout { column-gap: 1.5ch; }
+}
+.xing__status[data-state="edge"] { color: var(--text); }
+.xing__status[data-state="edge"] .xing__status-mark { background: transparent; outline: 1px solid var(--accent); }
+
+/* ---------------------------------------------------------------- Legend (crop only), help, controls, caption */
+.xing__legend {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.xing__legend-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+/* Narrow phones: the dimensions take their own line rather than wrap mid-figure. */
+@container xing (width < 420px) {
+  .xing__legend .xing__tail { display: block; color: var(--text-3); }
+  .xing__legend .xing__sep { display: none; }
+}
+.xing__legend-item::before {
+  content: '';
+  flex: none;
+  inline-size: 10px;
+  block-size: 7px;
+  border: var(--hairline-strong);
+  background: var(--surface-hover);
+}
+.xing__legend-item--seam::before {
+  inline-size: 2px;
+  margin-inline: 4px;
+  border: 0;
+  background: var(--accent);
+}
+@container xing (width >= 640px) { .xing__legend { display: none; } }
+
+.xing__help {
+  max-inline-size: var(--measure);
+  color: var(--text-2);
+  font-size: var(--step--1);
+  line-height: 1.6;
+}
+/* The key list: for a fine pointer (a keyboard is likely), or while keyboard focus is anywhere in the figure (a
+   touch device with a keyboard). Touch alone gets the one input-neutral line. */
+.xing__help-keys { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .xing__help-keys { display: inline; }
+}
+.xing:has(:focus-visible) .xing__help-keys { display: inline; }
+.xing__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+}
+.xing__controls .xing__btn--back .btn__icon { transform: scaleX(-1); }
+@container xing (width < 560px) {
+  .xing__controls .btn { flex: 1 1 auto; }
+}
+
+.xing__caption {
+  max-inline-size: 72ch;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  line-height: 1.6;
+}
+.xing__fig { color: var(--text-2); }
+
+@media (forced-colors: active) {
+  .xing__glyph { fill: CanvasText; stroke: Canvas; }
+  .xing__status-mark,
+  .xing__packet { background: CanvasText; }
+}
+
+/* ---------------------------------------------------------------- Short landscape screens (phones on their side)
+   One screen shows the whole stage: the full desk (the crop is taller than it is wide), sized so the drawing and
+   the status strip fit under the header, and centred. The overlays follow, since they map desk mm to the stage
+   width (cqi). Labels move to the legend, as in the crop. From a 480 px figure the clipboard window sits on the
+   ultrawide; narrower (400 % zoom: 320 × 180, 320 × 256, 480 × 270) it is the in-flow bar under the drawing, as in
+   the crop, and the stage keeps at least 20rem (or the figure) so the desk stays legible: a page that short
+   scrolls anyway. edge-crossing.ts mirrors this query (SHORT_LANDSCAPE): the crop's off-frame pointer never
+   applies here. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .xing__frame { justify-self: center; }
+  .xing__stage {
+    --vbx: var(--full-x);
+    --vby: var(--full-y);
+    --vbw: var(--full-w);
+    --vbh: var(--full-h);
+    --stage-min: 20rem;
+    /* 100cqi is the figure; 2.5rem budgets the status strip and the stage's hairlines. */
+    inline-size: min(100cqi, max(var(--stage-min), (100svh - var(--header-h) - var(--sp-l) - 2.5rem) * var(--full-w) / var(--full-h)));
+  }
+  .xing__label { display: none; }
+  .xing__legend { display: grid; }
+  .xing__chips { --ax: var(--ax-uw); }
+  [data-screen="lt"] .xing__chips { --ax: var(--ax-lt); }
+  .xing__cue {
+    --ay: var(--ay-crop);
+    --local: translate(-50%, calc(-100% - 8px));
+  }
+  @container xing (width >= 480px) {
+    /* The window's right edge sits at 68 % of the stage width (24 mm inside the ultrawide's right edge): from a
+       480 px stage its 322 px (address, Copy, icon, padding) clear the stage's left edge. */
+    .xing__stage { --stage-min: 480px; }
+    .xing__clip {
+      position: absolute;
+      --local: translate(-100%, 0);
+      transform: translate(var(--tx), var(--ty)) var(--local);
+      padding: 6px 6px 6px 12px;
+      border: var(--hairline-strong);
+    }
+  }
+}
+/* Desktop-width short windows: the legend stays right under the figure. */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 1024px) {
+  .xing__legend { grid-row: 2; }
+  .xing__help,
+  .xing__caption { grid-row: 3; }
+  .xing__controls { grid-row: 4; }
+}

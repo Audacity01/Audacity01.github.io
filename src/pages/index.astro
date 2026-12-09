@@ -1,0 +1,34 @@
+---
+/**
+ * The home page: every section in reading order (docs/DESIGN_SPEC.md §6). Ids: #top, #about, #skills, #projects,
+ * #experience, #contact. JSON-LD: Person + WebSite (§4.10).
+ *
+ * Deferred stylesheet (§8): the styles of every section below the hero live in src/styles/deferred/home.css,
+ * linked right after the hero. The first paint needs only the inline CSS; the parser holds §01 onwards until the
+ * stylesheet arrives, so nothing renders unstyled. With visible Experience entries the page links
+ * home-record.css instead, which adds the timeline's styles (Experience.astro shows the same entries).
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import About from '../components/sections/About.astro';
+import Contact from '../components/sections/Contact.astro';
+import Experience from '../components/sections/Experience.astro';
+import Hero from '../components/sections/Hero.astro';
+import Projects from '../components/sections/Projects.astro';
+import Skills from '../components/sections/Skills.astro';
+import { visibleTimeline } from '../lib/derive';
+import { personLd, websiteLd } from '../lib/seo';
+import homeCss from '../styles/deferred/home.css?url';
+import homeRecordCss from '../styles/deferred/home-record.css?url';
+
+const hasRecord = visibleTimeline({ showPlaceholders: import.meta.env.DEV || import.meta.env.PUBLIC_SHOW_PLACEHOLDERS === '1' }).length > 0;
+---
+
+<BaseLayout page="home" jsonLd={[personLd(), websiteLd()]}>
+  <Hero />
+  <link rel="stylesheet" href={hasRecord ? homeRecordCss : homeCss} />
+  <About />
+  <Skills />
+  <Projects />
+  <Experience />
+  <Contact />
+</BaseLayout>

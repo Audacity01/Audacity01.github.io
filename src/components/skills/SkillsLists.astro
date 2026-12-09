@@ -1,0 +1,96 @@
+---
+/**
+ * SkillsLists.astro: the Skills matrix as lists, for phones (docs/DESIGN_SPEC.md §6.4, Mobile <640). It replaces
+ * the table below 640 px (display:none above it, so only one of the two is in the accessibility tree) and is never
+ * printed (print always uses the table).
+ *
+ * First the languages (copy.skills.languagesHeading), then an h3 per layer. Each tool is an <li>: its name, its
+ * language chip (shared tools have none), a DAILY or Exploring chip, and "Used in" with the projects as named
+ * links to #project-<slug>. Trace (modules/skills.ts) lights [data-tool] and [data-lang] items here exactly as it
+ * lights the table, and swaps every other name to --text-3. Items lift in with the generic reveal group (below
+ * the fold, full motion only).
+ *
+ * Styles: ./skills-lists.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Chip from '../ui/Chip.astro';
+import { copy } from '../../data/copy';
+import { languages, tools } from '../../data/skills';
+import type { Project, Tool } from '../../data/types';
+import { languageRefs, matrix } from '../../lib/derive';
+
+interface Props {
+  /** DAILY chip label (Skills.astro owns the string). */
+  dailyLabel: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+interface Item {
+  kind: 'tool' | 'lang';
+  id: string;
+  label: string;
+  status: Tool['status'];
+  language?: string;
+  refs: readonly Project[];
+}
+
+const { dailyLabel, class: className, ...rest } = Astro.props;
+const status = new Map((tools as readonly Tool[]).map((t) => [t.id, t.status]));
+const languageLabel = new Map<string, string>(languages.map((l) => [l.id, l.label]));
+const { columns, rows } = matrix();
+
+const groups: { id: string; heading: string; items: Item[] }[] = [
+  {
+    id: 'languages',
+    heading: copy.skills.languagesHeading,
+    items: columns.map((l) => ({ kind: 'lang', id: l.id, label: l.label, status: status.get(l.id) ?? 'used', refs: languageRefs(l.id) })),
+  },
+  ...rows.map((row) => ({
+    id: row.layer.id,
+    heading: row.layer.label,
+    items: row.cells.flatMap((cell) => cell.tools).map((t): Item => ({
+      kind: 'tool',
+      id: t.id,
+      label: t.label,
+      status: t.status,
+      language: t.language === 'shared' ? undefined : languageLabel.get(t.language),
+      refs: t.refs,
+    })),
+  })),
+];
+---
+
+<div class:list={['lists', className]} data-print="hide" {...rest}>
+  {groups.map((group) => (
+    <div class="lists__group">
+      <h3 class="lists__heading mono-label" id={`skills-list-${group.id}`}>{group.heading}</h3>
+      <ul class="lists__items" role="list" aria-labelledby={`skills-list-${group.id}`} data-reveal-group>
+        {group.items.map((item) => (
+          <li
+            class:list={['item', `item--${item.status}`]}
+            data-tool={item.kind === 'tool' ? item.id : undefined}
+            data-lang={item.kind === 'lang' ? item.id : undefined}
+            data-reveal-item
+          >
+            <p class="item__head">
+              <span class="item__name">{item.label}</span>
+              {item.language && <Chip class="item__chip" label={item.language} />}
+              {item.status === 'daily' && <Chip class="item__chip" label={dailyLabel} tone="daily" />}
+              {item.status === 'exploring' && <Chip class="item__chip" label={copy.skills.legend.exploring} tone="exploring" />}
+            </p>
+            {item.refs.length > 0 && (
+              <p class="item__refs">
+                <span class="item__used">{copy.skills.usedIn}</span>
+                <span class="item__links">
+                  {item.refs.map((project, i) => (
+                    <span class="item__ref">{i > 0 && <span class="item__sep" aria-hidden="true">·</span>}<a class="item__link" href={`#project-${project.slug}`} data-ref={project.slug}>{project.name}</a></span>
+                  ))}
+                </span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</div>

@@ -1,0 +1,32 @@
+/* LockedTitle.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.locked {
+  font-size: min(var(--step-4), calc(100cqi / var(--em)));
+  font-weight: 700;
+  line-height: .95;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+/* Clips the rise on the block axis only (`clip` does not force the other axis to scroll). The padding/negative
+   margin pair extends the clip box past the .95 line box so descenders are never cut. */
+.locked__mask {
+  display: block;
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-block: .1em .15em;
+  margin-block: -.1em -.15em;
+}
+.locked__box {
+  display: inline-block;
+  font-stretch: calc((112.5 - 37.5 * var(--squeeze)) * 1%);
+}
+.locked.is-armed .locked__box {
+  inline-size: calc(var(--em) * 1em);
+  white-space: nowrap;
+}
+/* Print is always the settled state (motion.css clears the inline rise and squeeze). */
+@media print {
+  .locked.is-armed .locked__box {
+    inline-size: auto;
+    white-space: normal;
+  }
+}

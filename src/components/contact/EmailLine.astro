@@ -1,0 +1,35 @@
+---
+/**
+ * EmailLine.astro: the contact e-mail set edge to edge (docs/DESIGN_SPEC.md §6.8 item 5, §2.2 "Bookends").
+ *
+ * A FittedLine in line mode on the `email` metrics key, so it is sized from build-time metrics at every width
+ * (wdth 75 below a 560 px wrapper, then 100 / 112.5 / 125). Uncapped: it is a bookend, edge to edge on whatever
+ * the contact grid gives it (all 12 columns, or columns 1-10 beside the CopyButton, contact.css). A real mailto link
+ * (#contact-email, the CopyButton's failure-selection target) whose accessible name is the address plus the
+ * sr-only " (opens your email app)" destination. Lowercase as data, wght 700, line-height 1.0 (FittedLine).
+ * Hover / focus decompiles it to wght 300 / wdth 75 with line guides under full motion only; reduced motion
+ * keeps the underline alone. Colours follow the surrounding scope (.on-accent in the contact panel).
+ */
+import FittedLine from '../ui/FittedLine.astro';
+import { socials } from '../../data/site';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+const mail = socials.find((s) => s.id === 'email');
+if (!mail) throw new Error('EmailLine: no `email` entry in socials (src/data/site.ts).');
+---
+
+<FittedLine
+  key="email"
+  as="a"
+  id="contact-email"
+  href={mail.href}
+  dest={` ${mail.dest}`}
+  decompile="hover"
+  class:list={['email-line', className]}
+  {...rest}
+/>

@@ -1,0 +1,114 @@
+---
+/**
+ * CaseHeader.astro: the opening of a case-study page (docs/DESIGN_SPEC.md §6.11 item 1).
+ *
+ * Mono kicker `{index} · CASE STUDY`, the page's only h1 (the project name as a FittedLine, sharing its
+ * view-transition name with the home page's flagship title), the one-liner at --step-1, and a short fact list:
+ * the role, the source (where the code is, or what the public repository holds: caseStudy.source, labelled
+ * copy.caseStudy.source) and the latest release, derived from the release log. The role is an owner fact: it is
+ * left out while its Copy is still 'draft' (§2.7, no unconfirmed owner facts in production). The source is shown
+ * when set.
+ *
+ * Grid: Desktop h1 cols 1-12, one-liner cols 1-8, facts cols 9-12. Tablet: one-liner cols 1-8, facts below in two
+ * columns. Mobile: stacked.
+ */
+import FittedLine from '../ui/FittedLine.astro';
+import { copy } from '../../data/copy';
+import type { CaseStudy, Project } from '../../data/types';
+import { latestRelease } from '../../lib/derive';
+
+interface Props {
+  project: Project;
+  caseStudy: CaseStudy;
+  /** id of the h1, for the page's aria-labelledby. */
+  titleId: string;
+}
+
+const { project, caseStudy, titleId } = Astro.props;
+const latest = latestRelease(caseStudy.slug);
+const facts: readonly { label: string; value: string; mono?: boolean }[] = [
+  ...(caseStudy.role.status !== 'draft' ? [{ label: copy.about.specLabels.role, value: caseStudy.role.text }] : []),
+  ...(caseStudy.source ? [{ label: copy.caseStudy.source, value: caseStudy.source.text }] : []),
+  ...(latest ? [{ label: copy.projects.latestRelease, value: `${latest.tag} · ${latest.date}`, mono: true }] : []),
+];
+---
+
+<header class="case-head grid">
+  <p class="case-head__kicker mono-label">{project.index} · {copy.caseStudy.kicker}</p>
+  <div class="case-head__title">
+    <FittedLine
+      key="flagship"
+      as="h1"
+      text={project.name}
+      transform="uppercase"
+      vtName={`case-${caseStudy.slug}-title`}
+      id={titleId}
+    />
+  </div>
+  <p class="case-head__lead">{caseStudy.oneLiner}</p>
+  {facts.length > 0 && (
+    <dl class="case-head__facts">
+      {facts.map((f) => (
+        <div class="case-head__fact">
+          <dt class="mono-label">{f.label}</dt>
+          <dd class:list={[f.mono && 'mono']}>{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+</header>
+
+<style is:global>
+  .case-head {
+    row-gap: var(--sp-m);
+    align-items: end;
+  }
+  .case-head__kicker,
+  .case-head__title,
+  .case-head__lead,
+  .case-head__facts { grid-column: 1 / -1; }
+
+  .case-head__kicker { color: var(--text-3); }
+  /* The fitted h1 hugs its line box; the kicker above and the lead below set the rhythm. */
+  .case-head__title { margin-block: var(--sp-2xs) var(--sp-xs); }
+
+  .case-head__lead {
+    max-inline-size: 34ch;
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+  }
+
+  .case-head__facts {
+    display: grid;
+    gap: var(--sp-s) var(--gutter);
+    padding-block-start: var(--sp-s);
+    border-block-start: var(--hairline);
+  }
+  .case-head__fact { display: grid; gap: var(--sp-3xs); align-content: start; }
+  .case-head__fact dt { color: var(--text-3); }
+  .case-head__fact dd {
+    color: var(--text-2);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+
+  /* Tablet: the two facts sit side by side under the lead (cols 1-4 / 5-8). */
+  @media (min-width: 640px) {
+    .case-head__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* Desktop: lead cols 1-8, facts cols 9-12, bottoms aligned. */
+  @media (min-width: 1024px) {
+    .case-head__lead { grid-column: 1 / span 8; max-inline-size: 40ch; }
+    .case-head__facts {
+      grid-column: 9 / -1;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media print {
+    .case-head__lead { max-inline-size: none; }
+  }
+</style>

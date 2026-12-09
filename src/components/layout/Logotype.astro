@@ -1,0 +1,116 @@
+---
+/**
+ * Logotype.astro: "VAIBHAV JOSHI" + a 6 px accent square (docs/DESIGN_SPEC.md §6.1, §3.2.7).
+ *
+ * A metric-locked box: `.logotype__box` is exactly the compiled line's measured advance (metrics key `logo`,
+ * wdth 100 / wght 700), so the draft -> compiled axis tween never shifts layout. The square is the line's
+ * terminal (a baseline full stop): it rides the end of the text and lands just past the box once compiled.
+ *
+ * States (registered --build, inherits:false: the value, its transition and the axis declarations that read it
+ * all sit on `.logotype__txt` itself):
+ *   compiled  --build 0: wdth 100, wght 700 (default: no JS, reduced motion, sub pages, no #top)
+ *   draft     --build 1: wdth 75, wght 450 (never lighter). Home only, while the hero is in view: the class
+ *             `logotype__txt--draft` is rendered on the home variant and toggled by modules/header.ts, and it
+ *             only takes effect under html.js[data-motion="full"].
+ *
+ * variant="home" links to #top (copy.header.logotypeHome); "sub" links to / (copy.header.logotypeSub).
+ * decorative: an aria-hidden, always-compiled copy (the index sheet's top bar).
+ */
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { line, lineStep } from '../../lib/metrics';
+
+interface Props {
+  variant: 'home' | 'sub';
+  /** Visual copy only: rendered as an aria-hidden span, never a link, always compiled. */
+  decorative?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { variant, decorative = false, class: className, ...rest } = Astro.props;
+
+const metrics = line('logo');
+const compiled = lineStep('logo', 100);
+if (profile.name.toUpperCase() !== metrics.text) {
+  throw new Error(`Logotype: profile.name "${profile.name}" no longer matches the measured logo "${metrics.text}". Run \`npm run fonts\`.`);
+}
+
+const home = variant === 'home';
+const draftable = home && !decorative;
+/** Inline on every page, so numbers drop the leading zero (.9813). */
+const css = (n: number): string => String(n).replace(/^(-?)0\./, '$1.');
+const style = `--em:${css(compiled.em)};--fbx:${css(compiled.fbx)};--wght:${metrics.wght}`;
+---
+
+{decorative ? (
+  <span class:list={['logotype', className]} style={style} aria-hidden="true" {...rest}>
+    <span class="logotype__box"><span class="logotype__txt">{metrics.text}</span></span>
+  </span>
+) : (
+  <a
+    class:list={['logotype', className]}
+    href={home ? '#top' : '/'}
+    aria-label={home ? copy.header.logotypeHome : copy.header.logotypeSub}
+    style={style}
+    {...rest}
+  >
+    <span class="logotype__box"><span
+      class:list={['logotype__txt', draftable && 'logotype__txt--draft']}
+      data-logotype-draft={draftable ? '' : undefined}
+    >{metrics.text}</span></span>
+  </a>
+)}
+
+<style is:global>
+  .logotype {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    /* Room for the terminal square past the locked box (gap + square), inside the link's hit area. */
+    padding-inline-end: calc(.25em + 6px);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  /* Locked box: the compiled line's measured advance. Draft text is narrower and sits at its start. */
+  .logotype__box {
+    display: block;
+    inline-size: calc(var(--em) * 1em);
+  }
+  .logotype__txt {
+    display: inline-block;
+    font-weight: calc(var(--wght) - (var(--wght) - 450) * var(--build));
+    font-stretch: calc((100 - 25 * var(--build)) * 1%);
+    letter-spacing: 0;                       /* the metrics are measured at zero tracking */
+    transition: --build 600ms var(--ease-settle);
+  }
+  /* Terminal square: a 6 px non-text mark on the baseline, riding the end of the line. */
+  .logotype__txt::after {
+    content: '';
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-start: .25em;
+    background-color: var(--accent);
+  }
+
+  /* Draft (proof) only with JS and full motion; everything else shows the compiled line. */
+  html.js[data-motion="full"] .logotype__txt--draft { --build: 1; }
+  /* header.ts sets the first state without a tween (landing mid-page must not animate). */
+  .logotype__txt.is-instant { transition: none; }
+
+  /* Before Mona arrives: the metric-matched display fallback, squeezed to the measured advance (as FittedLine). */
+  html.js:not(.fonts-ready) .logotype__txt {
+    font-family: var(--font-display-fallback);
+    transform: scaleX(var(--fbx));
+    transform-origin: left;
+  }
+
+  /* Forced colours repaint backgrounds as Canvas: keep the mark visible as CanvasText. */
+  @media (forced-colors: active) {
+    .logotype__txt::after { forced-color-adjust: none; background-color: CanvasText; }
+  }
+</style>

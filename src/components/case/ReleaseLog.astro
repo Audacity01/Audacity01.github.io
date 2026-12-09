@@ -1,0 +1,89 @@
+---
+/**
+ * ReleaseLog.astro: a case study's releases as an ordered list, newest first (docs/DESIGN_SPEC.md §6.11 item 7).
+ * The list is the single source for the "Latest release" fact and the JSON-LD softwareVersion; check-content
+ * enforces its order, so it is rendered as given.
+ *
+ * Desktop/Tablet: tag and date over two page-grid tracks, the summary from the third (the same column line as
+ * the SpecTable values and ADR definitions). Mobile: stacked.
+ */
+import type { CaseStudy } from '../../data/types';
+
+interface Props {
+  releases: CaseStudy['releases'];
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { releases, class: className, ...rest } = Astro.props;
+---
+
+<ol class:list={['rel', className]} role="list" {...rest}>
+  {releases.map((r) => (
+    <li class="rel__item">
+      <p class="rel__meta">
+        <span class="rel__tag mono">{r.tag}</span>{' '}<time class="rel__date mono" datetime={r.date}>{r.date}</time>
+      </p>
+      <p class="rel__summary">{r.summary}</p>
+    </li>
+  ))}
+</ol>
+
+<style is:global>
+  .rel {
+    --rel-cols: 4;
+    display: grid;
+    padding: 0;
+    list-style: none;
+    border-block-end: var(--hairline);
+  }
+  .rel__item {
+    display: grid;
+    gap: var(--sp-2xs);
+    padding-block: var(--sp-m);
+    border-block-start: var(--hairline);
+  }
+  .rel__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--sp-3xs) var(--sp-s);
+  }
+  .rel__tag {
+    color: var(--text);
+    font-size: var(--step-0);
+    font-weight: 500;
+    line-height: 1.6;
+  }
+  .rel__date {
+    color: var(--text-3);
+    font-size: var(--step--1);
+  }
+  .rel__summary {
+    max-inline-size: var(--measure);
+    color: var(--text-2);
+  }
+
+  @media (min-width: 640px) {
+    .rel { --rel-cols: 8; }
+    .rel__item {
+      grid-template-columns: repeat(var(--rel-cols), minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: baseline;
+    }
+    .rel__meta {
+      grid-column: 1 / span 2;
+      flex-direction: column;
+      align-items: start;
+      gap: 0;
+    }
+    .rel__summary { grid-column: 3 / -1; }
+  }
+  @media (min-width: 1024px) {
+    .rel { --rel-cols: 9; }
+  }
+
+  @media print {
+    .rel__item { break-inside: avoid; padding-block: var(--sp-xs); }
+  }
+</style>

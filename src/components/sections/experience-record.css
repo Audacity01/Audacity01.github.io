@@ -1,0 +1,94 @@
+/* Experience.astro: the record (timeline) and its rail. Only shipped when the record has visible entries
+   (src/styles/deferred/home-record.css). */
+/* ---- The record ---- */
+.record {
+  --rail-x: 12px;                      /* below 640: 12 px in from the left (§6.7) */
+  --rail-gap: 20px;
+  --indent: calc(var(--rail-x) + var(--rail-gap));
+  --entry-pad: var(--sp-m);
+  --entry-anchor: calc(var(--entry-pad) + .75 * var(--step--1));
+  --rail-top: calc(1.15 * var(--step-2) + var(--sp-s));
+  --head-anchor: calc(.575 * var(--step-2));
+  position: relative;
+  grid-column: 1 / -1;
+  margin-block-start: var(--sp-3xl);
+}
+.record__group + .record__group { padding-block-start: var(--sp-2xl); }
+.record__heading {
+  position: relative;
+  margin-block-end: var(--sp-s);
+  padding-inline-start: var(--indent);
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.012em;
+  white-space: nowrap;                 /* one line: --rail-top depends on it */
+}
+.record__list {
+  padding: 0;
+  list-style: none;
+}
+/* Each group closes with a rule, from the text column like the row rules. */
+.record__list::after {
+  content: '';
+  display: block;
+  margin-inline-start: var(--indent);
+  border-block-start: var(--hairline);
+}
+
+/* ---- Rail, heading ticks and carriage ---- */
+.record__rail {
+  position: absolute;
+  inset-block: calc(var(--head-anchor) - .5px) 0;
+  inset-inline-start: var(--rail-x);
+  inline-size: 1px;
+  pointer-events: none;
+}
+.record__line {
+  position: absolute;
+  inset: 0;
+  background-color: var(--line);
+}
+/* A heading's tick: the rail branches to it, as to every period (TimelineEntry). */
+.record__tick {
+  position: absolute;
+  inset-block-start: calc(.575em - .5px);
+  inset-inline-start: var(--rail-x);
+  inline-size: calc(var(--rail-gap) - 8px);
+  border-block-start: 1px solid var(--line);
+}
+/* Resting place: the first entry's period line. */
+.record__carriage {
+  position: absolute;
+  z-index: var(--z-raised);
+  inset-block-start: calc(var(--rail-top) + var(--entry-anchor) - var(--head-anchor) - 4px);
+  inset-inline-start: -4px;
+  inline-size: 9px;
+  block-size: 9px;
+  background-color: var(--accent);
+}
+
+@media (min-width: 640px) {
+  .record {
+    --rail-x: 0px;                     /* the left edge of column 1 */
+    --rail-gap: var(--sp-m);
+    --entry-anchor: calc(var(--entry-pad) + .575 * var(--step-2));
+  }
+}
+
+@media (forced-colors: active) {
+  .record__rail,
+  .record__tick { forced-color-adjust: none; }
+  .record__line { background-color: CanvasText; }
+  .record__tick { border-block-start-color: CanvasText; }
+  .record__carriage { background-color: Highlight; }
+}
+
+/* Print: the Now ledger doesn't print with a record (NowPanel.astro: it repeats the record and the project list),
+   so the record follows the section head directly, and the deck, which promises the ledger ("what I work on now
+   and on the side"), is left out with it. */
+@media print {
+  #experience .section__deck { display: none; }
+  .record { margin-block-start: 0; }
+  .record__list > li { break-inside: auto; }   /* an entry may break between its highlights (timeline-entry.css) */
+}

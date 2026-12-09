@@ -1,0 +1,169 @@
+/* FeatureSpread.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+/* Children are placed one by one: a scoped `> *` rule would outrank every placement below. */
+.feature { row-gap: var(--sp-xl); }
+.feature__head,
+.feature__demo,
+.feature__text,
+.feature__plate { grid-column: 1 / -1; }
+/* The header, the figure and the text are deferred blocks (data-cv, src/lib/cv.ts), paint-contained until core/deferred.ts
+   releases them (for good without JS): the figure's crop marks and a focus ring just outside a block still show. */
+.feature__head,
+.feature__demo,
+.feature__text { overflow-clip-margin: var(--sp-s); }
+
+/* ---- Header ---- */
+.feature__head { display: grid; gap: var(--sp-s); }
+.feature__kicker { color: var(--text-3); }
+.feature__index { color: var(--text-2); }
+/* The deck line: what MouseBridge is, said before the demo asks for interaction (§6.5.1). */
+.feature__deck {
+  max-inline-size: 48ch;      /* one line on desktop; balanced halves on phones */
+  color: var(--text-2);
+  font-size: var(--step-1);
+  font-weight: var(--wght-lead);
+  line-height: 1.4;
+  letter-spacing: -.005em;
+  text-wrap: balance;
+}
+/* The case-study link under the deck line: the case study is one step away before the demo asks for anything
+   (the primary button under the text stays). Start-aligned, so its underline and focus ring hug the label. */
+.feature__case {
+  justify-self: start;
+  padding-block: var(--sp-3xs);
+  font-weight: 500;
+}
+
+/* ---- Fig. 03.1 and its skip link (visible on focus, over the stage's top-left corner: no layout shift) ----
+   Unfocused, the link keeps its real size and is only clipped away (clip-path: inset(50%) paints and hit-tests
+   nothing), so focus scrolls the whole box into view, below the fixed header, even at 400% zoom. */
+.feature__demo { position: relative; }
+.feature__skip {
+  position: absolute;
+  inset-block-start: var(--sp-2xs);
+  inset-inline-start: var(--sp-2xs);
+  z-index: var(--z-link);
+  padding: var(--sp-xs) var(--sp-s);
+  border: var(--hairline-strong);
+  background-color: var(--bg);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.feature__skip:not(:focus) { clip-path: inset(50%); }
+
+/* ---- Text, facts, CTAs ---- */
+.feature__text { row-gap: var(--sp-xl); }
+.feature__copy,
+.feature__facts,
+.feature__ctas { grid-column: 1 / -1; }
+.feature__copy { display: grid; gap: var(--sp-m); align-content: start; }
+.feature__summary {
+  max-inline-size: 38ch;
+  font-size: var(--step-1);
+  font-weight: var(--wght-lead);
+  line-height: 1.4;
+  letter-spacing: -.005em;
+}
+.feature__highlights {
+  display: grid;
+  gap: var(--sp-2xs);
+  max-inline-size: var(--measure);
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+}
+.feature__highlights li {
+  position: relative;
+  padding-inline-start: var(--sp-m);
+}
+.feature__highlights li::before {        /* 4 px accent square (non-text mark) */
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: .72em;
+  inline-size: 4px;
+  block-size: 4px;
+  background-color: var(--accent);
+}
+
+.feature__facts { display: grid; }
+.feature__fact {
+  position: relative;
+  display: grid;
+  gap: var(--sp-3xs);
+  padding-block: var(--sp-s);
+}
+.feature__fact::before,       /* the row's hairline (and the sheet's closing one); projects.motion.ts draws */
+.feature__fact:last-child::after {   /* them by animating their transform; --rule-draw is the static scale */
+  --rule-draw: inherit;         /* pseudo-elements inherit the row's value even when --rule-draw is registered */
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  border-block-start: var(--hairline);
+  transform: scaleX(var(--rule-draw, 1));
+  transform-origin: 0 0;
+}
+.feature__fact:last-child::after { inset-block: auto 0; }
+.feature__fact dt { color: var(--text-3); }
+.feature__fact dd { max-inline-size: var(--measure); }
+/* List values (FeatureSpread.astro). Each item is an inline-block, so a line breaks between items and an item wraps
+   inside only when it can't fit a line by itself; then only at its <span>s (the runs between its first word and its
+   parentheticals: the item is nowrap otherwise). The decorative '·' sits just outside the item's start, in a box as
+   wide as '· ' in Mona Sans (about .436em) that the space between items is widened by (word-spacing), so mid-line it
+   reads ' · '. The list clips its inline axis: the separator of the first item on every line falls outside it, so no
+   line starts or ends with one, and an item's own continuation lines start at the list's edge. */
+.feature__list {
+  --sep: .436em;
+  padding: 0;
+  overflow-x: clip;
+  word-spacing: var(--sep);
+}
+.feature__list > li {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  word-spacing: normal;
+}
+.feature__list > li::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 100%;
+  inline-size: var(--sep);
+}
+.feature__list span { white-space: normal; }
+.feature__fact dd.mono { font-size: var(--step--1); line-height: 1.6; }
+
+.feature__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-m) var(--sp-l);
+}
+
+/* ---- Tablet: all in cols 1-8; facts rows on the page grid, dt 1-3, dd 4-8. ---- */
+@media (min-width: 640px) {
+  .feature__facts,
+  .feature__fact {
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+  .feature__fact { column-gap: var(--gutter); align-items: baseline; }
+  .feature__fact dt { grid-column: 1 / span 3; }
+  .feature__fact dd { grid-column: 4 / -1; }
+}
+
+/* ---- Desktop: summary 1-6 | facts 8-12, CTAs under the summary. ---- */
+@media (min-width: 1024px) {
+  .feature { row-gap: var(--sp-2xl); }
+  .feature__text { row-gap: var(--sp-xl); align-items: start; }
+  .feature__copy { grid-column: 1 / span 6; grid-row: 1; }
+  .feature__ctas { grid-column: 1 / span 6; grid-row: 2; align-self: start; }
+  .feature__facts { grid-column: 8 / -1; grid-row: 1 / span 2; }
+  .feature__fact { grid-column: 1 / -1; }
+  .feature__fact dt,
+  .feature__fact dd { grid-column: 1 / -1; }
+  .feature__plate { grid-column: 1 / span 7; }
+}

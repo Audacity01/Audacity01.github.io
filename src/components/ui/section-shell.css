@@ -1,0 +1,42 @@
+/* SectionShell.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.section { padding-block: var(--section-y); }
+.section--raised { background-color: var(--bg-raised); }
+.section--accent { background: var(--panel-bg); }
+
+/* >= 24 px clearance between the lit rule and any text (beam glow, §3.1.4). */
+.section__head {
+  row-gap: var(--sp-s);
+  margin-block: var(--sp-l) var(--head-gap);
+}
+.section__folio,
+.section__titles { grid-column: 1 / -1; }
+.section__folio { color: var(--text-3); }
+.section__titles { container-type: inline-size; }
+.section__deck {
+  max-inline-size: 34ch;
+  margin-block-start: var(--sp-m);
+  color: var(--text-2);
+  font-size: var(--step-1);
+  font-weight: var(--wght-lead);
+  line-height: 1.4;
+  letter-spacing: -.005em;
+}
+
+/* Landscape phones and 400 % zoom: the head's top margin at the glow clearance itself and the folio close to the
+   title, so a jump shows the heading near the top. */
+@media (max-height: 480px) {
+  .section__head {
+    row-gap: var(--sp-2xs);
+    margin-block-start: var(--sp-m);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section__folio { grid-column: 1 / span 3; padding-block-start: var(--sp-xs); }
+  .section__titles { grid-column: 4 / -1; }
+}
+
+/* Print: the deck is a CV section's subtitle and runs the body measure (one line on A4, not three). */
+@media print {
+  .section__deck { max-inline-size: var(--measure); }
+}

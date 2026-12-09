@@ -1,0 +1,77 @@
+---
+/**
+ * SwatchBar.astro: the colophon's colour specimen (docs/DESIGN_SPEC.md §6.9 bottom strip).
+ * Three 24 x 12 chips from copy.footer.swatches with mono labels, `INK #0A0A0B · PAPER #F2F0EA · SIGNAL #FF5B22`.
+ * The chips and separators are decorative (aria-hidden); the labels are the content. The chips show the literal
+ * swatch values from data in both editions (they name the palette, they don't follow it), each inside a
+ * --line-strong hairline so Ink-on-Ink and Paper-on-Paper still read as chips. Labels are stored in sentence
+ * case and uppercased by .mono-label. Below 640 px the bar wraps to one specimen per line
+ * (the separators drop out there); from 640 px it is one dotted row that may still wrap. Never printed.
+ */
+import { copy } from '../../data/copy';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+const swatches = copy.footer.swatches;
+---
+
+<ul class:list={['swatches', className]} role="list" data-print="hide" {...rest}>
+  {swatches.map((s, i) => (
+    <li class="swatches__item">
+      {i > 0 && <span class="swatches__sep" aria-hidden="true">·</span>}
+      <span class="swatches__chip" style={`--chip:${s.hex}`} aria-hidden="true"></span>
+      <span class="swatches__label mono-label">{s.name} <span class="swatches__hex">{s.hex}</span></span>
+    </li>
+  ))}
+</ul>
+
+<style is:global>
+  /* Mobile: one specimen per line, a tidy list rather than a ragged 2 + 1 wrap. */
+  .swatches {
+    display: flex;
+    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--sp-2xs) var(--sp-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .swatches__item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2xs);
+    white-space: nowrap;
+  }
+  .swatches__sep {
+    display: none;
+    margin-inline-end: var(--sp-xs);
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+  .swatches__chip {
+    flex: none;
+    inline-size: 24px;
+    block-size: 12px;
+    background-color: var(--chip);
+    outline: 1px solid var(--line-strong);   /* hairline frame, drawn inside the 24 x 12 box */
+    outline-offset: -1px;
+    forced-color-adjust: none;
+  }
+  .swatches__label { color: var(--text-3); }
+  .swatches__hex { font-feature-settings: "zero" 1; }
+
+  /* One line from 640 px: the middle dots separate the specimens; the gap before each dot is folded into it. */
+  @media (min-width: 640px) {
+    .swatches {
+      flex-direction: row;
+      align-items: center;
+      column-gap: var(--sp-xs);
+    }
+    .swatches__sep { display: inline; }
+  }
+</style>

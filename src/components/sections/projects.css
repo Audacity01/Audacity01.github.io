@@ -1,0 +1,44 @@
+/* Projects.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.projects,
+.projects__cards {
+  display: grid;
+  row-gap: var(--sp-3xl);
+}
+
+.briefs { row-gap: var(--sp-l); }
+.briefs__title,
+.briefs__list { grid-column: 1 / -1; }
+.briefs__title {
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.012em;
+}
+.briefs__list {
+  padding: 0;
+  list-style: none;
+}
+
+/* From 640 the heading hangs over the names (col 2), clear of the index column. */
+@media (min-width: 640px) {
+  .briefs__title { grid-column: 2 / -1; }
+}
+@media (min-width: 1024px) {
+  .projects,
+  .projects__cards { row-gap: var(--sp-4xl); }
+}
+
+/* Print-only list (shown by print.css, U9): plain text, URLs written out. A URL never breaks at its own hyphens
+   ("Expense-" / "Tracker"): it moves to the next line whole (the space before it is the break; the list runs
+   the full text width, about twice the longest repository URL). */
+.projects__print {
+  display: grid;
+  gap: var(--sp-2xs);
+  padding-inline-start: 1.1em;
+}
+.projects__url { white-space: nowrap; }
+/* The spreads and briefs are data-print="hide": drop their wrapper too, so the list is the first block under the
+   section head and the head's keep (data-print="keep") can't be met by a page break after an empty box. */
+@media print {
+  .projects__cards { display: none; }
+}

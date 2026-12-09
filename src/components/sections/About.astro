@@ -1,0 +1,47 @@
+---
+/**
+ * About.astro: §01 "Profile" (docs/DESIGN_SPEC.md §6.3). Novelty: low.
+ *
+ * The headline is the section deck: nav[about].deck is profile.statement (src/data/site.ts), rendered by
+ * SectionShell under the h2, so the first sentence after the title says something about the owner and this
+ * component sets no statement of its own.
+ *
+ * Reading order: the portrait plate (decorative unless a photo is set), the two body paragraphs, then the derived
+ * spec sheet. All copy comes from src/data: profile.aboutParagraphs and derive.specSheet().
+ *
+ * Layout:
+ * - Desktop (12 cols): plate 1–3 (spanning the text rows), paragraphs 5–8 and 9–12, spec sheet 5–12 (values from
+ *   col 9, on the second paragraph's axis).
+ * - Tablet (8 cols): plate 1–3, the paragraphs stacked beside it in 4–8, then the spec sheet across all 8 (values
+ *   from col 4, on the paragraphs' edge).
+ * - Mobile (4 cols): plate at 60% (max 280 px), paragraphs, spec sheet with labels stacked.
+ * From 640 px the plate's top edge is level with the first paragraph's cap line (measured font metrics), not its
+ * line box. Print hides the plate: the paragraphs sit side by side from col 1, the spec sheet under them.
+ *
+ * Motion (below the fold, full profile only; static otherwise): the paragraphs fade-lift (data-reveal="lift"), the
+ * plate develops (PortraitPlate), and the spec rows draw their rules, then lift their text (about.motion.ts,
+ * kit.onEnter only, no ScrollTrigger).
+ *
+ * Styles: ./about.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import PortraitPlate from '../about/PortraitPlate.astro';
+import SpecSheet from '../about/SpecSheet.astro';
+import SectionShell from '../ui/SectionShell.astro';
+import { profile } from '../../data/profile';
+import { fontMetrics } from '../../lib/metrics';
+
+/** Body line-height (base.css) and the distance from a body line box's top to its cap line, in em. */
+const BODY_LH = 1.6;
+const capTop = (BODY_LH - fontMetrics.ascent + fontMetrics.descent) / 2 + fontMetrics.ascent - fontMetrics.capHeight;
+const vars = `--body-lh:${BODY_LH};--body-cap:${Math.round(capTop * 1000) / 1000}`;
+---
+
+<SectionShell id="about" motion="about" cv={[1395, 878]}>
+  <div class="about grid" style={vars}>
+    <PortraitPlate class="about__plate" />
+    {profile.aboutParagraphs.map((paragraph, i) => (
+      <p class:list={['about__body', `about__body--${i + 1}`]} data-reveal="lift">{paragraph.text}</p>
+    ))}
+    <SpecSheet class="about__spec" />
+  </div>
+</SectionShell>

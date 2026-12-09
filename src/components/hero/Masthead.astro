@@ -1,0 +1,381 @@
+---
+/**
+ * Masthead.astro: one line of the Compile / Decompile masthead (docs/DESIGN_SPEC.md §6.2.3, §6.2.4).
+ * Hero.astro renders it twice (VAIBHAV, JOSHI) around the deck, so the deck sits between the lines in the DOM.
+ *
+ * Every character is a metric-locked box (`.ch`) built from src/data/generated/type-metrics.json: its advance,
+ * kerning and fallback squeeze for each width step ride along as inline custom properties, and the `mast`
+ * container (.hero__grid) picks the step. The line is fitted to its ink (§2.2 optical edges): the first box hangs out
+ * by the first glyph's left side bearing and the last by the last glyph's right one (build-time `ink` edges), so the
+ * boxes less those two bearings sum to exactly 100cqi of the line and the compiled ink meets both edges. None of this
+ * reads --k, so the axes can move between proof (wght 200, wdth 75) and compiled (wght 800, wdth = step) with zero
+ * layout shift.
+ * The inline data is on the home page's first byte budget (§8), so it is lean: the custom properties are named by
+ * step index (--a0 to --a3: wdth 75, 100, 112.5, 125), a kerning of 0 and a fallback squeeze of 1 are left out (the
+ * stylesheet reads var(--k0, 0), var(--f0, 1)), numbers drop the leading zero, the last character's kerning slot
+ * (nothing follows it) carries the line's right side bearing as a negative kerning, and the spec chips are assembled
+ * in CSS from one string per letter (--c) and the advance the box already has (a counter, below).
+ *
+ * State machine (CSS only; JS only adds classes on <html>):
+ * - no JS, reduced motion, html.mast-skip, html.mast-done: compiled, no boxes, no guides (--build 0);
+ * - html[data-motion=full] before a decision: proof (--build 1), with a 2.5 s failsafe to compiled;
+ * - html.mast-compile: one scan-light pass across the grid (700 ms, linear) drives the compile: each character
+ *   compiles (600 ms, settle) from the moment the band reaches its centre (--x, below), so the whole compile ends
+ *   about 1.2 s after mast-compile; each line's guides fade while the light crosses it;
+ * - html.hurry (early scroll): all of it shortened to 200 ms, no delays.
+ * --k = max(--build, --spec, --lens) drives each box: --spec comes from the scroll decompile and Type specs
+ * (hero.motion.ts, hero.ts), --lens from the inspector (inspector.ts).
+ */
+import { copy } from '../../data/copy';
+import { line as lineMetrics, verticalVars, type CharMetrics, type FittedKey, type InkEdges, type LineMetrics, type Step } from '../../lib/metrics';
+
+interface Props {
+  /** 1 = first name (mast-1), 2 = family name (mast-2). */
+  line: 1 | 2;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+/** Width steps and the suffix of their custom properties (--a2 is the 112.5 step). */
+const STEPS = [[75, '0'], [100, '1'], [112.5, '2'], [125, '3']] as const satisfies readonly (readonly [Step, string])[];
+/** Steps whose advances the spec chips print: the chips show only in the desktop layout, where the mast is at least
+ *  900 px wide (below). */
+const CHIP_STEPS = [112.5, 125] as const satisfies readonly Step[];
+/** The full chip is assembled in CSS (`.ch::after`, below) as var(--c) ' · 0.' counter(adv) 'em': the shape of
+ *  copy.typeSpecs.letterLabel, checked here so the two can't drift apart. */
+if (!/^\{char\} · \{adv\}em$/.test(copy.typeSpecs.letterLabel)) {
+  throw new Error(`Masthead: the spec chips are built in CSS as "{char} · {adv}em"; copy.typeSpecs.letterLabel is now "${copy.typeSpecs.letterLabel}". Update .ch::after in Masthead.astro.`);
+}
+
+const { line, class: className, ...rest } = Astro.props;
+const key: FittedKey = line === 1 ? 'mast-1' : 'mast-2';
+const metrics = lineMetrics(key);
+const partner = lineMetrics(line === 1 ? 'mast-2' : 'mast-1');
+const text = [...metrics.text];
+const v = verticalVars();
+
+const ink = (m: LineMetrics, step: Step): InkEdges => {
+  const value = m.steps[step]?.ink;
+  if (!value) throw new Error(`Masthead: no ink edges for "${m.text}" at wdth ${step}. Run \`npm run fonts\`.`);
+  return value;
+};
+/** The line's ink width in em at a step (§2.2 optical edges): its kerned advance less the first glyph's left and the
+ *  last glyph's right side bearing. The line is fitted to this, so both lines' ink meets the grid edges. */
+const inkEm = (m: LineMetrics, step: Step): number => {
+  const value = m.steps[step]?.em;
+  if (value === undefined) throw new Error(`Masthead: no em for "${m.text}" at wdth ${step}. Run \`npm run fonts\`.`);
+  const { l, r } = ink(m, step);
+  return value - l - r;
+};
+const charsAt = (step: Step): readonly CharMetrics[] => {
+  const value = metrics.steps[step]?.chars;
+  if (!value || value.length !== text.length || value.some((ch, pos) => ch.c !== text[pos])) {
+    throw new Error(`Masthead: no per-character metrics of "${metrics.text}" at wdth ${step} for "${key}". Run \`npm run fonts\`.`);
+  }
+  return value;
+};
+/** A CSS number, rounded to `digits` decimals, without the leading zero (.457, -.052). */
+const css = (n: number, digits = 4): string => String(Number(n.toFixed(digits))).replace(/^(-?)0\./, '$1.');
+const lineStyle = [
+  ...STEPS.map(([step, suffix]) => `--em${suffix}:${css(inkEm(metrics, step))}`),
+  // The first glyph's left side bearing (the right one rides on the last character, below); 0 is left out.
+  ...STEPS.map(([step, suffix]) => (ink(metrics, step).l ? `--il${suffix}:${css(ink(metrics, step).l)}` : '')),
+  // This line's share of a one-row "VAIBHAV JOSHI" (short landscape, Hero.astro): widths in proportion to the
+  // measured ink ems give both lines the same font size.
+  ...STEPS.map(([step, suffix]) => `--sh${suffix}:${css(inkEm(metrics, step) / (inkEm(metrics, step) + inkEm(partner, step)))}`),
+  `--asc:${css(v['--asc'])};--desc:${css(v['--desc'])};--cap:${css(v['--cap'])}`,
+].filter(Boolean).join(';');
+
+/** Each character's centre as a fraction of its line's ink width, averaged over the steps (they differ by less than
+ *  .02): the scan light reaches it, and it starts to compile, at that point of the line (below). */
+const centres = text.map((_, pos) => STEPS.reduce((sum, [step]) => {
+  const all = charsAt(step);
+  const before = all.slice(0, pos).reduce((x, ch) => x + ch.a + ch.k, 0);
+  return sum + (before + all[pos]!.a / 2 - ink(metrics, step).l) / inkEm(metrics, step);
+}, 0) / STEPS.length);
+
+const last = text.length - 1;
+const chars = text.map((c, pos) => {
+  const vars = [`--x:${css(centres[pos]!, 2)}`];
+  for (const [step, suffix] of STEPS) {
+    const ch = charsAt(step)[pos]!;
+    // The last box hangs out by the last glyph's right side bearing: a negative margin, like a kerning.
+    const kern = pos === last ? ch.k - ink(metrics, step).r : ch.k;
+    vars.push(`--a${suffix}:${css(ch.a)}`);
+    if (Number(kern.toFixed(4))) vars.push(`--k${suffix}:${css(kern)}`);
+    if (ch.fbx !== 1) vars.push(`--f${suffix}:${css(ch.fbx, 3)}`);   // the fallback squeeze: .05 % is plenty
+  }
+  vars.push(`--c:'${c.replace(/['\\]/g, '\\$&')}'`);
+  return { c, style: vars.join(';') };
+});
+// The chips print an advance as '0.' and a counter of its thousandths (below): each must be in [.1, 1).
+for (const step of CHIP_STEPS) {
+  const odd = charsAt(step).find((ch) => !(ch.a >= 0.1 && ch.a < 1));
+  if (odd) throw new Error(`Masthead: the spec chip of "${odd.c}" can't print an advance of ${odd.a}em at wdth ${step} (it prints .100 to .999). Update .ch::after in Masthead.astro.`);
+}
+---
+
+<div class:list={['mast-line', `mast-line--${line}`, className]} aria-hidden="true" data-print="hide" style={lineStyle} {...rest}><span class="txt">{chars.map((ch) => <span class="ch" style={ch.style}><i>{ch.c}</i></span>)}</span><span class="mast-scan"></span></div>
+
+<style is:global>
+  /* ---- Line: a container of its own, so the text fills it exactly (100cqi / em) ---- */
+  .mast-line {
+    --wfinal: 75;
+    --em: var(--em0);                     /* the ink em (frontmatter) */
+    --il: var(--il0, 0);                  /* the first glyph's left side bearing, in em */
+    --share: var(--sh0);
+    /* Unregistered, so it inherits into the guides; --gbuild is registered inherits:false and lives here. */
+    --guide: max(var(--spec), var(--gbuild));
+    /* Scan geometry: the columns this line spans and the columns before it (Hero.astro sets them per layout). */
+    --span: var(--cols, 4);
+    --start: 0;
+    /* The same as fractions of the grid width (gutters left out: within 1 % of it), for the compile's timing. */
+    --gx: calc(var(--start) / var(--cols, 4));
+    --gw: calc(var(--span) / var(--cols, 4));
+    container: line / inline-size;
+    position: relative;
+    line-height: .78;
+    color: var(--text);
+    /* Inline axis only: the outer boxes' side bearings, a wider fallback glyph and the scan light stop at the line
+       edges. Vertically nothing in the line reaches past its box (each glyph is centred on its .78em box at any
+       line-height, below), so the block axis stays open for the spec chips, which sit above the line. */
+    overflow-x: clip;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .txt {
+    --base: calc((.78 - var(--asc) - var(--desc)) / 2 + var(--asc));   /* baseline from the top, in em */
+    position: relative;
+    display: flex;
+    font-family: var(--font-sans);
+    font-size: calc(100cqi / var(--em));
+    white-space: nowrap;
+  }
+
+  /* ---- Characters: metric-locked boxes ---- */
+  .ch {
+    --adv: var(--a0);
+    --kern: var(--k0, 0);
+    --fbx: var(--f0, 1);
+    --k: max(var(--build), var(--spec), var(--lens));
+    position: relative;
+    display: flex;                        /* align-items: the glyph's static block position (below) */
+    flex: none;
+    align-items: center;
+    inline-size: calc(var(--adv) * 1em);
+    block-size: .78em;                    /* the line box; the glyph inside is positioned */
+    margin-inline-end: calc(var(--kern) * 1em);
+    /* Size + layout containment make every box a relayout boundary: an axis change re-lays out one glyph, never
+       the page. (Where the spec chips exist, a container type lets each chip read its box width, below.) */
+    contain: size layout style;
+    font-weight: calc(800 - 600 * var(--k));
+    font-stretch: calc((var(--wfinal) - (var(--wfinal) - 75) * var(--k)) * 1%);
+  }
+  /* Optical edges: the outer boxes hang out of the line by the outer side bearings (static per step, never --k); the
+     last one by its --kern, which carries the right side bearing (frontmatter). */
+  .ch:first-child { margin-inline-start: calc(var(--il) * -1em); }
+  /* Quantised to 0.1 where round() exists: at most 11 axis instances per width step, shared by every glyph, and
+     frames where every step holds re-lay out nothing (§3.2.7 spirit: quantised, skipped). The end states (0 compiled
+     and settled, 1 proof and spec) stay exact. */
+  @supports (width: round(1px, 1px)) {
+    .ch { --k: round(max(var(--build), var(--spec), var(--lens)), .1); }
+  }
+  /* Centred by transform from a fixed anchor: while the axes move, the glyph's layout position never does (no
+     layout-shift entries), and a wider fallback glyph overflows both sides equally.
+     Vertically the glyph's line box is centred on the .ch box (its static position, from align-items: center), and
+     half-leading is symmetric, so the baseline sits at the box centre + (ascent - descent) / 2 em whatever the
+     line-height: a WCAG 1.4.12 override can't push the glyph out of the clipped line. At the line's own .78 the two
+     boxes are the same height, so this is exactly top: 0.
+     A lone glyph has no letter or word spacing to give (the boxes set the spacing); an override would only add a
+     trailing space that decentres it and pushes V and I past the line edges, so both stay 0, even against
+     !important. */
+  .ch > i {
+    position: absolute;
+    inset-inline-start: 50%;
+    font-style: normal;
+    letter-spacing: 0 !important;
+    word-spacing: 0 !important;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  @container mast (min-width: 560px) {
+    .mast-line { --wfinal: 100; --em: var(--em1); --il: var(--il1, 0); --share: var(--sh1); }
+    .ch { --adv: var(--a1); --kern: var(--k1, 0); --fbx: var(--f1, 1); }
+  }
+  @container mast (min-width: 900px) {
+    .mast-line { --wfinal: 112.5; --em: var(--em2); --il: var(--il2, 0); --share: var(--sh2); }
+    .ch { --adv: var(--a2); --kern: var(--k2, 0); --fbx: var(--f2, 1); }
+  }
+  @container mast (min-width: 1280px) {
+    .mast-line { --wfinal: 125; --em: var(--em3); --il: var(--il3, 0); --share: var(--sh3); }
+    .ch { --adv: var(--a3); --kern: var(--k3, 0); --fbx: var(--f3, 1); }
+  }
+  /* Short landscape (Hero.astro): VAIBHAV and JOSHI share one row in proportion to --share. */
+  @media (orientation: landscape) and (max-height: 520px), (min-aspect-ratio: 16/9) and (max-height: 540px) {
+    .mast-line { --gx: 0; --gw: var(--share); }
+    .mast-line--2 { --gx: calc(1 - var(--share)); }
+  }
+
+  /* Metric-matched fallback until Mona Sans is ready (JS only; without JS the line clips instead). */
+  html.js:not(.fonts-ready) .txt { font-family: var(--font-display-fallback); }
+  html.js:not(.fonts-ready) .ch > i { transform: translateX(-50%) scaleX(var(--fbx)); }
+
+  /* ---- Glyph boxes, line guides and per-letter labels (visible in proportion to --k / --guide) ---- */
+  .ch::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;                          /* under the glyph, inside the box's own stacking context */
+    outline: 1px dashed var(--line-strong);
+    outline-offset: -1px;                 /* inside the box: the line clips */
+    opacity: calc(var(--k) * .9);
+    pointer-events: none;
+  }
+  /* The outer boxes hang out by a side bearing: their outer edge is drawn at the line edge, where the line clips. */
+  .ch:first-child::before { inset-inline-start: max(0px, var(--il) * 1em); }
+  .ch:last-child::before { inset-inline-end: max(0px, var(--kern) * -1em); }
+  /* The inspected box (.is-inspected) and the inspector's chip (.mast-chip) are styled by inspector.ts, which ships
+     their CSS: only a fine pointer that reaches the masthead needs it. */
+  /* Cap-height hairline, plus the baseline as its shadow (bottom edge on the baseline). Under the glyphs and the
+     labels: the line (a container, so a stacking context) is the floor. */
+  .txt::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    inset-block-start: calc((var(--base) - var(--cap)) * 1em);
+    block-size: 1px;
+    background-color: var(--line-strong);
+    box-shadow: 0 calc(var(--cap) * 1em - 1px) 0 0 var(--line-strong);
+    opacity: calc(var(--guide) * .9);
+    pointer-events: none;
+  }
+  /* Spec view: per-letter chips, `V · 0.869em` from 104 px boxes, the advance alone from 48 px, nothing narrower.
+     Binary, never dimmed. A chip sits just above its box's top-left corner, like a DevTools label, never over or
+     under the letter: at line-height .78 the cap tops meet the box top, so no band inside the box is free of ink.
+     The chips need room above both lines, and only the desktop layout has it (Hero.astro: --sp-l, 32 px, above
+     VAIBHAV and above JOSHI); the tablet gap between the lines (12 px) and the short-landscape row (16 px under the
+     meta strip) don't, so there are no chips there (the cover-lines readout carries the line's metrics). Outside
+     that layout the boxes are no containers and the chips are never generated (cheaper first style and layout).
+     The desktop layout with its bands: from 1024 px, where short landscape (Hero.astro) is exactly a viewport no
+     taller than 540 px. The mast is >= 900 px wide there (the 112.5 and 125 steps), and the narrowest box (JOSHI's I
+     at 1024) is about 52 px: every box takes at least the advance, so only the full label needs a container query.
+     (Firefox never paints a pseudo-element whose display comes from a query on its own box: the chip is generated
+     here, absolutely positioned, so it is a block.) The advance is the box's own --adv, printed as '0.' and its
+     thousandths (a counter; always .1 to .999 em, checked in the frontmatter); the full label is
+     copy.typeSpecs.letterLabel, with the letter (--c). Both labels have the same four parts (text, text, counter,
+     text; zero-width spaces stand in for the letter and the unit in the short one): Firefox applies a query on the
+     chip's own box only when the change keeps the shape of the content, so a short label of two parts would stay
+     short in every box there. */
+  @media (min-width: 1024px) and (min-height: 541px) {
+    .ch { container-type: inline-size; }
+    .ch::after {
+      counter-reset: adv calc(var(--adv) * 1000);
+      content: '\200B' '0.' counter(adv) '\200B';
+      position: absolute;
+      inset-block-end: calc(100% + 2px);
+      inset-inline-start: 1px;
+      padding: 1px 4px;
+      background-color: var(--surface);
+      color: var(--text-3);
+      font-family: var(--font-mono);
+      font-size: var(--step--2);
+      font-weight: 500;
+      font-stretch: 100%;
+      font-feature-settings: "zero" 1;
+      line-height: 1.3;
+      letter-spacing: 0;
+      white-space: nowrap;
+      opacity: clamp(0, (var(--spec) - .5) * 1000, 1);
+      pointer-events: none;
+    }
+    /* The first chip starts where the line's ink does (100cqi is this box's advance). */
+    .ch:first-child::after { inset-inline-start: calc(max(0, var(--il)) / var(--adv) * 100cqi + 1px); }
+    @container (min-width: 104px) { .ch::after { content: var(--c) ' · 0.' counter(adv) 'em'; } }
+  }
+
+  /* ---- Scan light: one pass across the whole grid; each line shows its slice, so both lines stay in step ----
+     .mast-scan is the line's window onto the light (static: the blend, and the fade in and out at the line's ends),
+     its ::before the band (--scan, the width of the grid), which moves. Light, not a clipped rectangle: the band
+     reaches 10 % of the line box past both edges and is solid only over the cap height (13-91 % of its height: cap
+     top .06, baseline .99 of the box), fading out above the caps and below the baseline; and it fades in over the
+     first 6 % of the line and out over the last 6 % instead of being cut at the line's ends (where JOSHI starts mid
+     grid on desktop, the short-landscape row). */
+  .mast-scan {
+    position: absolute;
+    inset: -10% 0;
+    mix-blend-mode: var(--scan-blend);
+    pointer-events: none;
+    visibility: hidden;
+    mask: linear-gradient(90deg, #0000, #000 6% 94%, #0000);
+  }
+  .mast-scan::before {
+    --col: calc((100% - (var(--span) - 1) * var(--gutter)) / var(--span));   /* one column, from this line's width */
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    /* --scan-x / --scan-w: set by Hero.astro where a line is not a run of whole columns (short landscape). */
+    inset-inline-start: var(--scan-x, calc(-1 * var(--start) * (var(--col) + var(--gutter))));
+    inline-size: var(--scan-w, calc(var(--cols, 4) * var(--col) + (var(--cols, 4) - 1) * var(--gutter)));
+    background: var(--scan);
+    mask: linear-gradient(#0000, #000 13% 91%, #0000);
+  }
+
+  /* ---- State machine (§6.2.4): proof, failsafe, compile, skip, done, hurry ---- */
+  html[data-motion="full"] .ch {
+    --build: 1;
+    animation: mast-failsafe 1ms 2.5s both;
+  }
+  html[data-motion="full"] .mast-line {
+    --gbuild: 1;
+    animation: mast-failsafe-g 1ms 2.5s both;
+  }
+  /* The light drives the compile. The band (--scan: 42-58 % of an element the width of the grid) crosses from just
+     before the grid to just past it, translateX(-58%) to (58%), in 700 ms: its leading edge moves one grid width per
+     700 ms / 1.16 = 603 ms. A character starts to compile when that edge reaches its centre (the line's --gx, plus
+     --x of its --gw), its weight settling in 600 ms as the peak and the tail pass over it, so the last one ends
+     about 1.2 s after mast-compile (failsafe 2.5 s). Each line's guides fade, linearly, from the moment the light
+     enters it until its letters have settled. */
+  html[data-motion="full"].mast-compile .ch {
+    animation: mast-compile 600ms var(--ease-settle) calc((var(--gx) + var(--x) * var(--gw)) * 603ms) both;
+  }
+  html[data-motion="full"].mast-compile .mast-line {
+    animation: mast-guides calc(var(--gw) * 603ms + 600ms) linear calc(var(--gx) * 603ms) both;
+  }
+  html[data-motion="full"].mast-compile:not(.mast-done) .mast-scan { visibility: visible; }
+  html[data-motion="full"].mast-compile:not(.mast-done) .mast-scan::before { animation: mast-scan 700ms linear both; }
+  /* Settled: final state, and a Motion toggle round trip never replays the compile. */
+  html[data-motion="full"].mast-skip .ch,
+  html[data-motion].mast-done .ch {
+    --build: 0;
+    animation: none;
+  }
+  html[data-motion="full"].mast-skip .mast-line,
+  html[data-motion].mast-done .mast-line {
+    --gbuild: 0;
+    animation: none;
+  }
+  /* Early scroll (hero.ts): finish now. */
+  html[data-motion="full"].mast-compile.hurry .ch,
+  html[data-motion="full"].mast-compile.hurry .mast-line,
+  html[data-motion="full"].mast-compile.hurry:not(.mast-done) .mast-scan::before {
+    animation-duration: 200ms;
+    animation-delay: 0s;
+  }
+
+  @keyframes mast-compile { from { --build: 1; } to { --build: 0; } }
+  @keyframes mast-failsafe { to { --build: 0; } }
+  @keyframes mast-guides { from { --gbuild: 1; } to { --gbuild: 0; } }
+  @keyframes mast-failsafe-g { to { --gbuild: 0; } }
+  /* At rest (no animation) the band sits mid-pass: the frame contrast-sample.mjs freezes. */
+  @keyframes mast-scan { from { transform: translateX(-58%); } to { transform: translateX(58%); } }
+
+  @media (forced-colors: active) {
+    .ch::before,
+    .ch::after,
+    .txt::after,
+    .mast-scan { display: none; }
+  }
+</style>

@@ -1,0 +1,88 @@
+/* =====================================================================
+   src/styles/motion.css: global motion rules (docs/DESIGN_SPEC.md §4.8, §4.9).
+   CSS never pre-hides content: no-JS, reduced motion and failed JS all show the final state.
+   The motion runtime applies from-states (held Web Animations, motion/index.ts kit.hold) only to below-fold
+   elements, and reverts them with its run.
+   ===================================================================== */
+
+/* ---- Reduced motion, from the site's Motion toggle (html[data-motion="reduce"]). :root is included so the
+        root scroll-behavior is overridden too. Fill modes keep every final state. ---- */
+:root[data-motion="reduce"],
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---- Reduced motion, from the OS (applies with or without JS). ---- */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Focus never lands on hidden content (§7.5, WCAG 2.4.7): a from-state element (fade-lift, develop clip, the
+        Contact panel's clip) that is or contains the focused element shows its final state at once, beating the
+        runtime's inline from-state (hence !important). The shared observer also fires its reveal on focusin
+        (motion/observer.ts), so it is already animating in when focus moves on. None of these hooks has a
+        designed opacity, transform or clip-path of its own. ---- */
+:is([data-reveal], [data-reveal-item], [data-brief-item], [data-fact] > *, [data-rise-after], [data-entry-part],
+    [data-record-heading], [data-motion-section="contact"]):focus-within {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+
+/* ---- data-split line masks (generic/split.ts): SplitText wraps each line in an inline overflow:clip mask, which
+        cuts descenders and accents whenever the text's line-height is below about 1.15 (the Contact headline
+        sets .9). The clip edge gets .12em on every side; a rising line starts 105% down, so
+        its ink stays below that edge until it moves. ---- */
+[data-split] > div { overflow-clip-margin: .12em; }
+
+/* ---- Edition toggle wipe: same-document view transition, scoped to html.vt-edition so page navigations
+        keep the default cross-fade (core/toggles.ts adds the class only under full motion). ---- */
+html.vt-edition::view-transition-old(root) { animation: none; }
+html.vt-edition::view-transition-new(root) { animation: edition-wipe 600ms var(--ease-glide); }
+@keyframes edition-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+/* The cross-document title morph names (FittedLine's inline view-transition-name) must not apply here: a named
+   title would be captured as its own group and cross-fade above the wipe instead of being wiped with the page. */
+html.vt-edition [style*="view-transition-name"] { view-transition-name: none !important; }
+
+/* ---- Print shows final states. The runtime reverts its runs on beforeprint (motion/index.ts); these rules also
+        cover print emulation and any frame before that, beating the runtime's held from-states (Web Animations)
+        and GSAP's inline ones (hence !important): reveals and lifts, develop art, parallax art, split lines, the
+        locked-title box and the hairlines drawn on pseudo-elements. LockedTitle.astro unlocks its armed width in
+        print. ---- */
+@media print {
+  [data-reveal],
+  [data-reveal-item],
+  [data-brief-item],
+  [data-fact] > *,
+  [data-entry-part],
+  [data-record-heading] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  [data-develop-art],
+  [data-parallax],
+  [data-split] *,
+  [data-locked-title] .locked__box,
+  [data-entry-rule],
+  [data-rail-line],
+  :is([data-spec-row], [data-brief], [data-fact])::before,
+  :is([data-spec-row], [data-brief], [data-fact])::after {
+    transform: none !important;
+  }
+  [data-develop-art] { scale: none !important; }
+  [data-locked-title] .locked__box { --squeeze: 0 !important; }
+}

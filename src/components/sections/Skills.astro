@@ -1,0 +1,65 @@
+---
+/**
+ * Skills.astro: §02 "Toolkit" (docs/DESIGN_SPEC.md §6.4). A system is built in layers, so the skills are a
+ * languages × layers cross-section (Fig. 02), not bars or levels.
+ *
+ * Layout (12 / 8 / 4 columns):
+ * - Desktop (>= 1024): cols 1-4 hold the legend and the Trace control, sticky under the header; cols 5-12 hold the
+ *   table (SkillsMatrix).
+ * - Tablet (640-1023): the legend (cols 1-4) and Trace (cols 5-8) sit side by side above the table (cols 1-8).
+ * - Mobile (< 640): legend, then Trace as a scrolling chip row, then SkillsLists in place of the table.
+ *
+ * Behaviour: modules/skills.ts (Trace, loaded when the section nears the viewport) and
+ * motion/sections/skills.motion.ts (table rules draw, names rise; one-shots via kit.onEnter, no ScrollTriggers). The
+ * motion needs the table, so the section requires it (data-motion-requires, motion/registry.ts): on phones, where
+ * the table is not displayed, the chunk is never fetched.
+ * Without JS the table, lists and legend are complete; only Trace is hidden (data-js-only).
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): the section is one deferred block, and the legend, the Trace control, the
+ * table and the lists are each a block of their own inside it, so no single release lays out the whole section (the
+ * table at desktop, the lists on phones). Not the aside: it is a subgrid on tablets, and containment would undo that.
+ * Placeholders: each block's measured height at 412 and 1440 px; the table is hidden below 640, so its first value is
+ * its tablet height, and the lists are hidden from 640.
+ *
+ * Styles: ./skills.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Chip from '../ui/Chip.astro';
+import SectionShell from '../ui/SectionShell.astro';
+import SkillsLists from '../skills/SkillsLists.astro';
+import SkillsMatrix from '../skills/SkillsMatrix.astro';
+import TraceControl from '../skills/TraceControl.astro';
+import { copy } from '../../data/copy';
+import { projects } from '../../data/projects';
+import { cvAttrs } from '../../lib/cv';
+import { exploringTools } from '../../lib/derive';
+
+const sampleRef = projects[0].index;
+/** The dashed "Exploring" key is shown only while some tool has that status (none does today). */
+const exploring = exploringTools().length > 0;
+---
+
+<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[2820, 1460]}>
+  <div class="skills grid">
+    <div class="skills__aside">
+      <ul class="legend" role="list" {...cvAttrs([22, 54])}>
+        <li class="legend__item">
+          <span class="legend__key"><Chip label={copy.skills.daily} tone="daily" /></span>
+          <span class="legend__text">{copy.skills.legend.daily}</span>
+        </li>
+        {exploring && (
+          <li class="legend__item">
+            <span class="legend__key" aria-hidden="true"><span class="legend__dash"></span></span>
+            <span class="legend__text">{copy.skills.legend.exploring}</span>
+          </li>
+        )}
+        <li class="legend__item legend__item--refs">
+          <span class="legend__key"><span class="legend__ref">{sampleRef}</span></span>
+          <span class="legend__text">{copy.skills.legend.refs}</span>
+        </li>
+      </ul>
+      <TraceControl class="skills__trace" {...cvAttrs([120, 225])} />
+    </div>
+    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1020, 1150])} />
+    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([2365, 2365])} />
+  </div>
+</SectionShell>

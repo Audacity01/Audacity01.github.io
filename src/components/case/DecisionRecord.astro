@@ -1,0 +1,112 @@
+---
+/**
+ * DecisionRecord.astro: one architecture decision record of a case study (docs/DESIGN_SPEC.md §6.11 item 5).
+ * An h3 (`ADR-01` + title) and Context / Decision / Consequences as a <dl>, labels from copy.caseStudy.adr.
+ *
+ * It sits in the case page's content column (Desktop cols 4-12, Tablet cols 1-8, Mobile cols 1-4) and lays itself
+ * out on that column's own tracks: equal tracks with the page gutter line up exactly with the page grid.
+ *   Desktop: dt cols 4-5, dd cols 6-12 (the ADR id sits over the dt column, the title over the dd column).
+ *   Tablet:  dt cols 1-2, dd cols 3-8.
+ *   Mobile:  dt stacked above dd.
+ */
+import { copy } from '../../data/copy';
+import type { CaseStudy } from '../../data/types';
+
+interface Props {
+  record: CaseStudy['decisions'][number];
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { record, class: className, ...rest } = Astro.props;
+const labels = copy.caseStudy.adr;
+const titleId = `${record.id.toLowerCase()}-title`;
+const rows = [
+  { label: labels.context, text: record.context },
+  { label: labels.decision, text: record.decision },
+  { label: labels.consequences, text: record.consequences },
+];
+---
+
+<article class:list={['adr', className]} aria-labelledby={titleId} {...rest}>
+  <h3 id={titleId} class="adr__title">
+    <span class="adr__id mono">{record.id}</span>{' '}<span class="adr__name">{record.title}</span>
+  </h3>
+  <dl class="adr__dl">
+    {rows.map((r) => (
+      <>
+        <dt class="adr__dt mono-label">{r.label}</dt>
+        <dd class="adr__dd">{r.text}</dd>
+      </>
+    ))}
+  </dl>
+</article>
+
+<style is:global>
+  .adr {
+    --adr-cols: 4;
+    display: grid;
+    gap: var(--sp-m);
+    padding-block: var(--sp-l);
+    border-block-start: var(--hairline);
+  }
+
+  .adr__title {
+    display: grid;
+    gap: var(--sp-2xs);
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+  }
+  .adr__id {
+    color: var(--text-3);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+  .adr__name { max-inline-size: 36ch; }
+
+  .adr__dl { display: grid; }
+  .adr__dt { color: var(--text-3); }
+  .adr__dd {
+    max-inline-size: var(--measure);
+    margin-block: var(--sp-3xs) var(--sp-s);
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .adr__dd:last-child { margin-block-end: 0; }
+
+  /* Tablet and Desktop: the record takes the content column's tracks (8, then 9 equal tracks + page gutter). */
+  @media (min-width: 640px) {
+    .adr { --adr-cols: 8; }
+    .adr__title,
+    .adr__dl {
+      grid-template-columns: repeat(var(--adr-cols), minmax(0, 1fr));
+      column-gap: var(--gutter);
+      row-gap: var(--sp-s);
+    }
+    .adr__title { align-items: baseline; }
+    .adr__id,
+    .adr__dt { grid-column: 1 / span 2; }
+    .adr__name,
+    .adr__dd { grid-column: 3 / -1; }
+    .adr__dd { margin: 0; }
+    /* Centre the mono label on the first line of its paragraph. */
+    .adr__dt { padding-block-start: calc((1.6 * var(--step-0) - 1.3 * var(--step--2)) / 2); }
+  }
+  @media (min-width: 1024px) {
+    .adr { --adr-cols: 9; }
+  }
+
+  /* Print: whole records, set tighter so a section opening can share a page with the record that follows it. */
+  @media print {
+    .adr {
+      gap: var(--sp-s);
+      padding-block: var(--sp-s);
+      break-inside: avoid;
+    }
+    .adr__title,
+    .adr__dl { row-gap: var(--sp-2xs); }
+  }
+</style>

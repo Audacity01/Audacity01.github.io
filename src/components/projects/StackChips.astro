@@ -1,0 +1,21 @@
+---
+/**
+ * StackChips.astro: a project's stack as a list of mono chips (docs/DESIGN_SPEC.md §5.3, §6.5.2). Labels are the
+ * project's `stack`, verbatim from src/data/projects.ts.
+ *
+ * Styles: ./stack-chips.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Chip from '../ui/Chip.astro';
+
+interface Props {
+  stack: readonly string[];
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { stack, class: className, ...rest } = Astro.props;
+---
+
+<ul class:list={['chips', className]} role="list" {...rest}>
+  {stack.map((label) => <li class="chips__item"><Chip label={label} /></li>)}
+</ul>

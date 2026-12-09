@@ -1,0 +1,5 @@
+/* The home page's deferred stylesheet when the Experience record has visible entries (index.astro picks it):
+   home.css plus the record's and the timeline entries' styles, which no other rule shares an element with. */
+@import "./home.css";
+@import "../../components/sections/experience-record.css";
+@import "../../components/experience/timeline-entry.css";

@@ -1,0 +1,72 @@
+---
+/**
+ * ToolCell.astro: one data cell of Fig. 02, the Skills matrix (docs/DESIGN_SPEC.md §6.4).
+ *
+ * Renders the <td> for one derive.matrix() cell:
+ * - each tool: its name (Mona --step-2, 600; the weight never animates), an optional DAILY chip and a refs line of
+ *   project numbers linking to #project-<slug>, each named fill(copy.skills.refName) ("MouseBridge, project 03.1")
+ *   and showing the project's name on hover and keyboard focus (data-name, a CSS tooltip in skills-matrix.css);
+ * - a language-cell name joined by ' & ' ("Automation & scripting") is two .tool__line spans, broken after the
+ *   '&' (tool-cell.css): it is wider than the one-line budget of a language column (--fit, skills-matrix.css);
+ * - a shared layer is ONE cell spanning every language column (colspan), listing its tools side by side;
+ * - an empty cell is exactly `<td class="cell--empty"><span aria-hidden="true">·</span><span class="visually-hidden">None</span></td>`:
+ *   no aria-label on a td or span (axe aria-prohibited-attr; a screen reader would read "dot"). Its visible mark is
+ *   a 24 x 1 px --line-strong rule where a tool name would start (skills-matrix.css clips the dot inside it).
+ *
+ * Hooks: [data-tool] on each tool and [data-cell-lang] on the td (Trace, modules/skills.ts); [data-ref] on each ref
+ * (Trace lights the traced project's numbers); [data-rise] / [data-rise-after] (skills.motion.ts mask rise).
+ * Exploring tools sit in a dashed box (legend: dashed = exploring). Refs styles live in SkillsMatrix (.ref), which
+ * also renders the language refs in the header band.
+ *
+ * Styles: ./tool-cell.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Chip from '../ui/Chip.astro';
+import { copy } from '../../data/copy';
+import { fill, type MatrixCell } from '../../lib/derive';
+
+interface Props {
+  cell: MatrixCell;
+  /** Number of language columns, spanned by a shared cell. */
+  span: number;
+  /** DAILY chip label (Skills.astro owns the string). */
+  dailyLabel: string;
+}
+
+const { cell, span, dailyLabel } = Astro.props;
+const shared = cell.language === 'shared';
+const many = cell.tools.length > 1;
+const List = many ? 'ul' : 'div';
+const Item = many ? 'li' : 'div';
+/** A language-cell name's lines, split after a joining ' & ' (null: one line, the plain name). The DOM text keeps
+ *  its space, so the name reads as written. */
+const lines = (label: string) => {
+  const parts = shared ? [] : label.split(/(?<= &) /);
+  return parts.length > 1 ? parts : null;
+};
+---
+
+{cell.tools.length === 0 ? (
+  <td class="cell--empty"><span aria-hidden="true">·</span><span class="visually-hidden">{copy.common.none}</span></td>
+) : (
+  <td class:list={['cell', shared && 'cell--shared']} colspan={shared ? span : undefined} data-cell-lang={cell.language}>
+    <List class="cell__tools" role={many ? 'list' : undefined}>
+      {cell.tools.map((tool) => (
+        <Item class:list={['tool', `tool--${tool.status}`]} data-tool={tool.id}>
+          <p class="tool__mask"><span class="tool__name" data-rise>{lines(tool.label)?.map((line, i) => <>{i > 0 && ' '}<span class="tool__line">{line}</span></>) ?? tool.label}</span></p>
+          {(tool.status === 'daily' || tool.refs.length > 0) && (
+            <p class="tool__meta" data-rise-after>
+              {tool.status === 'daily' && <Chip class="tool__chip" label={dailyLabel} tone="daily" />}
+              {tool.refs.length > 0 && (
+                <span class="refs">
+                  {tool.refs.map((project, i) => (
+                    <span class="refs__item">{i > 0 && <span class="refs__sep" aria-hidden="true">·</span>}<a class="ref" href={`#project-${project.slug}`} aria-label={fill(copy.skills.refName, { name: project.name, index: project.index })} data-ref={project.slug} data-name={project.short ?? project.name}>{project.index}</a></span>
+                  ))}
+                </span>
+              )}
+            </p>
+          )}
+        </Item>
+      ))}
+    </List>
+  </td>
+)}

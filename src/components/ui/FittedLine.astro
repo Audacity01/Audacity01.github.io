@@ -1,0 +1,215 @@
+---
+/**
+ * FittedLine.astro: one line of Mona Sans set edge to edge from build-time metrics (docs/DESIGN_SPEC.md §5.6).
+ *
+ * The wrapper `.fitted` is the inline-size container; `.fitted__txt` gets font-size 100cqi / em, so the line fills
+ * the wrapper exactly at every width. The wrapper must take its width from its context (block flow or a grid
+ * column; in a flex row give it a basis). Metric steps by wrapper width: <560 wdth 75, 560-899 100,
+ * 900-1279 112.5, >=1280 125. A key with fewer steps (e.g. `logo`) uses its nearest measured step everywhere.
+ *
+ * Before Mona arrives (html.js:not(.fonts-ready)) the text is drawn in the metric-matched display fallback,
+ * squeezed by the measured --fbx; the switch causes no layout shift. Text stays real, selectable text.
+ *
+ * Text spacing (WCAG 1.4.12, §7.7): the line may wrap, anywhere, so a user style that widens it (letter or word
+ * spacing) breaks it onto more lines instead of the wrapper clipping it. At default spacing the fitted line is
+ * within 0.05 px of the wrapper in Chromium, Firefox and WebKit, and a .04em slack (a negative end margin, about
+ * 6 px at 1440) keeps it on one line where another engine or platform rounds glyph advances differently; such an
+ * excess is clipped by the wrapper, as before. Text spacing adds at least .12em per character, far past the slack,
+ * so it still wraps. The fallback squeeze stays one line (nowrap): its layout box is the unsqueezed fallback's.
+ * (Chromium's full-page screenshots resize the page to 1x1 and back, and can capture a frame whose container-query
+ * band lags its box: the flagship title then shows wrapped in the capture only, never on the live page.)
+ *
+ * The wrapper's custom properties leave out their defaults (a band's own step, a fallback squeeze of 1, line-height
+ * .9, and the vertical metrics where no guides are drawn) and numbers drop the leading zero: they are inline HTML,
+ * on the home page's first byte budget (§8).
+ *
+ * View transitions (§4.9): `vtName` is rendered twice, as the inline view-transition-name and as data-vt (the
+ * name to restore). core/view-transitions.ts names an outgoing title only while it is on screen; the head
+ * script's pagereveal handler unnames an incoming one that is off screen. A title whose counterpart is unnamed
+ * gets an exit-only or entry-only group, which fades within the 250 ms root cross-fade (below).
+ */
+import { line, verticalVars, type FittedKey, type Step } from '../../lib/metrics';
+
+interface Props {
+  key: FittedKey;
+  /** DOM text; defaults to the measured text. May differ in case when `transform` is set (e.g. 'MouseBridge'). */
+  text?: string;
+  transform?: 'uppercase';
+  as?: 'span' | 'div' | 'p' | 'h1' | 'h3' | 'a';
+  /** Required when as="a". */
+  href?: string;
+  /** sr-only suffix inside the element, e.g. ' (opens your email app)'. */
+  dest?: string;
+  /** Decorative instances (the 404 numerals). */
+  ariaHidden?: boolean;
+  /** view-transition-name for cross-document title morphs. */
+  vtName?: string;
+  /** hover: decompile on hover/focus (full motion only). static: permanently decompiled, with line guides, and fitted
+   *  edge to edge by its decompiled metrics (the key needs `static: true` in fitted-lines.ts). */
+  decompile?: 'none' | 'hover' | 'static';
+  /** max-inline-size of the wrapper, e.g. '1280px'. */
+  max?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+/** Container-query bands, narrowest first; each band's lower bound is in the stylesheet below. */
+const BANDS = [75, 100, 112.5, 125] as const satisfies readonly Step[];
+/** Unitless line-heights (§3.2.6): fitted lines 0.9 (the stylesheet's default, var(--lh, .9)), the e-mail 1.0. */
+const LINE_HEIGHT: Partial<Record<FittedKey, number>> = { email: 1 };
+/** A CSS number without the leading zero (.6378). */
+const css = (n: number): string => String(n).replace(/^(-?)0\./, '$1.');
+
+const {
+  key, text: textProp, transform, as: Tag = 'span', href, dest, ariaHidden = false, vtName,
+  decompile = 'none', max, class: className, ...rest
+} = Astro.props;
+
+const metrics = line(key);
+const text = textProp ?? metrics.text;
+if ((transform === 'uppercase' ? text.toUpperCase() : text) !== metrics.text) {
+  throw new Error(`FittedLine: "${text}" does not render as the measured text of "${key}" ("${metrics.text}").`);
+}
+if (Tag === 'a' && !href) throw new Error(`FittedLine: as="a" needs an href (key "${key}").`);
+
+/** The measured step used in each band: the band's own step, else the nearest narrower one, else the narrowest. */
+const measured = (Object.keys(metrics.steps).map(Number) as Step[]).sort((a, b) => a - b);
+const stepFor = (band: Step): Step => [...measured].reverse().find((s) => s <= band) ?? measured[0]!;
+/** Per band: the em, plus the step where it isn't the band's own (var(--wf-1, 100)) and the fallback squeeze where it
+ *  isn't 1 (var(--fbx-1, 1)). */
+const bandVars = BANDS.map((band, i) => {
+  const step = stepFor(band);
+  const m = metrics.steps[step]!;
+  return [`--em-${i}:${css(m.em)}`, step !== band ? `--wf-${i}:${step}` : '', m.fbx !== 1 ? `--fbx-${i}:${css(m.fbx)}` : ''];
+}).flat();
+/** static: the line renders decompiled (wdth 75, wght 300) in every band, so it is sized by its decompiled advance,
+ *  measured at build for keys marked `static` in fitted-lines.ts. */
+if (decompile === 'static' && !metrics.spec) {
+  throw new Error(`FittedLine: decompile="static" needs decompiled metrics for "${key}": mark it \`static: true\` in src/data/fitted-lines.ts and run \`npm run fonts\`.`);
+}
+const specVars = decompile === 'static' && metrics.spec ? `--em-s:${css(metrics.spec.em)};--fbx-s:${css(metrics.spec.fbx)}` : '';
+const v = verticalVars();
+const lh = LINE_HEIGHT[key] ?? 0.9;
+const wrapperStyle = [
+  ...bandVars,
+  specVars,
+  `--wght:${metrics.wght}`,
+  lh !== 0.9 ? `--lh:${css(lh)}` : '',
+  // The vertical metrics place the line guides, which only the decompiling modes draw.
+  decompile !== 'none' ? `--asc:${css(v['--asc'])};--desc:${css(v['--desc'])};--cap:${css(v['--cap'])}` : '',
+  max ? `max-inline-size:${max}` : '',
+].filter(Boolean).join(';');
+---
+
+<div class:list={['fitted', decompile !== 'none' && `fitted--${decompile}`]} style={wrapperStyle}>
+  <Tag
+    class:list={['fitted__el', className]}
+    href={Tag === 'a' ? href : undefined}
+    aria-hidden={ariaHidden ? 'true' : undefined}
+    style={vtName ? `view-transition-name:${vtName}` : undefined}
+    data-vt={vtName}
+    {...rest}
+  ><span class:list={['fitted__txt', transform === 'uppercase' && 'fitted__txt--upper']}>{text}</span>{dest && <span class="visually-hidden">{dest}</span>}</Tag>
+</div>
+
+<style is:global>
+  .fitted {
+    container: fitted / inline-size;
+    inline-size: 100%;
+    overflow-x: clip;           /* absorbs a wider fallback before fonts-ready; glyphs may still overflow vertically */
+  }
+  .fitted__el {
+    display: flex;              /* no strut: the line box is exactly the fitted text's */
+    margin: 0;
+    color: inherit;
+    text-decoration: none;
+    view-transition-class: fitted;
+  }
+  .fitted__txt {
+    --em: var(--em-0);
+    --wfinal: var(--wf-0, 75);
+    --fbx: var(--fbx-0, 1);
+    position: relative;
+    display: inline-block;
+    margin-inline-end: -.04em;  /* fit slack: a flex item shrinks (and so wraps) only past the wrapper + .04em */
+    font-size: calc(100cqi / var(--em));
+    line-height: var(--lh, .9);
+    overflow-wrap: anywhere;    /* wraps, never clips, when text spacing widens the line (WCAG 1.4.12) */
+    font-weight: calc(var(--wght) - (var(--wght) - 300) * var(--spec));
+    font-stretch: calc((var(--wfinal) - (var(--wfinal) - 75) * var(--spec)) * 1%);
+  }
+  .fitted__txt--upper { text-transform: uppercase; }
+  @container fitted (min-width: 560px)  { .fitted__txt { --em: var(--em-1); --wfinal: var(--wf-1, 100); --fbx: var(--fbx-1, 1); } }
+  @container fitted (min-width: 900px)  { .fitted__txt { --em: var(--em-2); --wfinal: var(--wf-2, 112.5); --fbx: var(--fbx-2, 1); } }
+  @container fitted (min-width: 1280px) { .fitted__txt { --em: var(--em-3); --wfinal: var(--wf-3, 125); --fbx: var(--fbx-3, 1); } }
+
+  /* Metric-matched fallback until Mona Sans is ready (JS only; without JS the line is set in --font-sans at once). */
+  html.js:not(.fonts-ready) .fitted__txt {
+    font-family: var(--font-display-fallback);
+    white-space: nowrap;        /* the layout box is the unsqueezed fallback's: wrapping would break the line */
+    transform: scaleX(var(--fbx));
+    transform-origin: left;
+  }
+
+  /* Links: inset focus ring (the wrapper clips horizontally) and an underline that stays inside the line box. */
+  a.fitted__el:focus-visible { outline-offset: -2px; }
+  a.fitted__el:is(:hover, :focus-visible) .fitted__txt {
+    text-decoration-line: underline;
+    text-decoration-thickness: max(1px, .02em);
+    text-underline-offset: .06em;
+  }
+
+  /* Decompile: --spec 0 -> 1 thins and condenses the line inside its locked box. */
+  .fitted--static { --spec: 1; }
+  /* Static lines are always decompiled: fitted by their decompiled metrics in every band (beats the band rules). */
+  .fitted--static .fitted__txt { --em: var(--em-s); --wfinal: 75; --fbx: var(--fbx-s); }
+  html[data-motion="full"] .fitted--hover .fitted__el { transition: --spec 400ms var(--ease-glide); }
+  html[data-motion="full"] .fitted--hover .fitted__el:is(:hover, :focus-visible) { --spec: 1; }
+
+  /* Line-mode guides: dashed outer box, cap-height and baseline hairlines; visible in proportion to --spec. */
+  :is(.fitted--static, .fitted--hover) .fitted__txt {
+    --base: calc((var(--lh, .9) - var(--asc) - var(--desc)) / 2 + var(--asc));
+  }
+  :is(.fitted--static, .fitted--hover) .fitted__txt::before,
+  :is(.fitted--static, .fitted--hover) .fitted__txt::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    opacity: calc(var(--spec) * .9);
+  }
+  :is(.fitted--static, .fitted--hover) .fitted__txt::before {
+    inset: 0;
+    outline: 1px dashed var(--line-strong);
+    outline-offset: -1px;       /* drawn inside the box: the wrapper's overflow-x clip would cut an outer left edge */
+  }
+  :is(.fitted--static, .fitted--hover) .fitted__txt::after {
+    inset-inline: 0;
+    top: calc((var(--base) - var(--cap)) * 1em);
+    block-size: 1px;
+    background-color: var(--line-strong);
+    box-shadow: 0 calc(var(--cap) * 1em) 0 0 var(--line-strong);
+  }
+  @media (forced-colors: active) {
+    .fitted__txt::before,
+    .fitted__txt::after { display: none; }
+  }
+
+  ::view-transition-group(*.fitted) {
+    animation-duration: 500ms;
+    animation-timing-function: var(--ease-settle);
+  }
+  /* A named title inside a deferred block (data-cv, content-visibility: auto; base.css) is skipped on the page's
+     first frame, so a cross-document transition could not capture it as the new state. Only a section link (e.g.
+     the case study's /#projects) can arrive with it on screen: while a transition runs, the deferred blocks that
+     hold a named title and are, contain or sit inside the URL's target render at once. */
+  :root:active-view-transition :is(:target, :has(:target), :target *)[data-cv]:has([data-vt]) {
+    content-visibility: visible;
+  }
+  /* An unmatched title (exit-only or entry-only group: its counterpart is off screen or absent) only fades, and
+     ends with the 250 ms root cross-fade: nothing outlasts it as a ghost (§4.9). */
+  ::view-transition-old(*.fitted):only-child,
+  ::view-transition-new(*.fitted):only-child {
+    animation-duration: 250ms;
+    animation-timing-function: ease;
+  }
+</style>

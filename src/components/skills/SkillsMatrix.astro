@@ -1,0 +1,112 @@
+---
+/**
+ * SkillsMatrix.astro: Fig. 02, languages × layers (docs/DESIGN_SPEC.md §6.4). A real <table data-print="show">:
+ * caption `FIG. 02 — {copy.skills.caption}`, `th scope="col"` per language, `th scope="row"` per layer, cells from
+ * derive.matrix() (shared layers are one colspan cell). Shown from 640 px; below that SkillsLists replaces it (only
+ * one of the two is ever in the accessibility tree). Print always uses the table: data-print="show" on the element
+ * the screen media query hides.
+ *
+ * Header band: the language names (C# carries its DAILY chip), then a "Used in" row with each language's project
+ * numbers. The refs sit in their own row, under a row header, so a screen reader announces a short column header
+ * ("C# Daily") rather than every project name on each column change. Every project number (here and in ToolCell)
+ * keeps its aria-label and shows the project's short name in a tooltip on hover and keyboard focus (data-name; CSS
+ * only, .ref::after in skills-matrix.css).
+ *
+ * Rows are top-aligned in every engine: each row header's padding sets its label's first baseline on the row's first
+ * tool name, from Mona's metrics (--asc / --desc on the table, from type-metrics.json) and JetBrains Mono's. An empty
+ * cell (here or in ToolCell) shows a 24 x 1 px --line-strong rule where a tool name would start.
+ *
+ * Rules: the table frame (top, header, bottom) is --line-strong and static; the inner rules use --rule (--line),
+ * which skills.motion.ts sets transparent (.is-ruling) while it draws them as an overlay, then hands back.
+ *
+ * Crosshair (decorative, CSS only, works without JS): a hovered (fine pointer) or focused cell tints its row and
+ * column headers with --tint (text stays --text) and lights their ruler edges in accent, 200 ms. A shared cell
+ * spans every language, so it lights every column header.
+ *
+ * Trace (modules/skills.ts, screen only: a page printed mid-trace prints the plain table) adds: .is-traced on traced language headers (tint + 1 px accent inset outline),
+ * .has-trace on the row and column headers of traced cells (a 6 px accent square ticked on the ruler edge the
+ * crosshair lights: left for rows, top for columns), and [data-tracing] on the section, which swaps every
+ * untraced name, and the DAILY chips beside them, to --text-3 (a token swap, never opacity).
+ *
+ * Styles: ./skills-matrix.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Chip from '../ui/Chip.astro';
+import ToolCell from './ToolCell.astro';
+import { copy } from '../../data/copy';
+import { nav } from '../../data/site';
+import { tools } from '../../data/skills';
+import type { Tool } from '../../data/types';
+import { fill, languageRefs, matrix } from '../../lib/derive';
+import { verticalVars } from '../../lib/metrics';
+
+interface Props {
+  /** DAILY chip label (Skills.astro owns the string). */
+  dailyLabel: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { dailyLabel, class: className, ...rest } = Astro.props;
+const { columns, rows } = matrix();
+const figure = nav.find((n) => n.id === 'skills')?.index ?? '';
+const status = new Map((tools as readonly Tool[]).map((t) => [t.id, t.status]));
+const langs = columns.map((l) => ({ ...l, daily: status.get(l.id) === 'daily', refs: languageRefs(l.id) }));
+const v = verticalVars();
+/** A layer label's trailing parenthetical is a qualifier, not part of the name: 'AI (current focus)' is set as 'AI'
+ *  with 'current focus' on a line of its own (skills-matrix.css .matrix__note), so the narrow row-header column
+ *  never breaks inside the parentheses. The parentheses stay in the text for assistive tech, visually hidden. */
+const labelParts = (label: string) => {
+  const m = /^(.*\S)\s*\(([^()]+)\)$/.exec(label);
+  return m ? { name: m[1]!, note: m[2] } : { name: label, note: undefined };
+};
+---
+
+<div class:list={['matrix', className]} data-matrix data-print="show" {...rest}>
+  <table class="matrix__table" data-print="show" style={`--asc:${v['--asc']};--desc:${v['--desc']};--langs:${columns.length}`}>
+    <caption class="matrix__caption"><span class="matrix__fig">FIG. {figure} —</span> {copy.skills.caption}</caption>
+    <colgroup>
+      <col class="matrix__col-head" />
+      <col span={columns.length} />
+    </colgroup>
+    <thead>
+      <tr class="matrix__langs">
+        <td class="matrix__corner"><span aria-hidden="true">×</span></td>
+        {langs.map((l) => (
+          <th scope="col" class="matrix__lang" data-lang={l.id}>
+            <span class="matrix__lang-head">
+              <span class="matrix__lang-name">{l.label}</span>
+              {l.daily && <Chip class="matrix__chip" label={dailyLabel} tone="daily" />}
+            </span>
+          </th>
+        ))}
+      </tr>
+      <tr class="matrix__used">
+        <th scope="row" class="matrix__layer"><span class="matrix__label">{copy.skills.usedIn}</span></th>
+        {langs.map((l) => l.refs.length === 0 ? (
+          <td class="cell--empty"><span aria-hidden="true">·</span><span class="visually-hidden">{copy.common.none}</span></td>
+        ) : (
+          <td class="matrix__lang-refs" data-cell-lang={l.id}>
+            <p class="refs">
+              {l.refs.map((project, i) => (
+                <span class="refs__item">{i > 0 && <span class="refs__sep" aria-hidden="true">·</span>}<a class="ref" href={`#project-${project.slug}`} aria-label={fill(copy.skills.refName, { name: project.name, index: project.index })} data-ref={project.slug} data-name={project.short ?? project.name}>{project.index}</a></span>
+              ))}
+            </p>
+          </td>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => {
+        const label = labelParts(row.layer.label);
+        return (
+        <tr data-layer={row.layer.id}>
+          <th scope="row" class="matrix__layer"><span class="matrix__label">{label.name}{label.note && (
+            <span class="matrix__note"><span class="visually-hidden"> (</span>{label.note}<span class="visually-hidden">)</span></span>
+          )}</span></th>
+          {row.cells.map((cell) => <ToolCell cell={cell} span={columns.length} dailyLabel={dailyLabel} />)}
+        </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>

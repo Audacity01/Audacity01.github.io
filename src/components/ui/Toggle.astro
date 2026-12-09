@@ -1,0 +1,151 @@
+---
+/**
+ * Toggle.astro: the shared button behind EditionToggle and MotionToggle (docs/DESIGN_SPEC.md §4.9, §5.10).
+ * Internal to src/components/ui: pages and units use the two named wrappers.
+ *
+ * core/toggles.ts owns behaviour: it binds every [data-toggle], keeps aria-pressed in sync (motion also gets
+ * aria-disabled while the OS forces reduce) and sets data-tip-dismissed on Esc. The pressed LOOK follows
+ * html[data-edition="paper"] / html[data-motion="reduce"], which the head script sets before first paint, so it
+ * is right from the first frame. Motion's "System setting" note follows the OS media query directly and joins the
+ * accessible name only while the OS forces reduce. Hidden without JS (data-js-only); never printed.
+ *
+ * icon variant (header >= 1024): 44 x 44, visually hidden label, aria-hidden tooltip chip on hover / focus.
+ * text variant (footer, index sheet): `LIGHT EDITION · OFF`, `REDUCE MOTION · ON (SYSTEM SETTING)`; the visible
+ * state is aria-hidden (aria-pressed already exposes it).
+ */
+import Icon from './Icon.astro';
+import { copy } from '../../data/copy';
+
+interface Props {
+  kind: 'edition' | 'motion';
+  variant: 'icon' | 'text';
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { kind, variant, class: className, ...rest } = Astro.props;
+const label = copy.toggles[kind];
+const system = kind === 'motion' ? copy.toggles.system : null;
+---
+
+<button
+  type="button"
+  class:list={['tgl', `tgl--${kind}`, `tgl--${variant}`, variant === 'text' && 'mono-label', className]}
+  data-toggle={kind}
+  aria-pressed="false"
+  data-js-only
+  data-print="hide"
+  {...rest}
+>
+  {variant === 'icon' ? (
+    <>
+      <Icon name={kind} />
+      <span class="visually-hidden">{label}{system && <span class="tgl__sys"> ({system})</span>}</span>
+      <span class="tgl__tip mono-label" aria-hidden="true">{label}{system && <span class="tgl__sys"> · {system}</span>}</span>
+    </>
+  ) : (
+    <>
+      <span class="tgl__label">{label}</span>
+      <span class="tgl__state" aria-hidden="true">· <span class="tgl__on">{copy.toggles.on}</span><span class="tgl__off">{copy.toggles.off}</span></span>
+      {system && <span class="tgl__sys">({system})</span>}
+    </>
+  )}
+</button>
+
+<style is:global>
+  .tgl {
+    position: relative;
+    color: var(--text-2);
+    transition: color var(--dur-fast) var(--ease-snap), background-color var(--dur-fast) var(--ease-snap);
+  }
+  .tgl:hover { color: var(--text); }
+
+  /* ---- icon variant ---- */
+  .tgl--icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+  }
+  .tgl--icon:hover { background-color: var(--surface); }
+  /* Pressed mark: 4 x 4 accent square at the bottom-right of the 44 px box (non-text). */
+  .tgl--icon::before {
+    content: '';
+    position: absolute;
+    inset-block-end: 6px;
+    inset-inline-end: 6px;
+    inline-size: 4px;
+    block-size: 4px;
+    background-color: var(--accent);
+    opacity: 0;
+  }
+  /* Bridge from the button to its tooltip, so the pointer can move onto the tip (1.4.13 hoverable). */
+  .tgl--icon::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: 6px;
+  }
+  .tgl__tip {
+    position: absolute;
+    inset-block-start: calc(100% + 6px);
+    inset-inline-end: 0;
+    z-index: var(--z-chip);
+    padding: 4px 8px;
+    border: var(--hairline-strong);
+    background-color: var(--surface);
+    color: var(--text-2);
+    white-space: nowrap;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-snap), visibility var(--dur-fast);
+  }
+  .tgl--icon:focus-visible .tgl__tip { visibility: visible; opacity: 1; }
+  @media (hover: hover) {
+    .tgl--icon:hover .tgl__tip { visibility: visible; opacity: 1; }
+  }
+  .tgl--icon[data-tip-dismissed] .tgl__tip { visibility: hidden; opacity: 0; }
+
+  /* ---- text variant ---- */
+  .tgl--text {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    min-block-size: 44px;
+    text-align: start;
+  }
+  /* Pressed mark: 4 px accent square hung before the label (outside the text column, so the label aligns with
+     neighbouring text and pressing never shifts layout). */
+  .tgl__label { position: relative; }
+  .tgl__label::before {
+    content: '';
+    position: absolute;
+    inset-inline-end: calc(100% + 8px);
+    inset-block-start: calc(50% - 2px);
+    inline-size: 4px;
+    block-size: 4px;
+    background-color: transparent;
+  }
+  .tgl__on { display: none; }
+
+  /* ---- pressed: Paper (edition), reduced by the toggle or the OS (motion) ---- */
+  :root[data-edition="paper"] .tgl--edition,
+  :root[data-motion="reduce"] .tgl--motion { color: var(--text); }
+  :root[data-edition="paper"] .tgl--edition.tgl--icon::before,
+  :root[data-motion="reduce"] .tgl--motion.tgl--icon::before { opacity: 1; }
+  :root[data-edition="paper"] .tgl--edition .tgl__label::before,
+  :root[data-motion="reduce"] .tgl--motion .tgl__label::before { background-color: var(--accent); }
+  :root[data-edition="paper"] .tgl--edition .tgl__on,
+  :root[data-motion="reduce"] .tgl--motion .tgl__on { display: inline; }
+  :root[data-edition="paper"] .tgl--edition .tgl__off,
+  :root[data-motion="reduce"] .tgl--motion .tgl__off { display: none; }
+
+  /* ---- OS-forced reduce (motion): the explanation shows, and is announced, only while the setting applies ---- */
+  .tgl__sys { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .tgl__sys { display: inline; }
+    .tgl--motion { cursor: default; }
+  }
+</style>

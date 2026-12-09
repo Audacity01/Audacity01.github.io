@@ -1,0 +1,78 @@
+---
+/**
+ * CopyButton.astro (docs/DESIGN_SPEC.md §5.11): a secondary Button that core/clipboard.ts binds through
+ * [data-copy]. Client code never imports copy.ts, so every string it needs is rendered here as data-*:
+ *   data-copy              text to copy             data-copy-announce        success announcement
+ *   data-copy-copied       visible label for 2 s    data-copy-fallback        failure help, '{key}' = Cmd/Ctrl
+ *   data-copy-fail-prefix  visible failure prefix   data-copy-fallback-touch  failure help on a coarse pointer
+ *   data-copy-target       id whose text is selected on failure
+ * The accessible name is the fixed aria-label (srLabel); it never changes, so a focused button is not re-announced.
+ * The visible label is [data-copy-label], aria-hidden (the name already contains it, 2.5.3). While a success shows,
+ * the runtime swaps only that label and sets [data-copied] on the button, and the CSS below swaps the copy icon for
+ * the check; the announcer's message is the one spoken confirmation. On failure the prefix and the hint ("Couldn't
+ * copy: Press Ctrl+C to copy.", or the touch hint) go to the sibling .copy__status (visible, not a live region) and
+ * the single announcer speaks the same text. Hidden without JS; never printed.
+ */
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import { copy } from '../../data/copy';
+
+interface Props {
+  value: string;
+  /** Visible label; default copy.clipboard.label. */
+  label?: string;
+  /** Accessible name; must contain the visible label (2.5.3). Default copy.clipboard.srLabel. */
+  srLabel?: string;
+  /** id of the element whose text is selected when copying fails. */
+  target?: string;
+  /** Success announcement; default copy.clipboard.announce. */
+  announce?: string;
+  size?: 'md' | 'sm';
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const {
+  value, label = copy.clipboard.label, srLabel = copy.clipboard.srLabel, target,
+  announce = copy.clipboard.announce, size = 'md', class: className, ...rest
+} = Astro.props;
+if (!srLabel.toLowerCase().includes(label.toLowerCase())) {
+  throw new Error(`CopyButton: the accessible name "${srLabel}" must contain the visible label "${label}" (WCAG 2.5.3).`);
+}
+---
+
+<Button
+  variant="secondary"
+  size={size}
+  icon="copy"
+  type="button"
+  class:list={['copy', className]}
+  data-copy={value}
+  data-copy-target={target}
+  data-copy-announce={announce}
+  data-copy-copied={copy.clipboard.copied}
+  data-copy-fallback={copy.clipboard.fallback}
+  data-copy-fallback-touch={copy.clipboard.fallbackTouch}
+  data-copy-fail-prefix={copy.clipboard.failPrefix}
+  aria-label={srLabel}
+  data-js-only
+  data-print="hide"
+  {...rest}
+>
+  <span data-copy-label aria-hidden="true">{label}</span>
+  <Fragment slot="icon"><Icon name="copy" size={16} class="copy__icon copy__icon--copy" /><Icon name="check" size={16} class="copy__icon copy__icon--check" /></Fragment>
+</Button><span class="copy__status" data-print="hide"></span>
+
+<style is:global>
+  .copy__icon--check,
+  .copy[data-copied] .copy__icon--copy { display: none; }
+  .copy[data-copied] .copy__icon--check { display: inline-block; }
+
+  .copy__status {
+    color: var(--danger);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
+  .copy__status:empty { display: none; }
+</style>

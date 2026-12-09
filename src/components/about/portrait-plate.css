@@ -1,0 +1,134 @@
+/* PortraitPlate.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.portrait {
+  display: grid;
+  row-gap: var(--sp-m);       /* clears the crop marks at their hover offset (-14px) */
+  align-content: start;
+}
+.portrait__frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+}
+/* The develop window: clips the art's 1.06 -> 1 settle so it never spills over the frame. */
+.portrait__art {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background-color: var(--surface);
+  user-select: none;          /* decoration: page-wide text selections skip the monogram and its label */
+  container: portrait / inline-size;
+}
+.portrait__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--plate-vignette);
+  pointer-events: none;
+}
+
+/* ---- Monogram ---- */
+.portrait__mono {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.portrait__grid,
+.portrait__guides,
+.portrait__box {
+  fill: none;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  shape-rendering: crispEdges;
+}
+.portrait__grid { stroke: var(--plate-grid); }
+.portrait__guides { stroke: var(--plate-line); }
+.portrait__box { stroke: var(--line-strong); }
+.portrait__glyphs {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-weight: var(--wght);
+  font-stretch: 75%;
+  font-kerning: none;
+  letter-spacing: 0;
+}
+.portrait__mark { fill: var(--accent); }
+/* The readout 'wdth 75 · wght 800' keeps the plate's inset on both sides: on a narrow plate it breaks between its two
+   settings instead of running into the edge. Where even one setting can't fit (a very narrow plate with enlarged
+   text) the decorative readout steps aside rather than being cut off. Container ems follow the text size.
+   The separator is CSS, as in the meta strip: a '·' hangs just outside the start of each setting (a nowrap
+   inline-block <li>), in a box two mono advances wide that the space between the settings is widened by
+   (word-spacing), and the list clips its inline axis. So no line starts or ends with the '·'. */
+.portrait__spec {
+  --sep: calc(2ch + .16em);
+  position: absolute;
+  inset-block-start: var(--sp-s);
+  inset-inline: var(--sp-s);
+  padding: 0;
+  overflow-x: clip;
+  word-spacing: var(--sep);
+  color: var(--text-2);
+}
+.portrait__spec > li {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  word-spacing: normal;
+}
+.portrait__spec > li::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 100%;
+  inline-size: var(--sep);
+}
+@container portrait (max-width: 7em) {
+  .portrait__spec { display: none; }
+}
+
+/* ---- Photo ---- */
+.portrait__photo {
+  position: absolute;
+  inset: 0;
+}
+.portrait__photo > picture { block-size: 100%; }
+.portrait__img {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+  object-position: 50% 30%;
+  transition: filter var(--dur-base) var(--ease-glide);
+}
+.portrait__tone {
+  position: absolute;
+  inset: 0;
+  background-color: var(--accent);
+  mix-blend-mode: color;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-glide);
+}
+/* Ink duotone; natural colour on hover or focus-within, and always in Paper. The release rules carry the same
+   specificity as the duotone (html + :hover/:focus-within balance html:not([…])), so source order decides. */
+html:not([data-edition="paper"]) .portrait--photo .portrait__img { filter: grayscale(1) contrast(1.05); }
+html:not([data-edition="paper"]) .portrait--photo .portrait__tone { opacity: .35; }
+html .portrait--photo:focus-within .portrait__img { filter: none; }
+html .portrait--photo:focus-within .portrait__tone { opacity: 0; }
+@media (hover: hover) {
+  html .portrait--photo:hover .portrait__img { filter: none; }
+  html .portrait--photo:hover .portrait__tone { opacity: 0; }
+}
+
+.portrait__caption { color: var(--text-3); }
+
+/* Forced colours: the construction lines are decoration and would read as a table; the glyphs, their box and
+   the mark stay in CanvasText. */
+@media (forced-colors: active) {
+  .portrait__grid,
+  .portrait__guides,
+  .portrait__tone,
+  .portrait__art::after { display: none; }
+  .portrait__box { stroke: CanvasText; }
+  .portrait__glyphs,
+  .portrait__mark { fill: CanvasText; }
+}

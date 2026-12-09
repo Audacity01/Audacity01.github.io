@@ -1,0 +1,71 @@
+---
+/**
+ * BaseLayout.astro: every page's document shell (docs/DESIGN_SPEC.md §5.15).
+ * Body order: SkipLink, Header, <main id="main">, Footer, LiveRegion, then the tier-1 runtime. `home` pages get
+ * `#id` section links; `case` and `404` pages get `/#id` links (Header/Footer variant `sub`).
+ * <html> carries no edition/motion attributes: the head script sets them before first paint, and without JS the
+ * Ink, no-motion final state applies.
+ * After <main>, a print-only colophon (data-print="only", §6.12) names the owner, the e-mail and the page's URL, so
+ * every printed page says whose it is and where it lives (the footer does not print). Data values only.
+ */
+import '../styles/tokens.css';
+import '../styles/generated/fallback-faces.css';
+import '../styles/base.css';
+import '../styles/motion.css';
+import '../styles/print.css';
+import Head from '../components/seo/Head.astro';
+import Footer from '../components/layout/Footer.astro';
+import Header from '../components/layout/Header.astro';
+import LiveRegion from '../components/ui/LiveRegion.astro';
+import SkipLink from '../components/ui/SkipLink.astro';
+import { profile } from '../data/profile';
+import { site } from '../data/site';
+import { absoluteUrl, canonicalUrl, type JsonLd } from '../lib/seo';
+
+interface Props {
+  /** Page title; the document title becomes `{title} — {profile.name}`. Omit on the home page (site.title). */
+  title?: string;
+  description?: string;
+  page: 'home' | 'case' | '404';
+  noindex?: boolean;
+  jsonLd?: readonly JsonLd[];
+  ogType?: 'website' | 'article';
+}
+
+const { title, description = site.description, page, noindex = false, jsonLd, ogType } = Astro.props;
+const documentTitle = title ? `${title} — ${profile.name}` : site.title;
+const variant = page === 'home' ? 'home' : 'sub';
+/** The 404 page has no canonical URL of its own: its print names the site. */
+const printUrl = noindex ? absoluteUrl('/') : canonicalUrl(Astro.url.pathname);
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <Head title={documentTitle} description={description} noindex={noindex} ogType={ogType} jsonLd={jsonLd} />
+  </head>
+  <body data-page={page}>
+    <SkipLink />
+    <Header variant={variant} />
+    <main id="main" tabindex="-1"><slot /></main>
+    <p class="print-colophon" data-print="only">{profile.name} · {profile.email} · {printUrl}</p>
+    <Footer variant={variant} />
+    <LiveRegion />
+    <script>import '../scripts/main.ts';</script>
+  </body>
+</html>
+
+<style is:global>
+  /* A jump to a section whose heading is visually hidden (core/anchors.ts), and the skip link or a sub page's Back to
+     top (#main), focus the box itself: draw its ring inside it, since html's overflow-x: clip cuts an outset ring
+     at the viewport's edges, and <main> starts at the page's top edge. */
+  :is(main, section)[tabindex="-1"]:focus-visible { outline-offset: -2px; }
+
+  /* Print-only (base.css hides it on screen): one small mono line after the content. */
+  .print-colophon {
+    margin-block-start: var(--sp-l);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+  }
+</style>

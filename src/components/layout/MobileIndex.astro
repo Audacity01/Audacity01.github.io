@@ -1,0 +1,319 @@
+---
+/**
+ * MobileIndex.astro: the header's Index control and sheet below 1024 px (docs/DESIGN_SPEC.md §6.1).
+ * Behaviour: src/scripts/modules/mobile-index.ts (eager; the loader replays a tap that lands before it mounts).
+ *
+ * Rendered twice, one of them hidden by the html.js hooks (base.css):
+ * - no JS: <a href="#site-index">, a plain link to the footer's section nav (on every page);
+ * - JS: <button aria-haspopup="dialog">, which opens <dialog id="mobile-index"> with showModal() (native focus trap,
+ *   inert page, Esc to close). The dialog is a scroll container, so it gets tabindex="-1" (never a Tab stop or the
+ *   initial focus, whose ring would be drawn off-screen) and Close has autofocus: opening focuses Close.
+ * Sheet content: close (same place and label as Index), the five sections at --step-4 / wght 700 / wdth 112.5 with
+ * mono numbers, the contact links (email, GitHub, LinkedIn) and the text toggles.
+ * Motion (full only, CSS): clip-path wipe down 600 ms, labels mask-rise from 150 ms with a 50 ms stagger; the
+ * module plays the 350 ms wipe up before closing. Reduced: instant.
+ */
+import ArrowLink from '../ui/ArrowLink.astro';
+import EditionToggle from '../ui/EditionToggle.astro';
+import Icon from '../ui/Icon.astro';
+import MotionToggle from '../ui/MotionToggle.astro';
+import Logotype from './Logotype.astro';
+import { copy } from '../../data/copy';
+import { nav, socials } from '../../data/site';
+import type { SocialLink } from '../../data/types';
+import { lineStep } from '../../lib/metrics';
+
+interface Props {
+  variant: 'home' | 'sub';
+}
+
+const { variant } = Astro.props;
+const prefix = variant === 'home' ? '' : '/';
+
+/** Widest label at the sheet's setting (wdth 112.5, wght 700): the section-title metrics, measured at build. */
+const maxEm = Math.max(...nav.map((item) => lineStep(`h2-${item.id}`, 112.5).em));
+/** Contact row order (§6.1): email first. */
+const CONTACT_ORDER: readonly SocialLink['id'][] = ['email', 'github', 'linkedin'];
+const contacts = CONTACT_ORDER.flatMap((id) => socials.filter((s) => s.id === id));
+---
+
+<div class="mi" data-module="mobile-index" data-module-load="eager" data-print="hide">
+  <a class="hdr__index mi__open" href="#site-index" data-no-js-only>
+    <span class="mono-label">{copy.header.index}</span><Icon name="index" />
+  </a>
+  <button
+    type="button"
+    class="hdr__index mi__open"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls="mobile-index"
+    data-js-only
+  ><span class="mono-label">{copy.header.index}</span><Icon name="index" /></button>
+
+  <dialog id="mobile-index" class="mi__dialog" aria-label={copy.header.indexDialogLabel} tabindex="-1">
+    <div class="mi__top">
+      <button type="button" class="mi__close" aria-label={copy.header.closeIndex} data-mi-close autofocus>
+        <span class="mono-label" aria-hidden="true">{copy.header.index}</span><Icon name="close" />
+      </button>
+      <Logotype variant={variant} decorative />
+    </div>
+    <div class="mi__body wrap" style={`--max-em:${maxEm}`}>
+      <ul class="mi__list">
+        {nav.map((item, i) => (
+          <li class="mi__item" style={`--i:${i}`}>
+            <a class="mi__link" href={`${prefix}#${item.id}`} data-nav={item.id}><span class="mi__num">{item.index}</span> <span class="mi__mask"><span class="mi__label">{item.label}</span></span></a>
+          </li>
+        ))}
+      </ul>
+      <div class="mi__foot">
+        <div class="mi__group mi__group--elsewhere">
+          <p id="mi-elsewhere" class="mono-label mi__kicker">{copy.footer.elsewhere}</p>
+          <ul class="mi__social" aria-labelledby="mi-elsewhere">
+            {contacts.map((s) => (
+              <li><ArrowLink href={s.href} label={s.label} direction={s.id === 'email' ? 'mail' : 'external'} dest={s.dest} /></li>
+            ))}
+          </ul>
+        </div>
+        <div class="mi__group mi__group--settings">
+          <p class="mono-label mi__kicker">{copy.footer.settings}</p>
+          <div class="mi__toggles">
+            <EditionToggle variant="text" />
+            <MotionToggle variant="text" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<style is:global>
+  /* ---- The control (both renderings share one look) ---- */
+  .mi {
+    display: flex;
+    align-items: center;
+  }
+  .mi__open,
+  .mi__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    margin-inline-end: -2px;            /* the icon's ink, not its 24-unit box, meets the container edge */
+    color: var(--text);
+    text-decoration: none;
+  }
+  .mi__open .mono-label,
+  .mi__close .mono-label {
+    color: var(--text-2);
+    transition: color var(--dur-fast) var(--ease-snap);
+  }
+  @media (hover: hover) {
+    .mi__open:hover .mono-label,
+    .mi__close:hover .mono-label { color: var(--text); }
+  }
+
+  /* ---- The sheet ---- */
+  .mi__dialog {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--bg) var(--grain-image) repeat;
+    color: var(--text);
+    font-size: var(--step-0);
+    line-height: 1.6;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Focus scrolling stops short of the edges, so a 2 px ring at a 3 px offset stays whole (the Close control at
+       the top, the last toggle at the bottom). The top bar and the body's bottom padding give it that room too. */
+    scroll-padding-block: 8px;
+  }
+  .mi__dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .mi__dialog::backdrop { background: transparent; }
+  /* The scroll lock keeps the page's scrollbar gutter (base.css), and Chromium sizes the top-layer sheet to the
+     viewport minus that gutter: 15 px short of the right edge with classic scrollbars. While the sheet is open it
+     covers the page, so the gutter can go. */
+  html.is-scroll-locked:has(#mobile-index[open]) { scrollbar-gutter: auto; }
+
+  /* Top bar: mirrors the header row (decorative logotype left, the control right), hairline full-bleed. */
+  .mi__top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    block-size: var(--header-h);
+    padding-inline: calc((100% - var(--container)) / 2);
+    border-block-end: var(--hairline);
+  }
+  .mi__top > .logotype { order: -1; }
+
+  .mi__body {
+    --num-w: 2.75rem;                     /* number column: numbers and the pressed marks hang in it */
+    container-type: inline-size;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--sp-xl);
+    padding-block: var(--sp-m) var(--sp-xl);
+  }
+  .mi__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mi__item { border-block-end: var(--hairline); }
+
+  .mi__link {
+    display: grid;
+    grid-template-columns: var(--num-w) minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: var(--sp-xs);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .mi__num {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    font-weight: 400;
+    line-height: 1;
+    font-feature-settings: "zero" 1;
+    transition: color var(--dur-fast) var(--ease-snap);
+  }
+  /* Mask for the rise: clips vertically only, with room for descenders. */
+  .mi__mask {
+    display: block;
+    overflow-x: visible;
+    overflow-y: clip;
+    padding-block-end: .1em;
+  }
+  .mi__label {
+    display: block;
+    /* Never wider than the column: the widest label (+ its terminal mark) fits exactly at the narrowest widths. */
+    font-size: min(var(--step-4), calc((100cqi - var(--num-w) - 14px) / var(--max-em)));
+    font-stretch: 112.5%;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .mi__link:hover .mi__num { color: var(--text); }
+  }
+  /* Current section (header.ts): number in --text and the terminal square, as on the logotype. */
+  .mi__link[aria-current="true"] .mi__num { color: var(--text); }
+  .mi__link[aria-current="true"] .mi__label::after {
+    content: '';
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-start: 8px;
+    background-color: var(--accent);
+  }
+
+  .mi__foot {
+    display: grid;
+    gap: var(--sp-l);
+    padding-inline-start: var(--num-w);
+  }
+  .mi__kicker {
+    margin-block-end: var(--sp-3xs);
+    color: var(--text-3);
+  }
+  .mi__social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-m);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mi__social .arrow-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+  .mi__toggles {
+    display: grid;
+    justify-items: start;
+  }
+
+  /* ---- Tablet: numbers in grid column 1, everything else on the 8-column grid from column 2 (§3.3):
+          Elsewhere on columns 2-5, Settings on 6-8 (the pressed marks hang in the gutter between them) ---- */
+  @media (min-width: 640px) {
+    .mi__body { --num-w: calc((100cqi - 7 * var(--gutter)) / 8 + var(--gutter)); }
+    .mi__foot {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      column-gap: var(--gutter);
+    }
+    .mi__group--elsewhere { grid-column: span 4; }
+    .mi__group--settings { grid-column: span 3; }
+  }
+  /* ---- Short landscape viewports (phones on their side, high zoom): smaller labels; where the width allows,
+          the list and the foot side by side. Narrower than that (400% zoom) they stack, so the toggles never
+          wrap word by word in a sliver of a column. ---- */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .mi__body { padding-block: var(--sp-s); }
+    .mi__link { padding-block: var(--sp-2xs); }
+    .mi__label { font-size: min(var(--step-2), calc((100cqi - var(--num-w) - 14px) / var(--max-em))); }
+  }
+  @media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+    .mi__body {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .mi__list { flex: 3 1 0; }
+    .mi__foot {
+      flex: 2 1 0;
+      grid-template-columns: none;
+      padding-inline-start: 0;
+    }
+    .mi__group--elsewhere,
+    .mi__group--settings { grid-column: auto; }
+    .mi__label { font-size: min(var(--step-2), calc((60cqi - var(--num-w) - 14px) / var(--max-em))); }
+  }
+
+  @media (min-width: 1024px) {
+    .mi { display: none; }
+  }
+
+  /* ---- Motion: full profile only (the reduce blocks shorten durations but keep delays, so gate here) ---- */
+  html[data-motion="full"] .mi__dialog[open] {
+    animation: mi-open 600ms var(--ease-settle) both;
+  }
+  html[data-motion="full"] .mi__dialog[open] .mi__label {
+    animation: mi-rise var(--dur-slow) var(--ease-settle) calc(150ms + var(--i) * 50ms) both;
+  }
+  html[data-motion="full"] .mi__dialog.is-closing {
+    animation: mi-close 350ms var(--ease-exit) both;
+    pointer-events: none;
+  }
+  @keyframes mi-open {
+    from { clip-path: inset(0 0 100% 0); }
+    to   { clip-path: inset(0); }
+  }
+  @keyframes mi-close {
+    from { clip-path: inset(0); }
+    to   { clip-path: inset(0 0 100% 0); }
+  }
+  @keyframes mi-rise {
+    from { transform: translateY(105%); }
+    to   { transform: none; }
+  }
+
+  @media (forced-colors: active) {
+    .mi__dialog { border-block-end: 1px solid CanvasText; }
+    .mi__link[aria-current="true"] .mi__label::after { forced-color-adjust: none; background-color: CanvasText; }
+  }
+</style>

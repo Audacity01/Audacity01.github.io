@@ -1,0 +1,232 @@
+---
+/**
+ * Header.astro: the fixed site header (docs/DESIGN_SPEC.md §6.1). Behaviour: src/scripts/modules/header.ts (eager).
+ *
+ * - Solid "glass" by default (readable without JS); transparent only under html.at-top (head script, kept in
+ *   sync by header.ts while scrollY < 24) and never while it holds focus.
+ * - Desktop (>= 1024): Logotype | five section links with a sliding 6 px marker under the current one
+ *   (aria-current="true") | Résumé (only when profile.resumeUrl is set), Edition and Motion icon toggles.
+ * - Below 1024: Logotype | Index (MobileIndex: a no-JS link to the footer's #site-index, or the JS dialog).
+ * - Progress beam on the bottom edge: a CSS scroll() timeline where supported, else header.ts writes its transform.
+ * - Auto-hide past 400 px, under reduced motion too (instant there); :focus-within always shows it.
+ * - Below 360 px of height (a 400 % zoom, a landscape phone with its toolbars) it is absolute, not fixed: it stays
+ *   at the page top and scrolls away, so it never covers content.
+ * Links: `#id` on the home page, `/#id` on sub pages (case study, 404). Never printed.
+ */
+import Button from '../ui/Button.astro';
+import EditionToggle from '../ui/EditionToggle.astro';
+import MotionToggle from '../ui/MotionToggle.astro';
+import Logotype from './Logotype.astro';
+import MobileIndex from './MobileIndex.astro';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { nav } from '../../data/site';
+
+interface Props {
+  variant: 'home' | 'sub';
+}
+
+const { variant } = Astro.props;
+const prefix = variant === 'home' ? '' : '/';
+const resumeUrl: string | undefined = profile.resumeUrl;
+---
+
+<header class="hdr" data-module="header" data-module-load="eager" data-print="hide">
+  <nav class="hdr__bar wrap" aria-label={copy.header.navLabel}>
+    <Logotype variant={variant} />
+    <div class="hdr__links">
+      <ul class="hdr__list">
+        {nav.map((item) => (
+          <li><a class="hdr__link" href={`${prefix}#${item.id}`} data-nav={item.id}><span class="hdr__txt"><span class="hdr__num">{item.index}</span> {item.label}</span></a></li>
+        ))}
+      </ul>
+      <span class="hdr__marker" data-hdr-marker aria-hidden="true"></span>
+    </div>
+    <div class="hdr__tools">
+      {resumeUrl && (
+        <Button class="hdr__resume" variant="secondary" size="sm" href={resumeUrl} download icon="document" dest={copy.common.resumeDest}>{copy.common.resume}</Button>
+      )}
+      <EditionToggle variant="icon" />
+      <MotionToggle variant="icon" />
+    </div>
+    <MobileIndex variant={variant} />
+  </nav>
+  <div class="hdr__progress" data-hdr-progress aria-hidden="true"></div>
+</header>
+
+<style is:global>
+  .hdr {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: var(--z-header);
+    block-size: var(--header-h);
+    border-block-end: 1px solid var(--line);
+    background-color: var(--header-bg);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition:
+      background-color var(--dur-fast) var(--ease-snap),
+      border-color var(--dur-fast) var(--ease-snap),
+      backdrop-filter var(--dur-fast) var(--ease-snap),
+      transform 300ms var(--ease-glide);
+  }
+  /* Transparent only at the very top, and never while it holds focus. */
+  html.at-top .hdr:not(:focus-within) {
+    border-block-end-color: transparent;
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  /* Auto-hide (header.ts), in every Motion profile: reduced motion cuts the transition to about 0 (motion.css), so
+     there it hides at once. Lifted past the beam's glow so no light spills into the viewport. */
+  .hdr.is-hidden:not(:focus-within) {
+    transform: translateY(calc(-100% - 16px));
+  }
+  /* Very short viewports (400 % zoom): in flow at the page top, so it scrolls away and never covers content
+     (base.css drops scroll-padding-top to match). */
+  @media (max-height: 360px) {
+    .hdr { position: absolute; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .hdr {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .hdr__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-s);
+    block-size: 100%;
+  }
+  .hdr__links,
+  .hdr__tools { display: none; }
+
+  /* ---- Section links ---- */
+  .hdr__list {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--sp-s);   /* floor; the links are spread over the list's fixed box (>= 1024, below) */
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hdr__link {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease-snap);
+  }
+  .hdr__num {
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-weight: 400;
+    font-feature-settings: "zero" 1;
+    transition: color var(--dur-fast) var(--ease-snap);
+  }
+  @media (hover: hover) {
+    .hdr__link:hover { color: var(--text); }
+    .hdr__link:hover .hdr__num { color: var(--text-2); }
+  }
+  /* Current section: number and label in --text (never accent text) plus the marker below. */
+  .hdr__link[aria-current="true"],
+  .hdr__link[aria-current="true"] .hdr__num { color: var(--text); }
+
+  /* One 6 x 6 marker for the whole list; header.ts slides it under the current link (transform only). */
+  .hdr__marker {
+    position: absolute;
+    inset-block-end: 3px;
+    inset-inline-start: 0;
+    inline-size: 6px;
+    block-size: 6px;
+    background-color: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dur-base) var(--ease-settle),
+      opacity var(--dur-fast) var(--ease-snap);
+  }
+  .hdr__marker.is-on { opacity: 1; }
+  .hdr__marker.is-instant { transition: opacity var(--dur-fast) var(--ease-snap); }
+
+  /* ---- Tools ---- */
+  .hdr__tools {
+    align-items: center;
+    gap: var(--sp-3xs);
+  }
+  .hdr__tools > .hdr__resume { margin-inline-end: var(--sp-xs); }
+
+  /* ---- Progress beam: user-driven state, so it shows under reduced motion too ---- */
+  .hdr__progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -1px;
+    block-size: 1px;
+    background: var(--beam);
+    box-shadow: var(--glow-beam);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    /* Longhands, and the timeline in its own (more specific) rule: the CSS minifier would otherwise fold
+       animation-timeline into the `animation` shorthand, which engines reject as a whole. */
+    .hdr__progress {
+      animation-name: hdr-progress;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+    }
+    .hdr > .hdr__progress { animation-timeline: scroll(root); }
+    /* The global reduce blocks shorten every animation to .01ms, which would freeze a scroll-driven one at 0:
+       restore the timeline-filling duration (the beam is user-driven state, shown under reduced motion too). */
+    html[data-motion="reduce"] .hdr__progress { animation-duration: auto !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .hdr__progress { animation-duration: auto !important; }
+    }
+  }
+  @keyframes hdr-progress {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+  }
+
+  @media (min-width: 1024px) {
+    /* Equal side columns keep the links on the page's centre line. */
+    .hdr__bar {
+      display: grid;
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+      column-gap: var(--sp-m);
+    }
+    .hdr__bar > .logotype { justify-self: start; }
+    .hdr__links {
+      position: relative;
+      display: block;
+    }
+    /* A box that doesn't depend on the font: the five links as Mona Sans sets them (labels at 14 px with their
+       spaces: 275 px; the mono numbers: 6 em of --step--2) plus four gaps of the clamp. The fallback face matched
+       at wght 500 (fallback-faces.css) fills the same box, so the swap moves neither the centred list nor, past a
+       pixel, any link (CLS). Retune 275px when the nav labels change; max-content keeps longer ones whole. */
+    .hdr__list {
+      inline-size: calc(275px + 6 * var(--step--2) + 4 * clamp(1.25rem, 2.5vw - .5rem, 2.25rem));
+      min-inline-size: max-content;
+    }
+    .hdr__tools {
+      display: flex;
+      justify-self: end;
+      margin-inline-end: -14px;   /* optical: the last icon's ink, not its 44 px box, meets the container edge */
+    }
+  }
+
+  @media (forced-colors: active) {
+    .hdr__marker { forced-color-adjust: none; background-color: CanvasText; }
+  }
+</style>

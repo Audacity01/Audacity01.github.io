@@ -1,0 +1,45 @@
+---
+/**
+ * SkipLink.astro (docs/DESIGN_SPEC.md §5.12): the first focusable element on every page. Off-screen until focused.
+ * core/anchors.ts handles #main like any hash link and focuses <main tabindex="-1">.
+ */
+import { copy } from '../../data/copy';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<a href="#main" class:list={['skip', className]} data-print="hide" {...rest}>{copy.common.skipToContent}</a>
+
+<style is:global>
+  .skip {
+    position: fixed;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
+    z-index: var(--z-skip);
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: var(--sp-s);
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(calc(-100% - 24px));
+  }
+  .skip:focus { transform: none; }
+
+  /* Forced colours (§3.1.6): no accent fill (it becomes CanvasText, and the Canvas backplate behind the text would
+     hide the label); a link on Canvas with a border, as Button.astro does for primary buttons. */
+  @media (forced-colors: active) {
+    .skip {
+      border: 1px solid LinkText;
+      background-color: Canvas;
+      color: LinkText;
+    }
+  }
+</style>

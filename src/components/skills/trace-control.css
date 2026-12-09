@@ -1,0 +1,135 @@
+/* TraceControl.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.trace {
+  display: grid;
+  align-content: start;
+  gap: var(--sp-xs);
+  min-inline-size: 0;
+}
+.trace__label { color: var(--text-2); }
+
+.trace__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2xs);
+}
+
+/* Chip-sized toggles (§6.4): mono --step--2 500 uppercase, 6 px 10 px, 32 px tall with a 44 px hit area. */
+.trace__btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 6px 10px;
+  border: var(--hairline-strong);
+  border-radius: var(--radius-chip);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color var(--dur-instant) var(--ease-snap), color var(--dur-instant) var(--ease-snap);
+}
+/* The pressed mark: a 4 px square drawn with a border (it survives forced colours). Its slot is always there,
+   hollow when off, so pressing never changes the button's width. */
+.trace__btn::before {
+  content: '';
+  flex: none;
+  inline-size: 4px;
+  block-size: 4px;
+  border: 1px solid var(--line-strong);
+  transition: border-color var(--dur-instant) var(--ease-snap);
+}
+.trace__btn::after {
+  content: '';
+  position: absolute;
+  inset: -7px -1px;
+}
+@media (hover: hover) {
+  .trace__btn:not([aria-disabled="true"]):hover {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+}
+.trace__btn[aria-pressed="true"] {
+  background-color: var(--tint);
+  color: var(--text);
+}
+.trace__btn[aria-pressed="true"]::before { border: 2px solid var(--accent); }
+
+.trace__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2xs);
+}
+.trace__clear {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding-block: 6px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  transition: color var(--dur-instant) var(--ease-snap);
+}
+.trace__clear::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+}
+.trace__clear .icon { flex: none; }
+[data-tracing] .trace__clear { color: var(--text-2); }
+@media (hover: hover) {
+  .trace__clear:not([aria-disabled="true"]):hover { color: var(--text); }
+}
+.trace__clear-label {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: .3em;
+}
+
+/* The traced project in one sentence (the same text the live region announces). */
+.trace__readout {
+  max-inline-size: 44ch;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+.trace__readout:empty { display: none; }
+
+@media print {
+  .trace { display: none; }    /* also data-print="hide" (print.css) */
+}
+
+/* Mobile: one snapping chip row, edge to edge; the padding keeps focus rings and hit areas unclipped.
+   The edge fade stays in the outer part of the bleed padding: it ends 6 px short of the content edge, so the
+   focus ring of a chip resting on that edge (2 px at a 3 px offset) is never faded. modules/skills.ts scrolls a
+   keyboard-focused chip onto the content edges. */
+@media (max-width: 639.98px) {
+  .trace__group {
+    --fade: max(0px, var(--margin) - 6px);
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--margin));
+    padding: 8px var(--margin);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--margin);
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  }
+  .trace__group::-webkit-scrollbar { display: none; }
+  .trace__btn { scroll-snap-align: start; }
+}

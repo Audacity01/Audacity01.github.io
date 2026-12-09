@@ -1,0 +1,207 @@
+---
+/**
+ * MetaStrip.astro: the cover's mono ribbon above the masthead (docs/DESIGN_SPEC.md §6.2.2, row A).
+ * PORTFOLIO · <build year> | daily stack | <location> · <clock> <zone> | ● FOCUSED ON <profile.focus>
+ * (an availability chip replaces the last cell when profile.availability is set).
+ *
+ * Mobile: three lines, `PORTFOLIO · GURUGRAM, INDIA 14:32 IST` / the daily stack / `● FOCUSED ON AI APPLICATIONS`.
+ * The daily stack is a <ul role="list"> (screen readers get separate items); it wraps only between its items, and no
+ * line of it starts or ends with a separator (below); below 360 px the place is the city alone
+ * (`PORTFOLIO · GURUGRAM 14:32 IST`). Tablet: a 2 × 2 block, its place the city alone below 720 px
+ * (`GURUGRAM · 14:32 IST`). 1024-1279: one content-sized row, without the year and the country (`PORTFOLIO`,
+ * `GURUGRAM · 14:32 IST`) so it fits from 1024. From 1280: four cells on the 12-column grid. Short landscape below
+ * 1024: one row without the daily stack and the year (`PORTFOLIO · GURUGRAM, INDIA 14:32 IST  ● FOCUSED ON …`), and
+ * below 640 no strip at all, so the hero's CTAs fit a landscape phone's first screen.
+ * The visible place and zone are aria-hidden: Clock's sr-only sibling reads "Gurugram, India, IST (UTC+05:30)" once.
+ * The underline draws in on load and the status dot pulses twice on html.mast-done (full motion only).
+ */
+import Chip from '../ui/Chip.astro';
+import Clock from '../ui/Clock.astro';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import { buildInfo } from '../../lib/build-info';
+import { dailyTools } from '../../lib/derive';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+/** Each daily tool never breaks inside: the stack wraps only between items (the separators are CSS, below). */
+const daily = dailyTools().map((t) => t.label);
+const availability: string | null | undefined = profile.availability;
+/** The place as city + the rest ("Gurugram" + ", India"): the rest is dropped where the strip is tightest (below). */
+const location: string = profile.location;
+const locality: string = profile.locality;
+const [city, region] = location.startsWith(locality) ? [locality, location.slice(locality.length)] : [location, ''];
+---
+
+<div class:list={['meta', 'mono-label', className]} {...rest}>
+  <p class="meta__cell meta__cell--issue">{copy.hero.meta.portfolio}<span class="meta__year"> · {buildInfo.year}</span><span class="meta__join" aria-hidden="true"> ·</span></p>
+  <ul role="list" class="meta__cell meta__cell--daily">{daily.map((label, i) => <>{i > 0 && ' '}<li>{label}</li></>)}</ul>
+  <p class="meta__cell meta__cell--place"><span aria-hidden="true">{city}{region && <span class="meta__region">{region}</span>}<span class="meta__sep"> ·</span></span> <Clock /> <span aria-hidden="true">{profile.tzAbbr}</span></p>
+  {availability ? (
+    <p class="meta__cell meta__cell--status"><Chip label={availability} tone="daily" /></p>
+  ) : (
+    <p class="meta__cell meta__cell--status"><span class="meta__dot" aria-hidden="true"></span>{copy.hero.meta.focusPrefix} {profile.focus.text}</p>
+  )}
+</div>
+
+<style is:global>
+  .meta {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: .6em;
+    row-gap: var(--sp-3xs);
+    padding-block-end: var(--sp-xs);
+    color: var(--text-3);
+  }
+  /* Hairline below; draws in from the left on load (decorative). */
+  .meta::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 1px;
+    background-color: var(--line);
+    transform-origin: left;
+  }
+  html[data-motion="full"] .meta::after { animation: meta-draw var(--dur-slow) var(--ease-settle) both; }
+  @keyframes meta-draw { from { transform: scaleX(0); } to { transform: none; } }
+
+  .meta__cell { min-inline-size: 0; }
+  /* Daily stack separators: a decorative '·' hangs just outside each item's start (a nowrap inline-block <li>), in a
+     box two mono advances wide (1ch plus the .08em mono-label tracking, twice) that the space between items is
+     widened by (word-spacing), so mid-line it reads ' · '. The list clips its inline axis: the separator of the first
+     item on every line falls outside it, so no line starts or ends with one, and the cell is exactly as wide as the
+     text 'C# · .NET · …'. */
+  .meta__cell--daily {
+    --sep: calc(2ch + .16em);
+    padding: 0;
+    overflow-x: clip;
+    word-spacing: var(--sep);
+    text-wrap: pretty;
+  }
+  .meta__cell--daily > li {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+    word-spacing: normal;
+  }
+  .meta__cell--daily > li::before {
+    content: '·';
+    content: '·' / '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 100%;
+    inline-size: var(--sep);
+  }
+  .meta__cell--place .clock { min-inline-size: 5ch; }
+
+  /* Status dot: 6 px accent (the only round mark), two pulses once the masthead settles. */
+  .meta__dot {
+    position: relative;
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    margin-inline-end: .75em;
+    border-radius: 999px;
+    background-color: var(--accent);
+    vertical-align: .1em;
+  }
+  .meta__dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--accent);
+    opacity: 0;
+  }
+  html[data-motion="full"].mast-done .meta__dot::after { animation: meta-pulse 1.6s var(--ease-glide) 2 both; }
+  @keyframes meta-pulse {
+    from { opacity: .6; transform: none; }
+    to   { opacity: 0; transform: scale(2.2); }
+  }
+
+  /* ---- Mobile: PORTFOLIO · GURUGRAM, INDIA 14:32 IST / daily stack / ● FOCUSED ON … ---- */
+  .meta__cell--issue { grid-column: 1; grid-row: 1; }
+  .meta__cell--place { grid-column: 2; grid-row: 1; }
+  .meta__cell--daily { grid-column: 1 / -1; grid-row: 2; }
+  .meta__cell--status { grid-column: 1 / -1; grid-row: 3; }
+  .meta__year,
+  .meta__sep { display: none; }
+  /* Below 360 the first line is the city alone (`PORTFOLIO · GURUGRAM 14:32 IST`): with the country the time
+     wrapped onto a line of its own at 320. The country is in About, Contact and the clock's sr-only text. */
+  @media (max-width: 359.98px) {
+    .meta__region { display: none; }
+  }
+
+  /* ---- Tablet: 2 x 2 ---- */
+  @media (min-width: 640px) {
+    .meta {
+      grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr));
+      column-gap: var(--gutter);
+    }
+    .meta__year,
+    .meta__sep { display: inline; }
+    .meta__join { display: none; }
+    .meta__cell--issue { grid-column: 1 / span 3; grid-row: 1; }
+    .meta__cell--daily { grid-column: 4 / -1; grid-row: 1; }
+    .meta__cell--place { grid-column: 1 / span 3; grid-row: 2; }
+    .meta__cell--status { grid-column: 4 / -1; grid-row: 2; }
+  }
+  /* The place cell spans 3 of 8 columns: up to about 700 px `GURUGRAM, INDIA · 14:32 IST` wrapped after its '·' and
+     put the time on a third row of the block. Below 720 it is the city alone (`GURUGRAM · 14:32 IST`), as below 360. */
+  @media (min-width: 640px) and (max-width: 719.98px) {
+    .meta__region { display: none; }
+  }
+
+  /* ---- 1024-1279: one content-sized row ---- */
+  @media (min-width: 1024px) {
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      column-gap: var(--gutter);
+    }
+    .meta__cell { white-space: nowrap; }
+  }
+  /* The one row fits from 1024 only without the year and the country (`PORTFOLIO`, `GURUGRAM · 14:32 IST`):
+     with both, the status wrapped onto a second row up to about 1150 px. */
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .meta__year,
+    .meta__region { display: none; }
+  }
+
+  /* ---- From 1280: four cells on the grid; the place cell lines up with the cover-lines column ---- */
+  @media (min-width: 1280px) {
+    .meta { display: grid; }
+    .meta__cell--issue { grid-column: 1 / span 2; grid-row: 1; }
+    .meta__cell--daily { grid-column: 3 / span 4; grid-row: 1; }
+    .meta__cell--place { grid-column: 7 / span 3; grid-row: 1; }
+    .meta__cell--status { grid-column: 10 / -1; grid-row: 1; justify-self: end; text-align: end; }
+  }
+
+  /* ---- Short landscape below 1024 (Hero.astro's one-row masthead): one row, PORTFOLIO · GURUGRAM, INDIA 14:32 IST
+     on the left and the status on the right; it wraps between cells only where even that can't fit (400% zoom). ---- */
+  @media (orientation: landscape) and (max-height: 520px) and (max-width: 1023.98px), (min-aspect-ratio: 16/9) and (max-height: 540px) and (max-width: 1023.98px) {
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: .6em;
+    }
+    .meta__cell { white-space: nowrap; }
+    .meta__cell--status { margin-inline-start: auto; padding-inline-start: calc(var(--gutter) - .6em); }
+    .meta__cell--daily,
+    .meta__year,
+    .meta__sep { display: none; }
+    .meta__join,
+    .meta__region { display: inline; }
+  }
+  /* Short landscape below 640: the deck needs the height (Hero.astro), so no strip. */
+  @media (orientation: landscape) and (max-height: 520px) and (max-width: 639.98px), (min-aspect-ratio: 16/9) and (max-height: 540px) and (max-width: 639.98px) {
+    .meta { display: none; }
+  }
+</style>

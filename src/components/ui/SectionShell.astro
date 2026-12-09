@@ -1,0 +1,64 @@
+---
+/**
+ * SectionShell.astro: the frame of every numbered section (docs/DESIGN_SPEC.md §5.8).
+ *
+ * Renders the beam rule, the folio band (`§01 — PROFILE`, the locked h2 `#{id}-title`, the deck) and the slot,
+ * all inside one `.wrap` column, so section content lays itself out with `.grid` directly. Index, label, folio
+ * and deck come from `nav` in src/data/site.ts; the deck goes through derive.deckText() (`{count}`), so no
+ * section renders its own deck. Hook attributes are rendered only when their prop is set.
+ *
+ * Print (§6.12): the head is data-print="keep", so the folio, h2 and deck stay together and never end a page
+ * without the section's first content under them.
+ *
+ * Styles: ./section-shell.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import LockedTitle from './LockedTitle.astro';
+import Rule from './Rule.astro';
+import { nav } from '../../data/site';
+import type { NavItem } from '../../data/types';
+import { cvAttrs, type CvSize } from '../../lib/cv';
+import { deckText } from '../../lib/derive';
+
+interface Props {
+  id: NavItem['id'];
+  /** 'accent' adds the .on-accent token scope and the panel background. */
+  tone?: 'default' | 'raised' | 'accent';
+  /** data-motion-section: loads src/scripts/motion/sections/{motion}.motion.ts (§4.8). */
+  motion?: string;
+  /** data-module: loads src/scripts/modules/{module}.ts (§4.7.4). */
+  module?: string;
+  moduleLoad?: 'eager' | 'visible' | 'interaction';
+  /** Deferred rendering (base.css, §8): placeholder block size in px below and from 1024 px. Sections below the
+   *  fold set it; the section then skips rendering until it nears the viewport. */
+  cv?: CvSize;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { id, tone = 'default', motion, module, moduleLoad, cv, class: className, ...rest } = Astro.props;
+const item = nav.find((n) => n.id === id);
+if (!item) throw new Error(`SectionShell: no nav item "${id}" in src/data/site.ts.`);
+---
+
+<section
+  id={id}
+  class:list={['section', tone !== 'default' && `section--${tone}`, tone === 'accent' && 'on-accent', className]}
+  aria-labelledby={`${id}-title`}
+  data-motion-section={motion}
+  data-module={module}
+  data-module-load={moduleLoad}
+  {...cvAttrs(cv)}
+  {...rest}
+>
+  <div class="section__inner wrap">
+    <Rule trigger="scroll" />
+    <div class="section__head grid" data-print="keep">
+      <p class="section__folio mono-label">§{item.index} — {item.folio}</p>
+      <div class="section__titles">
+        <LockedTitle id={`${id}-title`} key={`h2-${id}`} text={item.label} />
+        <p class="section__deck">{deckText(item.deck.text)}</p>
+      </div>
+    </div>
+    <slot />
+  </div>
+</section>

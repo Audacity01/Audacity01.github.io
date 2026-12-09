@@ -1,0 +1,386 @@
+/* SkillsMatrix.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.matrix {
+  display: none;
+  position: relative;                 /* the motion overlay of drawing rules is placed in here */
+  container: matrix / inline-size;
+}
+@media (min-width: 640px) {
+  .matrix { display: block; }
+}
+/* Print always uses the table, whatever the page width (print.css also forces [data-print="show"]). */
+@media print {
+  .matrix { display: block; }
+  .matrix tr { break-inside: avoid; }
+  /* A CV table: tool names at the body size and tight cells. The screen's display sizes (up to --step-2 names in
+     20 px cells) made the table most of a page and the home page 5 A4 pages long. */
+  .matrix__table {
+    --tool-size: var(--step-0) !important;
+    --cell-pad: var(--sp-s) !important;
+  }
+  .matrix__col-head { width: 19% !important; }   /* the CV table keeps its row-header column (screen: 24%, below) */
+  /* Final states in print, even before the runtime's beforeprint revert (as motion.css does for the generic
+     hooks): skills.motion.ts's risen names, visible chips and numbers, the table's own rules, no overlay. */
+  .matrix [data-rise] { transform: none !important; }
+  .matrix [data-rise-after] { opacity: 1 !important; }
+  .matrix.is-ruling .matrix__table { --rule: var(--line) !important; }
+  .matrix [data-matrix-draw] { display: none !important; }
+  /* The FIG. 02 caption prints whole, and (print.css: caption break-after) on the page of the table's start. Paper
+     needs no 24 px link targets, so refs lines close up and the caption, the legend above it and the header band
+     fit together at the foot of page 1. */
+  .matrix__caption { break-inside: avoid; }
+  .matrix .refs { line-height: 1.6em !important; }
+}
+
+.matrix__table {
+  /* Read by ToolCell. A language column is what the row-header column (--head, the col's 24%: keep the two in step)
+     leaves, split between the --langs columns (SkillsMatrix.astro: one per language); less its two paddings and
+     its 1 px rule, that is the room for a tool name. --fit is the widest line a language cell holds, in em at the
+     name's weight and tracking (tool-cell.css): "Camunda BPM", 7.23em in Mona Sans 600 at -.012em, plus 2% for
+     rendering differences between engines. So every language-cell name keeps one line at every width from 640 px
+     (--step-0 at the narrowest table, 577 px, still fits), up to --step-2 where the columns are wide enough
+     (1920). The one exception is by design: a name joined by ' & ' ("Automation & scripting", 11.0em) is set
+     on two lines at every width, broken after the '&' (ToolCell, .tool__line), and each of its lines is within
+     --fit. Any other longer name in a language cell needs a larger --fit (which shrinks every name); a shared cell
+     spans every column and wraps between its tools. */
+  --head: .24;
+  --fit: 7.4;
+  --cell-pad: clamp(.75rem, 2.2cqi, 1.25rem);
+  --tool-size: clamp(var(--step-0), calc((100cqi * (1 - var(--head)) / var(--langs, 3) - 2 * var(--cell-pad) - 1px) / var(--fit)), var(--step-2));
+  /* A tool name's first baseline below its line top: half-leading plus ascent in its 1.15 line (tool-cell.css),
+     from Mona's metrics (--asc, --desc: SkillsMatrix.astro, from type-metrics.json). Row headers and empty cells
+     align to it. */
+  --name-base: calc((1.15 + var(--asc) - var(--desc))/2*var(--tool-size));
+  --rule: var(--line);
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-block: var(--hairline-strong);
+  background-color: var(--surface);
+}
+.matrix.is-ruling .matrix__table { --rule: transparent; }
+
+.matrix__caption {
+  caption-side: top;
+  padding-block-end: var(--sp-s);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  line-height: 1.5;
+  text-align: start;
+  text-wrap: balance;                 /* two even lines where it wraps: never a two-word last line (1280 px) */
+}
+.matrix__fig {
+  color: var(--text-2);
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+/* The row headers' column: room for the longest label line ("RUNTIME & TOOLING" on one line from 1280 px, with
+   about 7 px to spare there; at 23% it wrapped up to 1290 px; a label qualifier's "CURRENT FOCUS" at 640 px). Its
+   fraction is --head above. */
+.matrix__col-head { width: 24%; }
+
+/* Cells are rendered here and by ToolCell, hence  below the scoped .matrix. */
+.matrix th,
+.matrix td {
+  position: relative;
+  text-align: start;
+  font-weight: inherit;
+}
+/* Inner rules: a line above every body row after the first, and before every column after the headers. */
+.matrix tbody tr + tr > * { border-block-start: 1px solid var(--rule); }
+.matrix tr > :not(:first-child) { border-inline-start: 1px solid var(--rule); }
+.matrix thead tr:last-child > * { border-block-end: var(--hairline-strong); }
+
+/* Empty cells (here and in ToolCell): a 24 x 1 px --line-strong rule where a tool name would start, at its
+   x-height (a border, so forced colours paint it CanvasText). The aria-hidden '·' is clipped inside it; the cell's
+   text is the visually hidden "None". */
+.matrix td.cell--empty {
+  padding: var(--cell-pad);
+  vertical-align: top;
+  font-size: var(--tool-size);
+}
+.matrix .cell--empty > [aria-hidden] {
+  display: block;
+  inline-size: 24px;
+  block-size: 0;
+  margin-block-start: calc(var(--name-base) - .5ex);
+  overflow: hidden;
+  border-block-start: 1px solid var(--line-strong);
+}
+
+.matrix__corner {
+  padding: var(--cell-pad);
+  vertical-align: baseline;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  line-height: 1;
+}
+
+/* Language column headers: Mona, a step below the tool names. On screen the DAILY chip sits under the name, as in
+   ToolCell, in every column and at every width, so the header row never has one chip inline and the next one
+   wrapped (Python's at 1024 px). Print keeps them inline (a CV table, tool-cell.css). */
+.matrix__lang {
+  padding: var(--cell-pad) var(--cell-pad) var(--sp-2xs);
+  vertical-align: baseline;
+}
+.matrix__lang-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-3xs) var(--sp-xs);
+}
+@media screen {
+  .matrix__lang-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.matrix__lang-name {
+  color: var(--text);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+.matrix__lang-refs {
+  padding: 0 var(--cell-pad) var(--cell-pad);
+  vertical-align: top;
+}
+
+/* Layer row headers (and "Used in"): mono labels. Every cell below the language names is top-aligned, in every
+   engine (Firefox sized baseline-aligned rows short and set the shared rows' labels on the bottom rule), and a row
+   header's padding sets its label's first baseline on the row's first tool name (1.01em: JetBrains Mono's baseline
+   in a 1.3 line, (1.3 + 1.02 - .30) / 2, from its hhea ascent and descent), lowered by an exploring tool's box
+   (its padding and border) in the Next layer row. */
+.matrix__layer {
+  padding: var(--cell-pad);
+  color: var(--text-2);
+  vertical-align: top;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .06em;              /* a hair under the other mono labels' .08em: "CURRENT FOCUS" fits at 640 px */
+  text-transform: uppercase;
+}
+.matrix tbody .matrix__layer { padding-block-start: calc(var(--cell-pad) + var(--name-base) + var(--box-top, 0px) - 1.01em); }
+.matrix tr:has(.tool--exploring) { --box-top: calc(.2*var(--tool-size) + 1px); }
+/* "Used in" sits on the first line of the refs beside it (same font, taller line). */
+.matrix__used .matrix__layer {
+  padding-block-start: calc((max(1.6em, 24px) - 1.3em) / 2);
+  color: var(--text-3);
+}
+.matrix__label {
+  display: block;
+  position: relative;                 /* the trace tick of a row is placed from here */
+}
+/* A label's qualifier ("AI (current focus)": SkillsMatrix.astro) on a line of its own, never broken, in --text-3.
+   Its parentheses are visually hidden, so a screen reader still hears the label as written. */
+.matrix__note {
+  display: block;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* Project numbers (also inside ToolCell). Underlined: they are links in a line of separators.
+   Each number is an unbreakable inline unit carrying its leading dot in a --sep wide slot. The row starts one slot
+   early and clips that strip, so a dot that would start a wrapped line is cut off and none is left dangling at a
+   line end; pretty wrapping keeps a lone number off a last line where it can. The clip stops 6 px short of each
+   link: the focus ring (2 px at a 3 px offset) stays whole. Above and to the right it reaches far enough to show
+   a number's name tooltip (.ref::after), which starts at the link's own left edge and so is never clipped. The
+   clip-path also makes the row a stacking context, so it is lifted (z-index) over the cells after it, which are
+   positioned (position: relative): a tooltip is never painted under a later cell's tool name. */
+.matrix .refs {
+  --sep: 1.75em;
+  position: relative;
+  z-index: var(--z-raised);
+  display: block;
+  margin-inline-start: calc(-1 * var(--sep));
+  clip-path: inset(-5em -100vw -1em calc(var(--sep) - 6px));
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  font-feature-settings: "zero" 1;
+  line-height: max(1.6em, 24px);     /* every link box is a 24 px target (WCAG 2.5.8), wrapped or not */
+  text-wrap: pretty;
+}
+.matrix .refs__item {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.matrix .refs__item:first-child { padding-inline-start: var(--sep); }
+.matrix .refs__sep {
+  flex: none;
+  inline-size: var(--sep);
+  text-align: center;
+}
+.matrix .ref {
+  color: var(--text-2);
+  white-space: nowrap;
+  text-decoration-line: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: .25em;
+  transition: color var(--dur-fast) var(--ease-snap), text-decoration-color var(--dur-fast) var(--ease-snap);
+}
+@media (hover: hover) {
+  .matrix .ref:hover {
+    color: var(--text);
+    text-decoration-color: var(--accent);
+  }
+}
+
+/* Name tooltip: a project number shows its project's short name (data-name) on hover and on keyboard focus; the
+   aria-label already names it for assistive tech, so the tooltip is visual only. Out of flow (no layout shift),
+   above its neighbours (z-index), starting at the number's left edge and sitting 6 px above it, clear of the focus
+   ring. ::before bridges that gap, so the pointer can move onto the tooltip without losing it (WCAG 1.4.13).
+   Hidden in print. The row showing a tooltip is lifted over every other refs row. */
+.matrix .refs:has(.ref:hover, .ref:focus-visible) { z-index: calc(var(--z-raised) + 1); }
+.matrix .ref { position: relative; }
+.matrix .ref::before,
+.matrix .ref::after {
+  position: absolute;
+  z-index: var(--z-raised);           /* over the other numbers in its row */
+  display: none;
+}
+.matrix .ref::before {
+  content: '';
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 6px;
+}
+.matrix .ref::after {
+  content: attr(data-name);
+  inset-inline-start: 0;
+  inset-block-end: calc(100% + 6px);
+  padding: .3em .6em .35em;
+  border: var(--hairline-strong);
+  border-radius: var(--radius-chip);
+  background-color: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.matrix .ref:focus-visible::before,
+.matrix .ref:focus-visible::after { display: block; }
+@media (hover: hover) {
+  .matrix .ref:hover::before,
+  .matrix .ref:hover::after { display: block; }
+}
+/* Esc dismissed it (src/scripts/modules/skills.ts) until the pointer leaves the number or focus moves. */
+.matrix[data-tips-off] .ref::before,
+.matrix[data-tips-off] .ref::after { display: none; }
+@media (forced-colors: active) {
+  .matrix .ref::after {
+    border-color: CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+}
+@media print {
+  .matrix .ref::before,
+  .matrix .ref::after { display: none !important; }
+}
+
+/* ---- Crosshair: header tint and accent ruler edges (column: top edge; row: left edge) ---- */
+.matrix th {
+  transition: background-color var(--dur-fast) var(--ease-snap), color var(--dur-fast) var(--ease-snap);
+}
+.matrix th::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 0 solid var(--accent);
+  transition: transform var(--dur-fast) var(--ease-snap);
+}
+.matrix th[scope="col"]::after {
+  inset-inline: 0;
+  inset-block-start: -1px;
+  border-block-start-width: 1px;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.matrix th[scope="row"]::after {
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-start-width: 1px;
+  transform: scaleY(0);
+  transform-origin: top;
+}
+@media (hover: hover) and (pointer: fine) {
+  .matrix tr:has(> td:not(.matrix__corner):hover) > th[scope="row"],
+  .matrix:has(td:nth-child(2):not([colspan]):hover) th[scope="col"]:nth-child(2),
+  .matrix:has(td:nth-child(3):not([colspan]):hover) th[scope="col"]:nth-child(3),
+  .matrix:has(td:nth-child(4):not([colspan]):hover) th[scope="col"]:nth-child(4),
+  .matrix:has(td:nth-child(5):not([colspan]):hover) th[scope="col"]:nth-child(5),
+  .matrix:has(td[colspan]:hover) th[scope="col"] {
+    background-color: var(--tint);
+    color: var(--text);
+  }
+  .matrix tr:has(> td:not(.matrix__corner):hover) > th[scope="row"]::after,
+  .matrix:has(td:nth-child(2):not([colspan]):hover) th[scope="col"]:nth-child(2)::after,
+  .matrix:has(td:nth-child(3):not([colspan]):hover) th[scope="col"]:nth-child(3)::after,
+  .matrix:has(td:nth-child(4):not([colspan]):hover) th[scope="col"]:nth-child(4)::after,
+  .matrix:has(td:nth-child(5):not([colspan]):hover) th[scope="col"]:nth-child(5)::after,
+  .matrix:has(td[colspan]:hover) th[scope="col"]::after { transform: none; }
+}
+.matrix tr:has(> td:focus-within) > th[scope="row"],
+.matrix:has(td:nth-child(2):not([colspan]):focus-within) th[scope="col"]:nth-child(2),
+.matrix:has(td:nth-child(3):not([colspan]):focus-within) th[scope="col"]:nth-child(3),
+.matrix:has(td:nth-child(4):not([colspan]):focus-within) th[scope="col"]:nth-child(4),
+.matrix:has(td:nth-child(5):not([colspan]):focus-within) th[scope="col"]:nth-child(5),
+.matrix:has(td[colspan]:focus-within) th[scope="col"] {
+  background-color: var(--tint);
+  color: var(--text);
+}
+.matrix tr:has(> td:focus-within) > th[scope="row"]::after,
+.matrix:has(td:nth-child(2):not([colspan]):focus-within) th[scope="col"]:nth-child(2)::after,
+.matrix:has(td:nth-child(3):not([colspan]):focus-within) th[scope="col"]:nth-child(3)::after,
+.matrix:has(td:nth-child(4):not([colspan]):focus-within) th[scope="col"]:nth-child(4)::after,
+.matrix:has(td:nth-child(5):not([colspan]):focus-within) th[scope="col"]:nth-child(5)::after,
+.matrix:has(td[colspan]:focus-within) th[scope="col"]::after { transform: none; }
+
+/* ---- Trace: on screen only, so a page printed while a trace is active prints the plain table ---- */
+/* Header of a traced row or column: a 6 px accent square ticked onto its ruler edge, where the crosshair lights
+   it: a row's on the table's left edge, level with the label's first line; a column's on the top frame line,
+   over the start of its name. Drawn with a border, not a background, so it survives forced colours. */
+.matrix__label::before,
+.matrix__lang::before {
+  content: '';
+  position: absolute;
+  display: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+}
+@media screen {
+  .matrix__lang.is-traced {
+    background-color: var(--tint);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  [data-tracing] .matrix__lang:not(.is-traced) .matrix__lang-name,
+  [data-tracing] .matrix__lang:not(.is-traced) .matrix__chip { color: var(--text-3); }
+  [data-tracing] .matrix .ref { color: var(--text-3); }
+  [data-tracing] .matrix .ref.is-traced {
+    color: var(--text);
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+  }
+  .has-trace > .matrix__label::before {
+    display: block;
+    inset-inline-start: calc(-1 * var(--cell-pad) - 3px);
+    inset-block-start: calc(.65em - 3px);
+  }
+  .matrix__lang.has-trace::before {
+    display: block;
+    inset-inline-start: var(--cell-pad);
+    inset-block-start: -3.5px;
+  }
+}

@@ -1,0 +1,74 @@
+---
+/**
+ * TraceControl.astro: "Trace a project" (docs/DESIGN_SPEC.md §6.4). JS-only (data-js-only) and never printed.
+ *
+ * One toggle button per project, labelled `project.short ?? project.name`, plus Clear (named copy.skills.clearName,
+ * "Clear trace": it sits outside the group, so its name carries the context and starts with the visible word,
+ * WCAG 2.4.6 / 2.5.3). Single-select semantics and
+ * the highlighting live in modules/skills.ts; every string that module needs is rendered here as data:
+ *   data-trace-slug       the project (its refs light up)
+ *   data-trace-tools      derive.traceTargets(p).tools, space-separated (the cells to light)
+ *   data-trace-languages  derive.traceTargets(p).languages (the language headers to light)
+ *   data-trace-summary    derive.traceSummary(p), announced on press and shown in the readout
+ * Until the module mounts, the buttons are aria-disabled with data-await-module (the loader removes both).
+ *
+ * Layout: wrapping chips from 640 px; below 640 px a horizontally scrolling, snapping chip row that bleeds to the
+ * viewport edges (data-lenis-prevent so Lenis leaves its wheel and touch scrolling alone). The wrapped chips do
+ * not scroll, so modules/skills.ts keeps data-lenis-prevent only while the row layout applies: wheeling over the
+ * sticky desktop control then scrolls the page through Lenis like everywhere else.
+ * The row is a scroll container, which Firefox makes a Tab stop of its own (with no visible ring): tabindex="-1"
+ * keeps it out of the Tab order. Keyboard users reach every chip by Tab, and the module scrolls a focused chip
+ * into view.
+ *
+ * Styles: ./trace-control.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ */
+import Icon from '../ui/Icon.astro';
+import { copy } from '../../data/copy';
+import { projects } from '../../data/projects';
+import type { Project } from '../../data/types';
+import { traceSummary, traceTargets } from '../../lib/derive';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+const labelId = 'skills-trace-label';
+const items = (projects as readonly Project[]).map((p) => {
+  const targets = traceTargets(p);
+  return {
+    slug: p.slug,
+    label: p.short ?? p.name,
+    tools: targets.tools.join(' '),
+    languages: targets.languages.join(' '),
+    summary: traceSummary(p),
+  };
+});
+---
+
+<div class:list={['trace', className]} data-trace-control data-js-only data-print="hide" {...rest}>
+  <p class="trace__label mono-label" id={labelId}>{copy.skills.traceLabel}</p>
+  <div class="trace__group" role="group" aria-labelledby={labelId} tabindex="-1" data-trace-group data-lenis-prevent>
+    {items.map((item) => (
+      <button
+        type="button"
+        class="trace__btn"
+        aria-pressed="false"
+        aria-disabled="true"
+        data-await-module
+        data-trace-slug={item.slug}
+        data-trace-tools={item.tools}
+        data-trace-languages={item.languages}
+        data-trace-summary={item.summary}
+      >{item.label}</button>
+    ))}
+  </div>
+  <div class="trace__foot">
+    <button type="button" class="trace__clear" aria-label={copy.skills.clearName} aria-disabled="true" data-await-module data-trace-clear>
+      <Icon name="close" size={16} />
+      <span class="trace__clear-label">{copy.skills.clear}</span>
+    </button>
+    <p class="trace__readout" data-trace-readout></p>
+  </div>
+</div>

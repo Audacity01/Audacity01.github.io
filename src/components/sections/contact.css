@@ -1,0 +1,216 @@
+/* Contact.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+/* ---- Panel ----
+   The hero's "Get in touch" and the nav's "05 Contact" land here (scroll-padding sets the panel's top edge 24 px
+   under the header), and the e-mail with its CopyButton must then be on screen without more scrolling, down to a
+   1024 x 600 laptop (short screens, below), and the e-mail alone on a landscape phone. The accent edge already
+   separates the panel from §04, so its top is a short --sp-2xl instead of --section-y, and the head gap is
+   --sp-xl; the foot keeps --section-y above the footer. */
+.contact {
+  padding-block: var(--sp-2xl) var(--section-y);
+  background: var(--panel-bg);
+}
+
+/* ---- Folio band: >= 24 px clearance below the lit rule (§3.1.4), as in SectionShell ---- */
+.contact__head {
+  row-gap: var(--sp-s);
+  margin-block: var(--sp-l) var(--sp-xl);
+}
+.contact__folio,
+.contact__titles { grid-column: 1 / -1; }
+.contact__folio { color: var(--text-3); }
+/* Inline-size container: LockedTitle fits "Contact" to it, and the headline caps its size by it. */
+.contact__titles { container-type: inline-size; }
+/* One dominant line: here the h2 is the section's label above the headline, set at the h3 scale (--step-2) rather
+   than LockedTitle's --step-4, so "Contact" and the headline never read as one stack of display lines. Still
+   fitted, still the locked unsqueeze (its box is sized in em). Print sets it at --step-2 like every section title. */
+.contact__titles .locked { font-size: min(var(--step-2), calc(100cqi / var(--em))); }
+
+/* §3.2.6 step-5 headline: 750, wdth 112.5, line-height .9, -.03em. The 11cqi cap holds the 30-character headline
+   to two lines in the titles column at every width, 320 to 2560 px (its longer line, "Have something", is 8.1 em
+   at this setting: 89cqi at the cap), and so its longest word stays whole in narrow columns too. Step-5 itself
+   only applies from about 1900 px. Retune the cap if the headline's length changes. */
+.contact__headline {
+  margin-block-start: var(--sp-m);
+  font-size: min(var(--step-5), 11cqi);
+  font-weight: 750;
+  font-stretch: 112.5%;
+  line-height: .9;
+  letter-spacing: -.03em;
+}
+/* SplitText's line masks clip at the .9 line box: motion.css gives every [data-split] mask a .12em clip margin. */
+/* The .9 line box leaves descenders (g, ?) hanging ~.15em below it: clear them before the contact line. */
+.contact__line {
+  max-inline-size: var(--measure-lead);
+  margin-block-start: calc(var(--sp-m) + .3em);
+  font-size: var(--step-1);
+  font-weight: var(--wght-lead);
+  line-height: 1.4;
+  letter-spacing: -.005em;
+}
+
+/* ---- E-mail + copy ----
+   The e-mail is a bookend (§2.2): fitted to the whole container, it meets both grid edges, and on Desktop the
+   CopyButton takes the next row, right-aligned to the grid's right edge. From a 1480 px container (viewports
+   >= ~1610 px) the row is the 12-column grid: the e-mail fitted to columns 1-10 and the button beside it in
+   11-12 (§6.8 item 6), its right edge on the grid edge, standing on the e-mail's baseline. */
+.contact__mail { container: mail / inline-size; }
+.contact__mailrow { display: grid; }
+.contact__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-xs);
+  margin-block-start: var(--sp-l);
+}
+/* A floor at the resting width (label "Copy email" + icon + padding, ~158 px at the Button's fixed 15 px), so the
+   2 s "Copied" state doesn't shrink the button and jump its free edge (it is right-aligned on Desktop). */
+.contact__copy > .copy { min-inline-size: 10.6em; }
+
+/* ---- Columns ---- */
+.contact__cols {
+  row-gap: var(--sp-xl);
+  margin-block-start: var(--sp-3xl);
+  padding-block-start: var(--sp-l);
+  border-block-start: var(--hairline);
+}
+.contact__col { grid-column: 1 / -1; }
+.contact__label {
+  margin-block-end: var(--sp-s);
+  color: var(--text-3);
+}
+.contact__list {
+  display: grid;
+  gap: var(--sp-2xs);
+  padding: 0;
+  list-style: none;
+}
+.contact__list,
+.contact__based {
+  font-size: var(--step-1);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -.005em;
+}
+/* Links get a comfortable hit area without changing the type size (2.5.8). */
+.contact__list .arrow-link {
+  display: inline-block;
+  padding-block: var(--sp-3xs);
+}
+/* The same top inset as the links' hit-area padding, so "India" shares a baseline with "GitHub" next door. */
+.contact__based { padding-block-start: var(--sp-3xs); }
+.contact__place { display: block; }
+.contact__sep { display: none; }   /* the line break separates place and zone; unstyled text keeps the dot */
+/* Mono data line. The column is a container so the line (about 23 mono characters, 13.8 em) shrinks to stay
+   on one line in narrow columns (Desktop 1024: three columns are ~217 px) instead of orphaning "· 21:26". */
+.contact__col--based { container-type: inline-size; }
+.contact__zone {
+  display: block;
+  margin-block-start: var(--sp-2xs);
+  font-family: var(--font-mono);
+  font-size: min(var(--step-0), 6.8cqi);
+  font-weight: 400;
+  font-feature-settings: "zero" 1;
+  letter-spacing: 0;
+}
+
+/* ---- Tablet (640-1023): 8 columns, CopyButton under the e-mail on the left, columns 2 + 1 ---- */
+@media (min-width: 640px) {
+  .contact__copy {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-xs) var(--sp-m);
+  }
+  .contact__col--elsewhere { grid-column: 1 / span 4; }
+  .contact__col--based { grid-column: 5 / span 4; }
+  .contact__col--resume { grid-column: 1 / -1; }
+}
+
+/* ---- Desktop (>= 1024): folio 1-3, titles 4-12, CopyButton right-aligned, columns 4-6 / 7-9 / 10-12 ---- */
+@media (min-width: 1024px) {
+  /* The folio stands on the h2's baseline (both are labels now). */
+  .contact__head { align-items: first baseline; }
+  .contact__folio { grid-column: 1 / span 3; }
+  .contact__titles { grid-column: 4 / -1; }
+  .contact__copy {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+  }
+  .contact__col--elsewhere { grid-column: 4 / span 3; }
+  .contact__col--based { grid-column: 7 / span 3; }
+  .contact__col--resume { grid-column: 10 / span 3; }
+}
+
+/* ---- Short screens: laptops up to 800 px tall and landscape phones. Tighter spacing and a headline capped by
+        the height keep the e-mail and the CopyButton in the first screen after a jump here (1024 x 600: the
+        button ends ~17 px above the fold); on landscape phones the e-mail, with the headline on one line. ---- */
+@media (min-width: 1024px) and (max-height: 800px), (max-height: 480px) {
+  .contact { padding-block-start: var(--sp-m); }
+  .contact__head { margin-block: var(--sp-m); }
+  .contact__headline { font-size: min(var(--step-5), 11cqi, 12svh); }
+  .contact__copy { margin-block-start: var(--sp-s); }
+}
+@media (max-height: 480px) {
+  .contact { padding-block-start: var(--sp-2xs); }
+  .contact__head {
+    row-gap: var(--sp-2xs);
+    margin-block-end: var(--sp-s);
+  }
+  .contact__headline {
+    margin-block-start: var(--sp-xs);
+    font-size: min(var(--step-5), 11cqi, 9svh);
+  }
+}
+
+/* ---- Wide desktop: the e-mail on columns 1-10, the CopyButton beside it on 11-12 ---- */
+@container mail (min-width: 1480px) {
+  .contact__mailrow {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .contact__mailrow > .fitted { grid-column: 1 / span 10; }
+  /* The column stretches to the row, which is the e-mail's line box (line-height 1), and the e-mail's baseline
+     sits 11.5 % of that box above its foot ((1 - ascent - descent) / 2 + descent = .115 em, type-metrics.json):
+     so the button stands on the baseline at every e-mail size. Out of flow, the button never sizes the row. */
+  .contact__copy {
+    grid-column: 11 / span 2;
+    position: relative;
+    margin-block-start: 0;
+  }
+  .contact__copy > .copy {
+    position: absolute;
+    inset-block-end: 11.5%;
+    inset-inline-end: 0;
+  }
+  /* The failure message hangs under the button, so showing it never resizes or moves the e-mail. It is held to
+     the button's two columns (wrapping, right-aligned): near the 1480 px threshold they are only ~225 px, and
+     a one-line message would run back under the e-mail, where the failure's own selection highlight covered
+     its "Couldn't copy:" prefix. The 96 px above the columns' hairline takes up to four lines. */
+  .contact__copy > .copy__status {
+    position: absolute;
+    inset-block-start: calc(88.5% + var(--sp-xs));
+    inset-inline: 0;
+    text-align: end;
+  }
+}
+
+/* ---- Print: the panel's develop from-state never survives into print (the runtime also reverts on
+        beforeprint), and the headline prints at step-3 (§6.12). The head stays whole and with the e-mail under it,
+        like SectionShell's data-print="keep" heads, and the fitted e-mail prints at the headline's step-3
+        instead of edge to edge (about 44 pt on A4): on paper it is a contact line, and the space it frees keeps
+        the home page on 3 pages. Colours belong to print.css. ---- */
+@media print {
+  .contact {
+    clip-path: none !important;
+    padding-block: var(--sp-xl);
+  }
+  .contact__head {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  .contact__headline { font-size: var(--step-3); }
+  .contact__line { max-inline-size: var(--measure); }
+  .email-line .fitted__txt { font-size: var(--step-3); }
+  .contact__cols { margin-block-start: var(--sp-xl); }
+  .contact__col--based { grid-column: 1 / -1; }   /* Elsewhere doesn't print (Contact.astro) */
+}

@@ -1,0 +1,82 @@
+# Parked CI workflow: build, run the full release gate and deploy to GitHub Pages from Actions.
+# (docs/DESIGN_SPEC.md §4.11, §9.3 "Optional CI later"; docs/DEPLOY.md)
+#
+# Not active where it is: GitHub only runs workflows from .github/workflows/, and pushing a file there needs a
+# token with the `workflow` scope, which the deploy token lacks. Releases go through `npm run verify` and
+# `bash scripts/deploy.sh` instead. To switch to CI:
+#   1. gh auth refresh -h github.com -s workflow
+#   2. mkdir -p .github/workflows && git mv deploy/github-pages.yml .github/workflows/deploy.yml
+#   3. Set the Pages source to GitHub Actions:
+#        gh api --method PUT repos/Audacity01/Audacity01.github.io/pages -f build_type=workflow
+#      (scripts/deploy.sh / pages-config.sh switch it back to gh-pages:/ if they are ever run again)
+#   4. Commit and push to main.
+#
+# The job runs the same gate as a local release: scripts/verify.mjs (clean tree, build, unit tests, preview, the
+# QA matrix incl. WebKit and Firefox, contrast sampling, Lighthouse) and deploys dist/ only if the stamp passes.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify (build + release gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CHROME_PATH: /usr/bin/google-chrome   # preinstalled on ubuntu-latest; used by qa, contrast and Lighthouse
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install the WebKit and Firefox engines for the font checks
+        run: npx playwright-core install --with-deps webkit firefox
+
+      - name: Release gate (npm run verify)
+        run: npm run verify
+
+      - name: Keep the QA artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-${{ github.sha }}
+          path: qa/
+          retention-days: 14
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

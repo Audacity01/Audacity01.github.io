@@ -1,0 +1,121 @@
+---
+/**
+ * CrossingFigure.astro: the true-scale desk drawing of the Edge Crossing demo (docs/DESIGN_SPEC.md §6.6.1).
+ *
+ * The art is defined ONCE as <g id="{id}-art"> in a zero-size, aria-hidden <svg class="xf-defs">, and two visible
+ * SVGs <use> it: the whole desk (FRAMES.full) and a crop on the seam (FRAMES.crop). A container query on the
+ * enclosing `.xing` (EdgeCrossing.astro, `container: xing / inline-size`) shows the crop below 640 px and the full
+ * frame from 640 px, with display:none on the other, so the crop works without JS.
+ *
+ * Units are desk millimetres from src/data/displays.ts (never literals). Strokes are non-scaling. Dynamic parts
+ * are custom properties that inherit through both <use> shadow trees; JS never touches the shadow DOM:
+ *   --xa-seam-w        seam stroke width (2px; the crossing pulse writes 4px)
+ *   --xa-wall-uw/-lt   wall colour per screen (the blocked flash writes var(--accent))
+ *   --xa-lan           LAN link colour (the reduced-motion paste writes var(--accent))
+ *   --xa-trail         opacity of the dashed trajectory (0 once the visitor takes over)
+ *   --xa-dims          display of the dimension lines (none in the crop: their labels move to the legend)
+ * Selectors on art elements stay single-class: the clones in the <use> shadow trees are not descendants of the page.
+ *
+ * Styles: ./crossing-figure.css, deferred on the home page, inlined on the case study (spec §8).
+ */
+import { deskLayout } from '../../data/displays';
+import { FRAMES, marks, scene } from '../../lib/crossing';
+
+interface Props {
+  /** The EdgeCrossing id; the art is `${id}-art`. */
+  id: string;
+}
+
+const { id } = Astro.props;
+const layout = deskLayout();
+const s = scene(layout);
+const { uw, lt, uwR, uwB, ltR, ltB, desk, uwCx, ltCx, dim } = s;
+const { y0, y1 } = layout.seam;
+const m = marks(layout);
+
+// Fail the build rather than clip the drawing if displays.ts ever changes beyond the camera frames.
+for (const [name, f] of Object.entries(FRAMES)) {
+  if (ltR > f.x + f.w || s.lan > f.y + f.h || (name === 'full' && (uw.x - dim < f.x || uw.y - dim < f.y))) {
+    throw new Error(`CrossingFigure: the desk no longer fits FRAMES.${name}; adjust it in src/lib/crossing.ts.`);
+  }
+}
+
+const n = (v: number) => Math.round(v * 100) / 100;
+const vb = (f: { x: number; y: number; w: number; h: number }) => `${f.x} ${f.y} ${f.w} ${f.h}`;
+/** Polyline as an SVG path ("M x y L x y …"). */
+const path = (pts: readonly { x: number; y: number }[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${n(p.x)} ${n(p.y)}`).join('');
+
+// Walls: the parts of each shared edge that are NOT on the seam (dashed; they flash when blocked).
+const walls = [
+  { side: 'uw', x: uwR, from: uw.y, to: y0 }, { side: 'uw', x: uwR, from: y1, to: uwB },
+  { side: 'lt', x: lt.x, from: lt.y, to: y0 }, { side: 'lt', x: lt.x, from: y1, to: ltB },
+].filter((w) => w.to - w.from > 0.01);
+
+// Abstract OS chrome (no logos): a Windows taskbar along the bottom, a macOS menu bar along the top.
+const bar = 15;
+const taskIcons = [-2, -1, 0, 1, 2].map((i) => uwCx + i * 12 - 3.5);
+const menuItems = [{ x: 10, w: 8 }, { x: 24, w: 14 }, { x: 44, w: 11 }, { x: 61, w: 13 }];
+
+// Dimension lines: line, two extension lines and 45° ticks at both ends.
+const tick = 4;
+const hDim = (x1: number, x2: number, y: number, from: number) =>
+  `M${n(x1)} ${n(y)}H${n(x2)}M${n(x1)} ${n(from)}V${n(y - Math.sign(from - y) * 8)}M${n(x2)} ${n(from)}V${n(y - Math.sign(from - y) * 8)}` +
+  `M${n(x1 - tick)} ${n(y + tick)}l${tick * 2} ${-tick * 2}M${n(x2 - tick)} ${n(y + tick)}l${tick * 2} ${-tick * 2}`;
+const vDim = (y1v: number, y2v: number, x: number, from: number) =>
+  `M${n(x)} ${n(y1v)}V${n(y2v)}M${n(from)} ${n(y1v)}H${n(x - Math.sign(from - x) * 8)}M${n(from)} ${n(y2v)}H${n(x - Math.sign(from - x) * 8)}` +
+  `M${n(x - tick)} ${n(y1v + tick)}l${tick * 2} ${-tick * 2}M${n(x - tick)} ${n(y2v + tick)}l${tick * 2} ${-tick * 2}`;
+const dims = [
+  hDim(uw.x, uwR, uw.y - dim, uw.y - 6),
+  vDim(uw.y, uwB, uw.x - dim, uw.x - 6),
+  hDim(lt.x, ltR, lt.y - dim, lt.y - 6),
+  vDim(lt.y, ltB, ltR + dim, ltR + 6),
+].join('');
+
+const trail = path([m.start, m.approach, m.toMac]);
+---
+
+<svg class="xf-defs" aria-hidden="true" width="0" height="0" focusable="false">
+  <g id={`${id}-art`}>
+    {/* Screens */}
+    <rect class="xa-fill" x={n(uw.x)} y={n(uw.y)} width={n(uw.w)} height={n(uw.h)} />
+    <rect class="xa-fill" x={n(lt.x)} y={n(lt.y)} width={n(lt.w)} height={n(lt.h)} />
+    <rect class="xa-bar" x={n(uw.x)} y={n(uwB - bar)} width={n(uw.w)} height={bar} />
+    <rect class="xa-bar" x={n(lt.x)} y={n(lt.y)} width={n(lt.w)} height={9} />
+    <path class="xa-faint" d={`M${n(uw.x)} ${n(uwB - bar)}H${n(uwR)}M${n(lt.x)} ${n(lt.y + 9)}H${n(ltR)}`} />
+    <path
+      class="xa-mark"
+      d={taskIcons.map((x) => `M${n(x)} ${n(uwB - bar / 2 - 3.5)}h7v7h-7z`).join('') +
+        `M${n(uwR - 48)} ${n(uwB - bar / 2)}h18M${n(uwR - 24)} ${n(uwB - bar / 2)}h8` +
+        menuItems.map((i) => `M${n(lt.x + i.x)} ${n(lt.y + 4.5)}h${i.w}`).join('')}
+    />
+    <path class="xa-line" d={`M${n(uwR)} ${n(uw.y)}H${n(uw.x)}V${n(uwB)}H${n(uwR)}M${n(lt.x)} ${n(lt.y)}H${n(ltR)}V${n(ltB)}H${n(lt.x)}M${n(lt.x)} ${n(y0)}V${n(y1)}`} />
+
+    {/* Monitor stand, laptop deck, desk */}
+    <path class="xa-stand" d={`M${n(uwCx - 12)} ${n(uwB)}h24V${n(desk - 4)}h-24z`} />
+    <path class="xa-stand" d={`M${n(uwCx - 80)} ${n(desk - 4)}h160v4h-160z`} />
+    <path class="xa-stand" d={`M${n(lt.x - 10)} ${n(ltB)}H${n(ltR + 10)}L${n(ltR + 6)} ${n(desk)}H${n(lt.x - 6)}z`} />
+    <path class="xa-faint" d={`M${n(ltCx - 16)} ${n(ltB)}v2.5h32v-2.5M${FRAMES.full.x} ${n(desk)}H${FRAMES.full.x + FRAMES.full.w}`} />
+
+    {/* LAN link (the paste packet travels it) */}
+    <path class="xa-lan" d={path(s.lanPath)} />
+
+    {/* Walls (no screen beyond) and the seam (the only place the pointer crosses) */}
+    {walls.map((w) => (
+      <line class:list={['xa-wall', `xa-wall--${w.side}`]} x1={n(w.x)} y1={n(w.from)} x2={n(w.x)} y2={n(w.to)} />
+    ))}
+    <path class="xa-seam-tick" d={`M${n(uwR)} ${n(y0)}H${n(lt.x)}M${n(uwR)} ${n(y1)}H${n(lt.x)}`} />
+    <line class="xa-seam" x1={n(uwR)} y1={n(y0)} x2={n(uwR)} y2={n(y1)} />
+
+    {/* Dimension lines (labels are HTML, EdgeCrossing.astro) */}
+    <path class="xa-dims" d={dims} />
+
+    {/* Trajectory of the crossing: the no-JS frame and the autoplay follow it */}
+    <path class="xa-trail" d={trail} />
+  </g>
+</svg>
+<svg class="xf-svg xf-svg--full" viewBox={vb(FRAMES.full)} aria-hidden="true" focusable="false" style={`aspect-ratio:${FRAMES.full.w}/${FRAMES.full.h}`}>
+  <use href={`#${id}-art`} />
+</svg>
+<svg class="xf-svg xf-svg--crop" viewBox={vb(FRAMES.crop)} aria-hidden="true" focusable="false" style={`aspect-ratio:${FRAMES.crop.w}/${FRAMES.crop.h}`}>
+  <use href={`#${id}-art`} />
+</svg>

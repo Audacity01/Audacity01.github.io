@@ -1,0 +1,100 @@
+/* ToolCell.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
+.cell {
+  padding: 0;
+  vertical-align: top;                /* row headers align their labels to the names (skills-matrix.css) */
+  transition: background-color var(--dur-fast) var(--ease-snap);
+}
+.cell__tools {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cell--shared .cell__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.tool {
+  padding: var(--cell-pad);
+  transition: background-color var(--dur-fast) var(--ease-snap);
+}
+/* The mask clips vertically only (mask rise); the padding keeps descenders clear of the clip edge. */
+.tool__mask {
+  overflow: visible clip;
+  padding-block-end: .12em;
+  margin-block-end: -.12em;
+  font-size: var(--tool-size);
+}
+.tool__name {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.15;                  /* skills-matrix.css (--name-base) aligns row headers and empty cells to it */
+  letter-spacing: -.012em;
+  transition: color var(--dur-fast) var(--ease-snap);
+}
+/* A language-cell name joined by ' & ' ("Automation & scripting", ToolCell): on screen each half is a line of its
+   own, never broken, so the two-line name is the same at every width (it is wider than a language column's --fit,
+   skills-matrix.css). Print sets it in one run, as the CV table's other names. */
+@media screen {
+  .tool__line {
+    display: block;
+    white-space: nowrap;
+  }
+}
+/* DAILY chip and project numbers share one line under the name, so the name always has the full width. */
+.tool__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2xs) var(--sp-xs);
+  margin-block-start: var(--sp-2xs);
+}
+.tool__chip { flex: none; }
+/* In a shared cell each tool is as wide as its name, so the names keep even gaps: the DAILY chip and project
+   numbers under a name add nothing to its width (inline-size containment) and wrap within it, chip above numbers
+   where both don't fit. A meta line wider than its name ('SQL Server' over DAILY and 03.2 · 03.3) set that tool
+   apart, two to four times the gap after any other name, and the row read as two columns. A chip wider than a very
+   short name ('Azure') runs on into the gap after it, below the name line. On screen only: print sets the meta
+   after the name (below). */
+@media screen {
+  .cell--shared .tool__meta { contain: inline-size; }
+}
+
+/* Exploring (no tool today): the name sits in a dashed box, like a part not yet built on a drawing. */
+.tool--exploring .tool__mask {
+  inline-size: fit-content;
+  padding: .2em .45em .28em;
+  margin-block-end: 0;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-chip);
+}
+
+/* Trace (modules/skills.ts), on screen only (a page printed mid-trace prints the plain table): the traced cell, or
+   the traced tool inside a shared cell, gets the tint and a 1 px accent inset outline; its name stays --text while
+   every other tool name, and its DAILY chip, swaps to --text-3 (a token swap, never opacity). */
+@media screen {
+  .cell.is-traced:not(.cell--shared),
+  .cell--shared .tool.is-traced {
+    background-color: var(--tint);
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+  }
+  [data-tracing] .tool__name,
+  [data-tracing] .tool__chip { color: var(--text-3); }
+  [data-tracing] .tool.is-traced .tool__name,
+  [data-tracing] .tool.is-traced .tool__chip { color: var(--text); }
+}
+
+/* Print: a CV table, so the DAILY chip and the project numbers follow the name on its line instead of under it
+   (one line less in every row that has them; skills-matrix.css sets the print sizes). */
+@media print {
+  .tool {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--sp-xs);
+  }
+  .tool__meta { margin-block-start: 0; }
+}
