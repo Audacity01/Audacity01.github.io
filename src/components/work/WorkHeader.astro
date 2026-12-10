@@ -1,0 +1,100 @@
+---
+/**
+ * WorkHeader.astro: the opening of /work/platform/ (docs/DESIGN_SPEC.md Appendix H).
+ *
+ * The mono kicker (employer and years only: client-work timing stays at the year; a list value, set as nowrap items
+ * with the '·' hung before each, so a narrow screen breaks it between items, as the Case studies kicker on home), the
+ * page's only h1 (a plain
+ * heading, balanced, at the section titles' display setting: weight 700, wdth 112.5; not a FittedLine, so no new
+ * metrics), the lead, and the "Case studies at a glance" table (SpecTable). Data: src/data/work-page.ts.
+ *
+ * Grid: Desktop h1 cols 1-11, lead cols 1-8, table cols 4-12 (the content column of the sections below, so its
+ * values start on the same line as theirs). Tablet: lead cols 1-7, table cols 1-8. Mobile: stacked. The h1 steps
+ * down from --step-4 by the viewport, so its longest unbreakable word ("Event-driven", joined by a word joiner)
+ * fits a 320 px screen.
+ */
+import SpecTable from '../case/SpecTable.astro';
+import { copy } from '../../data/copy';
+import { workPage } from '../../data/work-page';
+import { listItems } from '../../lib/derive';
+
+interface Props {
+  /** id of the h1, for the page's aria-labelledby. */
+  titleId: string;
+}
+
+const { titleId } = Astro.props;
+---
+
+<header class="wh grid">
+  <p class="wh__kicker mono-label">{listItems(workPage.kicker).map((item, i) => (
+    <>{i > 0 && <><span class="visually-hidden">,</span> </>}<span class="wh__kicker-item">{item}</span></>
+  ))}</p>
+  <h1 id={titleId} class="wh__title">{workPage.title.text}</h1>
+  <p class="wh__lead">{workPage.lead.text}</p>
+  <SpecTable class="wh__facts" caption={copy.workPage.factsCaption} rows={workPage.facts} />
+</header>
+
+<style is:global>
+  .wh { row-gap: var(--sp-m); }
+  .wh__kicker,
+  .wh__title,
+  .wh__lead,
+  .wh__facts { grid-column: 1 / -1; }
+
+  .wh__kicker {
+    --sep: 2ch;
+    overflow-x: clip;
+    word-spacing: var(--sep);
+    color: var(--text-3);
+  }
+  .wh__kicker-item {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+    word-spacing: normal;
+  }
+  .wh__kicker-item::before {
+    content: '·';
+    content: '·' / '';
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: var(--sep);
+  }
+  .wh__title {
+    max-inline-size: 18ch;
+    margin-block: var(--sp-2xs) var(--sp-xs);
+    font-size: min(var(--step-4), 9.6vw);
+    font-weight: 700;
+    font-stretch: 112.5%;
+    line-height: .98;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+  .wh__lead {
+    max-inline-size: var(--measure-lead);
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+    text-wrap: pretty;
+  }
+  .wh__facts { margin-block-start: var(--sp-l); }
+
+  @media (min-width: 640px) {
+    .wh__lead { grid-column: 1 / span 7; }
+  }
+  @media (min-width: 1024px) {
+    .wh__title { grid-column: 1 / span 11; }
+    .wh__lead { grid-column: 1 / span 8; max-inline-size: 40ch; }
+    .wh__facts { grid-column: 4 / -1; margin-block-start: var(--sp-2xl); }
+  }
+
+  /* Print: the text width is narrow, so the lead and the values run the whole of it (no balancing into short lines). */
+  @media print {
+    .wh__title { max-inline-size: none; }
+    .wh__lead { max-inline-size: none; }
+    .wh__facts { margin-block-start: var(--sp-m); }
+    .wh__facts .spec__v { max-inline-size: none; text-wrap: wrap; }
+  }
+</style>

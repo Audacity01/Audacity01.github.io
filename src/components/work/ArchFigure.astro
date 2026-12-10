@@ -1,0 +1,60 @@
+---
+/**
+ * ArchFigure.astro: one architecture figure of /work/platform/ (Fig. W-1 to W-3; docs/DESIGN_SPEC.md Appendix H,
+ * "Figure system"). Inline SVG built at build time by src/lib/figures/arch.ts; zero runtime JS.
+ *
+ * Markup: a <figure> named by its visible <figcaption> ('FIG. W-1 — …'). Inside it, from 1024 px, the drawing: the
+ * frame layer (24-unit grid, inset frame; plates/frame.ts) and the figure layer, both aria-hidden, the mono FIG. label
+ * (top left) and the stack label (bottom left, where versions may appear) as HTML, crop marks, and an HTML legend
+ * under it (aria-hidden too) that explains only what this figure draws: its edge kinds, its ownership marks, the
+ * unmarked boxes, and its one accent. The drawing is decoration for screen readers: the page's "The figure, step by
+ * step" list, which follows the figure at every width, is its text equivalent, and the only rendering below 1024 px
+ * (the drawing is display: none there, so the figure is its caption alone).
+ *
+ * Motion: the frame develops with the shared reveal (data-reveal="develop"; the drawing is its data-develop-art), as
+ * a case plate does; nothing else moves. Static without JS and under reduced motion.
+ * Print: the drawing and the legend are hidden (data-print="hide"); the caption prints.
+ * Forced colours: lines, boxes, marks and text CanvasText, the accent Highlight (arch-figure.css).
+ * Styles: ./arch-figure.css, imported by the page (inlined there).
+ */
+import CropMarks from '../ui/CropMarks.astro';
+import { copy } from '../../data/copy';
+import type { ArchSpec, Copy } from '../../data/types';
+import { buildArch } from '../../lib/figures/arch';
+import { frameMarkup, VIEWBOX } from '../../lib/plates/frame';
+
+interface Props {
+  spec: ArchSpec;
+  caption: Copy;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { spec, caption, class: className, ...rest } = Astro.props;
+const figure = buildArch(spec);
+const { legend } = figure;
+const viewBox = `0 0 ${VIEWBOX.case.w} ${VIEWBOX.case.h}`;
+const t = copy.workPage.legend;
+if (legend.kinds.includes('trace')) throw new Error(`Figure ${spec.id}: trace edges need a legend line in copy.workPage.legend.`);
+const kinds = legend.kinds.map((kind) => ({ kind, text: kind === 'call' ? t.call : t.message }));
+---
+
+<figure class:list={['arch', className]} data-arch={spec.id} {...rest}>
+  <div class="arch__plate" aria-hidden="true" data-print="hide">
+    <div class="arch__frame" data-reveal="develop">
+      <svg class="arch__base" viewBox={viewBox} aria-hidden="true" set:html={frameMarkup('case')} />
+      <svg class="arch__art" viewBox={viewBox} aria-hidden="true" data-develop-art set:html={figure.markup} />
+      <span class="arch__label arch__label--fig mono-label">FIG. {spec.id}</span>
+      <span class="arch__label arch__label--stack mono-label">{spec.stackLabel}</span>
+    </div>
+    <CropMarks />
+  </div>
+  <ul class="arch__legend mono-label" aria-hidden="true" data-print="hide">
+    {kinds.map((k) => <li class:list={['arch__key', `arch__key--${k.kind}`]}>{k.text}</li>)}
+    {legend.mine && <li class="arch__key arch__key--mine">{t.mine}</li>}
+    {legend.contributed && <li class="arch__key arch__key--contributed">{t.contributed}</li>}
+    {legend.unmarked && (legend.mine || legend.contributed) && <li class="arch__key arch__key--none">{t.none}</li>}
+    <li class:list={['arch__key', `arch__key--accent-${legend.accent}`]}>{spec.accentLabel}</li>
+  </ul>
+  <figcaption class="arch__cap"><span class="arch__fig">FIG. {spec.id} —</span> {caption.text}</figcaption>
+</figure>

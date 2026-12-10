@@ -8,8 +8,10 @@
  *    entries), each an <ol> of <li><article> (TimelineEntry). Today: the résumé's two jobs and the degree.
  *    Placeholder entries are visible only in dev or with PUBLIC_SHOW_PLACEHOLDERS=1; derive.ts never reads the
  *    environment, this component decides.
- * 3. With no visible entries: the Now ledger alone. Its WORK row then links the work history on LinkedIn (and the
- *    résumé when profile.resumeUrl is set), so nothing follows it: no rail, no carriage, and no section motion: the
+ * 3. WorkCases: the Case studies block (#work, Appendix H): an h3, the platform's shape (Fig. 02) and one h4 row per
+ *    published case study (src/data/work.ts). It renders when a case is published, with or without a record.
+ * 4. With no visible entries: the Now ledger (and the case studies). Its WORK row then links the work history on
+ *    LinkedIn (and the résumé when profile.resumeUrl is set): no rail, no carriage, and no section motion: the
  *    section names experience.motion.ts only when the record renders, so the runtime never fetches a chunk that
  *    would find nothing to do (§8).
  *
@@ -31,12 +33,13 @@
  *   --head-anchor   a group heading's first-line centre, from its top (half of 1.15 x --step-2); the rail starts
  *                   here, so the carriage's resting place is --rail-top + --entry-anchor - --head-anchor
  *
- * Styles: ../experience/now-panel.css (deferred stylesheet) and ./experience-record.css, shipped only when the
- * record renders (styles/deferred/home-record.css, spec §8).
+ * Styles: ../experience/now-panel.css, work-cases.css and signal-path.css (deferred stylesheet) and
+ * ./experience-record.css, shipped only when the record renders (styles/deferred/home-record.css, spec §8).
  */
 import SectionShell from '../ui/SectionShell.astro';
 import NowPanel from '../experience/NowPanel.astro';
 import TimelineEntry from '../experience/TimelineEntry.astro';
+import WorkCases from '../experience/WorkCases.astro';
 import { copy } from '../../data/copy';
 import { visibleTimeline } from '../../lib/derive';
 
@@ -47,7 +50,7 @@ const groups = (['work', 'education'] as const)
 const first = groups[0]?.entries[0];
 ---
 
-<SectionShell id="experience" motion={first ? 'experience' : undefined} cv={[3252, 2214]}>
+<SectionShell id="experience" motion={first ? 'experience' : undefined} cv={[5287, 3412]}>
   <div class="exp grid">
     <NowPanel align={first ? 'record' : 'titles'} />
     {first && (
@@ -68,5 +71,6 @@ const first = groups[0]?.entries[0];
         ))}
       </div>
     )}
+    <WorkCases />
   </div>
 </SectionShell>

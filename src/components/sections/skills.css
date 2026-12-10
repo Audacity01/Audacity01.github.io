@@ -56,7 +56,7 @@
   text-decoration-color: var(--line-strong);
   text-underline-offset: .25em;
 }
-/* Project numbers appear only in the table, so their key is shown only with it. */
+/* Case study and project numbers appear only in the table, so their key is shown only with it. */
 .legend__item--refs { display: none; }
 
 /* ---- Tablet: legend | Trace side by side above the table ---- */
@@ -103,9 +103,13 @@
         The legend is one compact row (its keys share one line, as a table key does), so the caption and the
         table's first rows fit under it on the page. ---- */
 @media print {
+  /* Block flow on paper: Chrome honours break-after: avoid between blocks, not between grid rows, so the section
+     head, legend, FIG. 03 caption and the table's first row share a page (the head never ends a page alone). */
+  .skills { display: block; }
   .skills__aside {
     display: block;
     position: static;
+    margin-block-end: var(--sp-l);
     break-inside: avoid;
     break-after: avoid;
   }
@@ -116,4 +120,7 @@
     break-inside: avoid;
   }
   .legend__item { display: flex; }
+  /* The legend and the FIG. 03 caption say what the deck says; on paper the deck goes (as Experience's and
+     Projects'), so the CV keeps to 3 A4 pages with the case-study numbers in the table. */
+  #skills .section__deck { display: none; }
 }

@@ -4,8 +4,10 @@
  *
  * Renders the <td> for one derive.matrix() cell:
  * - each tool: its name (Mona --step-2, 600; the weight never animates), an optional DAILY chip and a refs line of
- *   project numbers linking to #project-<slug>, each named fill(copy.skills.refName) ("MouseBridge, project 04.1")
- *   and showing the project's name on hover and keyboard focus (data-name, a CSS tooltip in skills-matrix.css);
+ *   the numbers of the case studies (02.n, linking up to #work-<slug>) and side projects (04.n, down to
+ *   #project-<slug>) that use it (derive.workItems()), each named derive.refName() ("Care-plan service, case study
+ *   02.1", "MouseBridge, project 04.1") and showing that name on hover and keyboard focus (data-name, a CSS tooltip in
+ *   skills-matrix.css);
  * - a language-cell name joined by ' & ' ("Automation & scripting") is two .tool__line spans, broken after the
  *   '&' (tool-cell.css): it is wider than the one-line budget of a language column (--fit, skills-matrix.css);
  * - a shared layer is ONE cell spanning every language column (colspan), listing its tools side by side;
@@ -14,7 +16,8 @@
  *   a 24 x 1 px --line-strong rule where a tool name would start (skills-matrix.css clips the dot inside it).
  *
  * Hooks: [data-tool] on each tool and [data-cell-lang] on the td (Trace, modules/skills.ts); [data-ref] on each ref
- * (Trace lights the traced project's numbers); [data-rise] / [data-rise-after] (skills.motion.ts mask rise).
+ * (Trace lights the traced item's numbers). The cells have no motion of their own: skills.motion.ts only draws the
+ * table's rules (Appendix H: Skills is the quiet section between §02 and §04).
  * Exploring tools sit in a dashed box (legend: dashed = exploring). Refs styles live in SkillsMatrix (.ref), which
  * also renders the language refs in the header band.
  *
@@ -22,7 +25,7 @@
  */
 import Chip from '../ui/Chip.astro';
 import { copy } from '../../data/copy';
-import { fill, type MatrixCell } from '../../lib/derive';
+import { refName, type MatrixCell } from '../../lib/derive';
 
 interface Props {
   cell: MatrixCell;
@@ -52,14 +55,14 @@ const lines = (label: string) => {
     <List class="cell__tools" role={many ? 'list' : undefined}>
       {cell.tools.map((tool) => (
         <Item class:list={['tool', `tool--${tool.status}`]} data-tool={tool.id}>
-          <p class="tool__mask"><span class="tool__name" data-rise>{lines(tool.label)?.map((line, i) => <>{i > 0 && ' '}<span class="tool__line">{line}</span></>) ?? tool.label}</span></p>
+          <p class="tool__mask"><span class="tool__name">{lines(tool.label)?.map((line, i) => <>{i > 0 && ' '}<span class="tool__line">{line}</span></>) ?? tool.label}</span></p>
           {(tool.status === 'daily' || tool.refs.length > 0) && (
-            <p class="tool__meta" data-rise-after>
+            <p class="tool__meta">
               {tool.status === 'daily' && <Chip class="tool__chip" label={dailyLabel} tone="daily" />}
               {tool.refs.length > 0 && (
                 <span class="refs">
-                  {tool.refs.map((project, i) => (
-                    <span class="refs__item">{i > 0 && <span class="refs__sep" aria-hidden="true">·</span>}<a class="ref" href={`#project-${project.slug}`} aria-label={fill(copy.skills.refName, { name: project.name, index: project.index })} data-ref={project.slug} data-name={project.short ?? project.name}>{project.index}</a></span>
+                  {tool.refs.map((item, i) => (
+                    <span class="refs__item">{i > 0 && <span class="refs__sep" aria-hidden="true">·</span>}<a class="ref" href={item.href} aria-label={refName(item)} data-ref={item.slug} data-name={item.name}>{item.index}</a></span>
                   ))}
                 </span>
               )}

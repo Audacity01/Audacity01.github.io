@@ -16,6 +16,8 @@
 @import "../../components/sections/about.css";
 @import "../../components/sections/contact.css";
 @import "../../components/experience/now-panel.css";
+@import "../../components/experience/signal-path.css";
+@import "../../components/experience/work-cases.css";
 @import "../../components/projects/stack-chips.css";
 @import "../../components/projects/brief-row.css";
 @import "../../components/projects/feature-spread.css";

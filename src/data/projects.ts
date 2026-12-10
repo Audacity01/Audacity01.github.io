@@ -41,18 +41,12 @@ export const projects = [
       // 'Latest release' is NOT stored here: derive.projectFacts() appends it from caseStudies.mousebridge.releases[0].
     ],
   },
-  // A brief: its one-liner, stack and repository (BriefRow). Derived from the public README
-  // (github.com/Audacity01/indian-banquet-tracker, read 2026-12-09).
-  { slug: 'indian-banquet-tracker', index: '04.2', name: 'Indian Banquet Tracker', tier: 'brief',
-    what: 'Full-\u2060stack banquet bidding tracker', stack: ['React', 'FastAPI', 'SQL Server'],
-    uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'],
-    links: { repo: 'https://github.com/Audacity01/indian-banquet-tracker' }, cover: { motif: 'bids' } },
   // The brief names are read from each repository's name (its slug, shown under the name in BriefRow), and each
   // `what` from its README and file tree (read 2026-12-09). Owner to approve.
-  { slug: 'cli-tools-dotnet', index: '04.3', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
+  { slug: 'cli-tools-dotnet', index: '04.2', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
     what: 'A JSON formatter, a CSV and JSON converter, a Base64 encoder and a text replacer', stack: ['.NET'], uses: ['csharp', 'dotnet'],
     links: { repo: 'https://github.com/Audacity01/cli-tools-dotnet' }, cover: { motif: 'pipe' } },
-  { slug: 'dotnet-toolbox', index: '04.4', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
+  { slug: 'dotnet-toolbox', index: '04.3', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
     what: 'Reusable .NET utility classes and extension methods', stack: ['C#'], uses: ['csharp', 'dotnet'],
     links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' }, cover: { motif: 'pegboard' } },
 ] as const satisfies readonly Project[];
@@ -76,4 +70,12 @@ export const heldProjects = [
     links: {},
     linkWithheld: 'Repository link withheld until the owner fixes an issue in that repository (audit r3-1). Restore links.repo, then delete this field.',
     cover: { motif: 'ledger' } },
+  // A brief: its one-liner, stack and repository (BriefRow). Derived from the public README
+  // (github.com/Audacity01/indian-banquet-tracker, read 2026-12-09). Held back for the home page's byte budget: the
+  // case studies took the settled transfer past its gate, and this brief is the second step of the agreed cut order
+  // (DESIGN_SPEC Appendix H rc-9). It returns as 04.4 (after CLI Tools and .NET Toolbox) when there is room.
+  { slug: 'indian-banquet-tracker', index: '', name: 'Indian Banquet Tracker', tier: 'brief',
+    what: 'Full-\u2060stack banquet bidding tracker', stack: ['React', 'FastAPI', 'SQL Server'],
+    uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'],
+    links: { repo: 'https://github.com/Audacity01/indian-banquet-tracker' }, cover: { motif: 'bids' } },
 ] as const satisfies readonly Project[];

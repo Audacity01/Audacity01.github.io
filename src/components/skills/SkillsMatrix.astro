@@ -6,11 +6,13 @@
  * one of the two is ever in the accessibility tree). Print always uses the table: data-print="show" on the element
  * the screen media query hides.
  *
- * Header band: the language names (C# carries its DAILY chip), then a "Used in" row with each language's project
- * numbers. The refs sit in their own row, under a row header, so a screen reader announces a short column header
- * ("C# Daily") rather than every project name on each column change. Every project number (here and in ToolCell)
- * keeps its aria-label and shows the project's short name in a tooltip on hover and keyboard focus (data-name; CSS
- * only, .ref::after in skills-matrix.css).
+ * Header band: the language names (C# carries its DAILY chip), then a "Used in" row with each language's case study
+ * and project numbers. The refs sit in their own row, under a row header, so a screen reader announces a short column
+ * header ("C# Daily") rather than every name on each column change. Refs come from derive.workItems(): the published
+ * case studies (02.n, linking up to #work-<slug> in §02) and the side projects (04.n, down to #project-<slug>). Every
+ * number (here and in ToolCell) is named by derive.refName() ("Care-plan service, case study 02.1", "MouseBridge,
+ * project 04.1") and shows the name in a tooltip on hover and keyboard focus (data-name; CSS only, .ref::after in
+ * skills-matrix.css).
  *
  * Rows are top-aligned in every engine: each row header's padding sets its label's first baseline on the row's first
  * tool name, from Mona's metrics (--asc / --desc on the table, from type-metrics.json) and JetBrains Mono's. An empty
@@ -36,7 +38,7 @@ import { copy } from '../../data/copy';
 import { nav } from '../../data/site';
 import { tools } from '../../data/skills';
 import type { Tool } from '../../data/types';
-import { fill, languageRefs, matrix } from '../../lib/derive';
+import { languageRefs, matrix, refName } from '../../lib/derive';
 import { verticalVars } from '../../lib/metrics';
 
 interface Props {
@@ -87,8 +89,8 @@ const labelParts = (label: string) => {
         ) : (
           <td class="matrix__lang-refs" data-cell-lang={l.id}>
             <p class="refs">
-              {l.refs.map((project, i) => (
-                <span class="refs__item">{i > 0 && <span class="refs__sep" aria-hidden="true">·</span>}<a class="ref" href={`#project-${project.slug}`} aria-label={fill(copy.skills.refName, { name: project.name, index: project.index })} data-ref={project.slug} data-name={project.short ?? project.name}>{project.index}</a></span>
+              {l.refs.map((item, i) => (
+                <span class="refs__item">{i > 0 && <span class="refs__sep" aria-hidden="true">·</span>}<a class="ref" href={item.href} aria-label={refName(item)} data-ref={item.slug} data-name={item.name}>{item.index}</a></span>
               ))}
             </p>
           </td>

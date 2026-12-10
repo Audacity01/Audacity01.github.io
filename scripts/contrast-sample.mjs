@@ -4,7 +4,7 @@
  *
  * Usage (against a running server):
  *   node scripts/contrast-sample.mjs [baseUrl] [--only=320,1280] [--editions=ink,paper]
- *                                    [--regions=header,hero,plates,demo,contact] [--percentile=1] [--shots]
+ *                                    [--regions=header,hero,plates,demo,contact,figures] [--percentile=1] [--shots]
  *
  * For every visible text element in the header (at the top and scrolled over the masthead), the hero, the plates,
  * the demo figure and the contact panel, in both editions at 320, 375, 768, 1280 and 2560:
@@ -25,6 +25,12 @@
  * is injected before first paint, so the check holds whether or not the hero reads the flag: the spec's rule
  * (`animation-play-state: paused; animation-delay: -550ms`) on `.hero__scan`, and on the hero's actual scan
  * element `.mast-scan` (only animated until html.mast-done) the mid-pass frame itself (visible, translateX(0)).
+ *
+ * Figures (`figures`): the architecture figures of /work/platform/ (DESIGN_SPEC Appendix H rw-3), sampled the same way
+ * on that page at 1024 and 1440 (the drawings show from 1024; with --only, the given widths from 1024 up) in both
+ * editions: every SVG label (box labels, sub-labels, edge labels), the HTML labels on the plate (FIG. W-n, the stack
+ * label), the legend and the caption. SVG text is judged by its fill and its CSS font size (user units), so every
+ * label needs 4.5:1.
  *
  * Contact panel (.on-accent) matrix, §3.1.2a:
  *   - every text element at rest; buttons (CopyButton, Résumé) again under hover (fine-pointer widths, >= 1024);
@@ -47,15 +53,19 @@ import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
-  console.log('node scripts/contrast-sample.mjs [baseUrl] [--only=320,1280] [--editions=ink,paper] [--regions=header,hero,plates,demo,contact] [--percentile=1] [--shots]');
+  console.log('node scripts/contrast-sample.mjs [baseUrl] [--only=320,1280] [--editions=ink,paper] [--regions=header,hero,plates,demo,contact,figures] [--percentile=1] [--shots]');
   process.exit(0);
 }
 const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const list = (v) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : null);
 const BASE = (args.find((a) => /^https?:\/\//.test(a)) ?? 'http://localhost:4321/').replace(/\/?$/, '/');
 const WIDTHS = [320, 375, 768, 1280, 2560];
-const REGIONS = ['header', 'hero', 'plates', 'demo', 'contact'];
-const widths = list(opt('only'))?.map(Number).filter((n) => n > 0) ?? WIDTHS;
+const REGIONS = ['header', 'hero', 'plates', 'demo', 'contact', 'figures'];
+const ONLY = list(opt('only'))?.map(Number).filter((n) => n > 0) ?? null;
+const widths = ONLY ?? WIDTHS;
+/** The figures region: /work/platform/, where the drawings show from 1024 px. */
+const FIGURES_PAGE = '/work/platform/';
+const figureWidths = ONLY ? ONLY.filter((w) => w >= 1024) : [1024, 1440];
 const editions = list(opt('editions')) ?? ['ink', 'paper'];
 const regions = list(opt('regions')) ?? REGIONS;
 const PERCENTILE = Math.min(10, Math.max(0, Number(opt('percentile') ?? 1)));
@@ -92,6 +102,7 @@ const ROOTS = {
   plates: '.plate',
   demo: 'figure.xing',
   contact: '#contact, .on-accent',
+  figures: 'figure.arch',
 };
 /** Scan light at the middle of its one 1100 ms pass (§6.2.5), the `?freeze=scan` state. */
 const FREEZE_CSS = `
@@ -580,9 +591,10 @@ try {
     await ctx.close();
     if (!ok) { console.error(`No site at ${BASE}. Build and start the preview first: npm run build && npx astro preview`); setupError = true; }
   }
-  for (const edition of setupError ? [] : editions) {
+  const homeRegions = regions.filter((r) => r !== 'figures');
+  for (const edition of setupError || !homeRegions.length ? [] : editions) {
     for (const width of widths) {
-      run = { edition, width, samples: [], marks: [], notes: [], failures: [] };
+      run = { edition, width, page: '/', samples: [], marks: [], notes: [], failures: [] };
       report.runs.push(run);
       const fine = width >= 1024;
       const ctx = await browser.newContext({
@@ -626,7 +638,7 @@ try {
         await page.addStyleTag({ content: HIDE_CSS });
         let next = 1;
         const marked = {};
-        for (const region of regions) {
+        for (const region of homeRegions) {
           const m = await page.evaluate(inPageMark, { selector: ROOTS[region], start: next });
           next = m.next;
           marked[region] = m.ids;
@@ -672,6 +684,55 @@ try {
       }
       const worst = [...run.samples].sort((a, b) => a.ratio / a.need - b.ratio / b.need)[0];
       console.log(`  ${run.samples.length} text samples, ${run.marks.length} marks, scan: ${run.scan ?? 'n/a'}${worst ? `; tightest "${worst.text}" ${worst.ratio}:1 (needs ${worst.need}) on ${worst.bg}` : ''}`);
+    }
+  }
+  // The architecture figures of /work/platform/ (from 1024 px).
+  for (const edition of setupError || !regions.includes('figures') ? [] : editions) {
+    for (const width of figureWidths) {
+      run = { edition, width, page: FIGURES_PAGE, samples: [], marks: [], notes: [], failures: [] };
+      report.runs.push(run);
+      const ctx = await browser.newContext({ viewport: { width, height: heightFor(width) }, deviceScaleFactor: 1, reducedMotion: 'no-preference' });
+      await ctx.addInitScript((edition) => {
+        try {
+          if (edition === 'paper') localStorage.setItem('edition', 'paper'); else localStorage.removeItem('edition');
+          localStorage.removeItem('motion');
+        } catch { /* storage blocked */ }
+      }, edition);
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(firstLine(e)));
+      console.log(`\n== ${edition} ${width} ${FIGURES_PAGE}`);
+      try {
+        await page.goto(urlOf(FIGURES_PAGE), { waitUntil: 'networkidle' });
+        await page.waitForFunction(() => document.documentElement.classList.contains('fonts-ready'), null, { timeout: 5000 }).catch(() => note('fonts-ready not set within 5 s'));
+        await page.waitForFunction(() => { const h = document.documentElement; return h.classList.contains('motion-ready') || h.classList.contains('motion-failed') || h.dataset.motion !== 'full'; }, null, { timeout: 10000, polling: 100 })
+          .catch(() => note('motion-ready not reached within 10 s'));
+        // Scroll through once, so every figure's develop reveal has run before any label is marked.
+        await page.evaluate(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          const step = Math.max(160, Math.round(innerHeight * 0.7));
+          for (let y = 0, i = 0; y < document.documentElement.scrollHeight - innerHeight && i < 250; y += step, i++) {
+            window.scrollTo({ top: y, behavior: 'instant' });
+            await wait(150);
+          }
+          await wait(1800);
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          await wait(600);
+        });
+        const html = await page.evaluate(() => document.documentElement.dataset.edition);
+        if (html !== edition) fail(`[${edition} ${width} figures] html[data-edition] is "${html}"`);
+        await page.addStyleTag({ content: HIDE_CSS });
+        const m = await page.evaluate(inPageMark, { selector: ROOTS.figures, start: 1 });
+        if (!m.roots) fail(`[${edition} ${width} figures] no ${ROOTS.figures} on ${FIGURES_PAGE}`);
+        else await sampleRegion(page, 'figures', m.ids);
+        for (const e of errors) fail(`[${edition} ${width} figures] page error: ${e}`);
+      } catch (e) {
+        fail(`[${edition} ${width} figures] run failed: ${firstLine(e)}`);
+      } finally {
+        await ctx.close();
+      }
+      const worst = [...run.samples].sort((a, b) => a.ratio / a.need - b.ratio / b.need)[0];
+      console.log(`  ${run.samples.length} text samples${worst ? `; tightest "${worst.text}" ${worst.ratio}:1 (needs ${worst.need}) on ${worst.bg}` : ''}`);
     }
   }
 } finally {

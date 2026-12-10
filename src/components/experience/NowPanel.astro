@@ -2,9 +2,10 @@
 /**
  * NowPanel.astro: the "Now" ledger that opens §02 Record (docs/DESIGN_SPEC.md §6.7).
  *
- * An h3 (`now.heading`), then a <dl> of labelled rows in the order of the section deck ("What I work on now, then my
- * roles and education"): WORK (the current job; the work history on LinkedIn only while the timeline has no real
- * entry; the Résumé button when profile.resumeUrl is set), FOCUS and BUILDING (the side project).
+ * An h3 (`now.heading`), then a <dl> of labelled rows in the order of the section deck ("What I work on now, my
+ * roles and education, and case studies from my client work"): WORK (the current job; the work history on LinkedIn
+ * only while the timeline has no real entry; the link down to the Case studies block, #work, while a case study is
+ * published; the Résumé button when profile.resumeUrl is set), FOCUS and BUILDING (the side project).
  * Each row is a <div> holding a dt (the label,
  * copy.experience.nowRows) and a dd (the row's text and/or links). Every string comes from src/data/experience.ts
  * and copy.ts. External links are ArrowLinks that print their URL (`data-print-url`, §6.12); an in-page link's arrow

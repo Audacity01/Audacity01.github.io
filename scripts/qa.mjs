@@ -11,7 +11,7 @@
  *   --external  also fetch external links (they must answer < 400). A network error, a timeout or a 5xx is retried
  *               twice (1 s, then 3 s later); LinkedIn's 999, any 429 and a timeout that persists count as unknown
  *               (a note, not a failure); 404, 410 and every other status of 400 or more fail
- *   --only      limit the width lists of viewports, axe, overflow, keyboard, forced, nojs, reduced and budget to these widths
+ *   --only      limit the width lists of viewports, figures, axe, overflow, keyboard, forced, nojs, reduced and budget to these widths
  *   --checks    run only these check groups; --skip leaves groups out
  *   --jobs      parallel browser contexts for the axe and overflow matrices (default 4)
  *
@@ -20,14 +20,20 @@
  *              snapshots of every page in both editions at 375 and 1440 (qa/screenshots/, for human review);
  *              short landscape phones (568x320, 667x320, 812x330, 844x340, touch): at scroll 0 the hero's primary
  *              CTA is wholly visible below the fixed header
+ *   figures    /work/platform/ at 375, 768, 1024 and 1440: one figure.arch per published case study in its
+ *              section#<slug> (none for a held case), each with exactly one accent; from 1024 the drawing
+ *              (aria-hidden, no id, no filter) and the legend show; below 1024 they don't; at every width the
+ *              caption and the step list the figure names in aria-describedby show
  *   axe        axe-core (wcag2a/aa, 21a/aa, 22aa, best-practice) on every page x 8 widths x Ink/Paper x full/reduced
  *              motion, after a scroll-through and a 1.5 s settle; console, overflow and visibility on every run
  *   overflow   no horizontal overflow at 320-2560, at 200% (640 @ DPR 2) and 400% zoom (320 @ DPR 4), every page
  *   links      every internal anchor resolves on every page; internal URLs answer 200 with a trailing slash;
  *              same-tab links; no duplicate ids; external links with --external
- *   seo        title, description, canonical (absent on 404), og:image 1200x630, JSON-LD (softwareVersion ==
- *              releases[0]), one h1, heading levels, no positive tabindex, robots.txt, sitemap-index.xml listing
- *              every case page, noindex on 404
+ *   seo        title, description, canonical (absent on 404), og:image 1200x630, JSON-LD (on a project's case page
+ *              SoftwareApplication with softwareVersion == releases[0]; on /work/platform/ a TechArticle whose
+ *              headline is the h1 and whose description is the meta description, naming no held case study), one
+ *              h1, heading levels, no positive tabindex, robots.txt, sitemap-index.xml listing every case page and
+ *              /work/platform/, noindex on 404
  *   notfound   /does-not-exist/ and /a/b/c/ answer 404 with the 404 page, root-absolute assets, no motion bundle
  *   reduced    OS reduce and the Motion toggle: all content visible, no motion/Lenis chunk, no running animation,
  *              nothing moving on its own, scroll-behavior auto; on / (with clipboard permissions) the demo's static
@@ -57,13 +63,17 @@
  *              the main.ts backstop still sets fonts-ready with the head script's detection stubbed out
  *   transfer   §8 budgets: before-load transfer <= 135 KB (375x667 mobile UA, cold cache; the margin left is printed
  *              and recorded), HTML and inline CSS gzip, head inline JS, tier-1 JS, JS after a full scroll, font
- *              sizes, first-load images
+ *              sizes, first-load images; the HTML of /work/platform/ <= 30 KB gzip
  *   print      emulateMedia('print') at 1440 and 375 in both editions plus page.pdf(A4): no accent colour,
  *              external URLs printed, data-print contract, skills table, the project list (every project in
  *              src/data with its URL; a project whose link is withheld, with no repo or releases URL, prints
- *              without one), <= 3 pages; every page's PDF names the owner, e-mail and URL (print colophon), has no
- *              overprinted text, and no 'FIG.' caption split over two pages; on / the Skills caption (FIG. 03)
- *              shares its page with the table's first row (text lines read back from the PDF itself)
+ *              without one), the case-study list (one line per published case study, with the URL of its section
+ *              on /work/platform/), <= 3 pages; /work/platform/ in both editions at 1440 and 375: drawings,
+ *              legends, Fig. W-0 and running heads not printed, captions and step lists printed, <= 6 pages; every
+ *              page's PDF names the owner, e-mail and URL (print colophon), has no overprinted text, no 'FIG.'
+ *              caption split over two pages and no section head ([data-print="keep"]) at the foot of a page; on /
+ *              the Skills caption (FIG. 03) shares its page with the table's first row (text lines read back from
+ *              the PDF itself)
  *   firefox    Firefox, home at 1440, full motion, ?qa=1: after motion-ready, PageDown through the page, then End
  *              and Home; any console warning or error fails (a scroll-linked positioning effect, for one). Then
  *              cold loads at 1440 and 375 (a fresh context each) that scroll straight after `load`, before
@@ -81,7 +91,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { constants as zlibConstants, gzipSync, inflateSync } from 'node:zlib';
 
-const GROUPS = ['viewports', 'axe', 'overflow', 'links', 'seo', 'notfound', 'reduced', 'toggle', 'coarse', 'budget', 'nojs', 'keyboard', 'focusview', 'forced', 'fonts', 'transfer', 'print', 'firefox'];
+const GROUPS = ['viewports', 'figures', 'axe', 'overflow', 'links', 'seo', 'notfound', 'reduced', 'toggle', 'coarse', 'budget', 'nojs', 'keyboard', 'focusview', 'forced', 'fonts', 'transfer', 'print', 'firefox'];
 
 // ---------- CLI ----------
 const args = process.argv.slice(2);
@@ -135,7 +145,14 @@ const EDITIONS = ['ink', 'paper'];
 const BUDGET = {
   beforeLoad: 135_000, html: 36_000, inlineCss: 16_000, headJs: 1_500, tier1Js: 10_000, jsTotal: 90_000,
   mona: 64_000, mono: 16_000, grain: 3_000, fontFiles: 2, fontsReadyMs: 5_000, scrollTriggers: 8, splits: 4, printPages: 3, longTaskMs: 50,
+  /** /work/platform/ (DESIGN_SPEC Appendix H rw-4): its document, gzip -9 (inline CSS and the figure drawings in it),
+   *  and its printed pages. */
+  workHtml: 30_000, workPrintPages: 6,
 };
+/** The client case studies' depth page (seo.WORK_PAGE_PATH; loadData() reads it from src/lib/seo.ts). */
+const WORK_PAGE = '/work/platform/';
+/** figures: widths for /work/platform/ (the drawings show from 1024). */
+const FIGURE_WIDTHS = [375, 768, 1024, 1440];
 /** Tier-2 chunks (Vite names them after their entry modules). Reduced motion and the 404 page must request neither. */
 const MOTION_CHUNK = /\/_astro\/(?:(?:motion|gsap|ScrollTrigger|SplitText|smooth-scroll)[^/]*|[^/]*\.motion\.[^/]*)\.js(?:[?#]|$)/i;
 const LENIS_CHUNK = /\/_astro\/[^/]*lenis[^/]*\.js(?:[?#]|$)/i;
@@ -610,6 +627,38 @@ function inPageMutations(ms) {
   });
 }
 
+/**
+ * seo on /work/platform/: its TechArticle node (seo.techArticleLd()). headline = the h1's text (word joiners
+ * dropped), description = the meta description = derive.workPageDescription() (it names no held case study), url =
+ * the canonical, author = the owner, isPartOf = the WebSite node, `about` and `keywords` set, and no dates (client
+ * work is dated by the year in the page's kicker only).
+ */
+function techArticle(label, d, nodes, data) {
+  const plain = (t) => String(t ?? '').replace(/[\u2060\u00AD]/g, '').replace(/\s+/g, ' ').trim();
+  const art = nodes.find((n) => [n['@type']].flat().includes('TechArticle'));
+  if (!art) { fail(`${label} JSON-LD has no TechArticle node`); return; }
+  if (nodes.some((n) => [n['@type']].flat().includes('SoftwareApplication'))) fail(`${label} JSON-LD has a SoftwareApplication node (this page is an article, not software)`);
+  if (plain(art.headline) !== plain(d.h1[0])) fail(`${label} TechArticle.headline "${art.headline}" is not the h1 "${plain(d.h1[0])}"`);
+  if (plain(art.description) !== plain(d.description)) fail(`${label} TechArticle.description is not the meta description`);
+  if (data && plain(art.description) !== plain(data.work.description)) fail(`${label} TechArticle.description is not derive.workPageDescription()`);
+  for (const held of data?.work.held ?? []) {
+    for (const name of held.names) {
+      for (const [what, text] of [['meta description', d.description], ['TechArticle.description', art.description]]) {
+        if (plain(text).toLowerCase().includes(name.toLowerCase())) fail(`${label} the ${what} names the held case study "${name}"`);
+      }
+    }
+  }
+  const canonical = d.canonicals[0] ? new URL(d.canonicals[0], BASE).href : null;
+  if (art.url !== `${SITE_ORIGIN}${data?.work.path ?? WORK_PAGE}` || (canonical && art.url !== canonical)) fail(`${label} TechArticle.url ${art.url} is not the canonical URL`);
+  if (!art.author?.name || (data?.profile?.name && art.author.name !== data.profile.name)) fail(`${label} TechArticle.author does not name the owner (${JSON.stringify(art.author)})`);
+  const websiteId = data?.work.websiteId ?? `${SITE_ORIGIN}/#website`;
+  if (art.isPartOf?.['@id'] !== websiteId) fail(`${label} TechArticle.isPartOf is not the WebSite node ${websiteId}`);
+  if (!Array.isArray(art.about) || !art.about.length || art.about.some((a) => !a?.name)) fail(`${label} TechArticle.about is not a list of named things`);
+  if (typeof art.keywords !== 'string' || !art.keywords.trim()) fail(`${label} TechArticle.keywords is missing`);
+  const dated = Object.keys(art).filter((k) => /^date|Date$|^temporal/i.test(k));
+  if (dated.length) fail(`${label} TechArticle carries dates (${dated.join(', ')}): client work is dated by year only, in the kicker`);
+}
+
 // ---------- Shared crawl (links, seo, notfound) ----------
 let crawlCache = null;
 async function crawlPages(browser, pages) {
@@ -665,13 +714,26 @@ async function crawlOne(page, path) {
  */
 async function loadData() {
   try {
-    const [{ projects }, { caseStudies }, { profile }] = await Promise.all([
+    const [{ projects }, { caseStudies }, { profile }, { workCases }, derive, seo] = await Promise.all([
       import(new URL('../src/data/projects.ts', import.meta.url).href),
       import(new URL('../src/data/case-studies/index.ts', import.meta.url).href),
       import(new URL('../src/data/profile.ts', import.meta.url).href),
+      import(new URL('../src/data/work.ts', import.meta.url).href),
+      import(new URL('../src/lib/derive.ts', import.meta.url).href),
+      import(new URL('../src/lib/seo.ts', import.meta.url).href),
     ]);
     const casePaths = projects.filter((p) => p.caseStudy && caseStudies[p.caseStudy]).map((p) => `/work/${caseStudies[p.caseStudy].slug}/`);
-    return { projects, caseStudies, casePaths, profile };
+    // The client case studies (src/data/work.ts): a published one has a row on / and a section on the depth page;
+    // a held one appears nowhere.
+    const plain = (t) => String(t).replace(/[\u2060\u00AD]/g, '');
+    const work = {
+      path: seo.WORK_PAGE_PATH,
+      description: derive.workPageDescription(),
+      websiteId: seo.WEBSITE_ID,
+      published: derive.publishedCases().map((c) => ({ slug: c.slug, index: c.index, title: plain(c.title.text) })),
+      held: workCases.filter((c) => c.hold).map((c) => ({ slug: c.slug, names: [plain(c.name), plain(c.short)] })),
+    };
+    return { projects, caseStudies, casePaths, profile, work };
   } catch (e) {
     note(`src/data could not be imported (${firstLine(e)}); data-based checks fall back to the page`);
     return null;
@@ -792,6 +854,61 @@ const CHECKS = {
     }
   },
 
+
+  // ---------- /work/platform/: the architecture figures (DESIGN_SPEC Appendix H rw-3) ----------
+  async figures({ browser, pages, data }) {
+    const path = data?.work.path ?? WORK_PAGE;
+    if (!pages.includes(path)) { fail(`[figures] ${path} is not among the pages under test (is it in the sitemap?)`); return; }
+    const published = data?.work.published.map((c) => c.slug) ?? null;
+    const held = data?.work.held.map((c) => c.slug) ?? [];
+    let checked = 0;
+    for (const width of pick(FIGURE_WIDTHS)) {
+      const label = `[figures ${width} ${path}]`;
+      const { ctx, page, bucket } = await open(browser, { width });
+      try {
+        await page.goto(urlOf(path), { waitUntil: 'networkidle' });
+        await motionSettled(page, 10000);
+        const r = await page.evaluate(inPageFigures, { published, held });
+        if (!r.figures.length) fail(`${label} no figure.arch on the page`);
+        const ids = r.figures.map((f) => f.id);
+        if (new Set(ids).size !== ids.length) fail(`${label} figure ids repeat: ${ids.join(', ')}`);
+        for (const f of r.figures) {
+          const at = `${label} Fig. ${f.id}`;
+          if (width >= 1024) {
+            if (!f.plate) fail(`${at}: the drawing is not shown at ${width} px`);
+            if (!f.legend) fail(`${at}: the legend is not shown at ${width} px`);
+          } else {
+            if (f.plate) fail(`${at}: the drawing is shown below 1024 px`);
+            if (f.legend) fail(`${at}: the legend is shown below 1024 px`);
+          }
+          if (!f.hidden) fail(`${at}: the drawing and legend are not aria-hidden (the caption and the step list are the text)`);
+          if (!f.svg) fail(`${at}: no SVG drawing`);
+          if (f.ids) fail(`${at}: ${f.ids} id attribute(s) in the drawing`);
+          if (f.filters) fail(`${at}: ${f.filters} filter(s) in the drawing`);
+          if (f.svg && f.accents !== 1) fail(`${at}: ${f.accents} accent elements (.p-acc) in the drawing (exactly one)`);
+          if (!f.caption) fail(`${at}: its caption ('FIG. W-n — …') is not shown`);
+          if (!f.flow) fail(`${at}: aria-describedby names no step list (ol.wp-flow)`);
+          else if (!f.flowShown) fail(`${at}: its step list is not shown at ${width} px`);
+          else if (!f.flowSame) fail(`${at}: its step list is outside its section`);
+        }
+        for (const slug of published ?? []) {
+          const sec = r.sections[slug];
+          if (!sec || sec.tag !== 'section') fail(`${label} the published case study "${slug}" has no section#${slug}`);
+          else if (sec.figures !== 1) fail(`${label} section#${slug} holds ${sec.figures} figure.arch (exactly one)`);
+        }
+        for (const slug of held) if (r.sections[slug]) fail(`${label} the held case study "${slug}" renders (#${slug})`);
+        if (published && r.figures.length !== published.length) fail(`${label} ${r.figures.length} figures for ${published.length} published case studies`);
+        (groupData().runs ??= []).push({ width, figures: r.figures });
+        checked++;
+        judge(bucket, label);
+      } catch (e) {
+        fail(`${label} ${firstLine(e)}`);
+      } finally {
+        await ctx.close();
+      }
+    }
+    console.log(`  ${path} at ${checked} width(s)`);
+  },
   // ---------- axe matrix ----------
   async axe({ browser, pages }) {
     const runs = [];
@@ -987,14 +1104,18 @@ const CHECKS = {
         }
         const types = nodes.map((n) => n['@type']).flat().filter(Boolean);
         if (path === '/') for (const t of ['Person', 'WebSite']) if (!types.includes(t)) fail(`${label} JSON-LD has no ${t} node`);
-        if (path.startsWith('/work/')) {
+        const workPath = data?.work.path ?? WORK_PAGE;
+        if (path === workPath) techArticle(label, d, nodes, data);
+        else if (path.startsWith('/work/')) {
+          // A project's case page (src/data/case-studies): its software, at its latest release.
+          if (data && !data.casePaths.includes(path)) fail(`${label} a page under /work/ that is neither a project's case page (src/data/case-studies) nor ${workPath}`);
           const app = nodes.find((n) => [n['@type']].flat().includes('SoftwareApplication'));
           const tag = Object.values(data?.caseStudies ?? {}).find((c) => c.slug === path.split('/')[2])?.releases?.[0]?.tag;
           if (!app) fail(`${label} JSON-LD has no SoftwareApplication node`);
           else if (!/^\d+\.\d+\.\d+/.test(String(app.softwareVersion ?? ''))) fail(`${label} SoftwareApplication.softwareVersion "${app.softwareVersion}" is not a version`);
           else if (tag && String(app.softwareVersion) !== tag.replace(/^v/, '')) fail(`${label} SoftwareApplication.softwareVersion "${app.softwareVersion}" is not releases[0] (${tag})`);
-          if (d.ogType !== 'article') fail(`${label} og:type "${d.ogType}" (expected article)`);
         }
+        if (path.startsWith('/work/') && d.ogType !== 'article') fail(`${label} og:type "${d.ogType}" (expected article)`);
         // og:image
         if (!d.ogImage) fail(`${label} missing og:image`);
         else {
@@ -1022,6 +1143,8 @@ const CHECKS = {
       const listed = report.sitemap ?? [];
       if (!listed.length) fail('[seo] the sitemap lists no pages besides / (expected the case studies)');
       for (const p of data?.casePaths ?? []) if (!listed.includes(p)) fail(`[seo] the sitemap does not list the case study ${p}`);
+      const workPath = data?.work.path ?? WORK_PAGE;
+      if (!listed.includes(workPath)) fail(`[seo] the sitemap does not list the client case studies' page ${workPath}`);
       if (listed.some((p) => /404/.test(p))) fail(`[seo] the sitemap lists a 404 page: ${listed.filter((p) => /404/.test(p)).join(', ')}`);
     } finally {
       await ctx.close();
@@ -1686,7 +1809,7 @@ const CHECKS = {
   },
 
   // ---------- Transfer and size budgets (§8) ----------
-  async transfer({ browser }) {
+  async transfer({ browser, data: site }) {
     const data = groupData();
     // 1. Before-load transfer: 375x667, mobile UA, cold cache.
     {
@@ -1762,6 +1885,19 @@ const CHECKS = {
         if (htmlGz > BUDGET.html) fail(`${label} HTML / is ${kb(htmlGz)} gzip (budget ${kb(BUDGET.html)})`);
         if (cssGz > BUDGET.inlineCss) fail(`${label} inline CSS is ${kb(cssGz)} gzip (budget ${kb(BUDGET.inlineCss)})`);
         if (headJs > BUDGET.headJs) fail(`${label} head inline JS is ${headJs} B minified (budget ${BUDGET.headJs} B)`);
+        // The client case studies' depth page: its own document budget (DESIGN_SPEC Appendix H rw-4).
+        const workPath = site?.work.path ?? WORK_PAGE;
+        const work = await ctx.request.get(urlOf(workPath));
+        if (work.status() !== 200) fail(`${label} ${workPath} answered ${work.status()}`);
+        else {
+          const workHtml = await work.text();
+          const workGz = gz(Buffer.from(workHtml));
+          const workCss = gz(Buffer.from([...workHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')));
+          data.work = { path: workPath, htmlGzip: workGz, inlineCssGzip: workCss, budget: BUDGET.workHtml };
+          console.log(`  ${workPath}: HTML ${kb(workGz)} gzip (budget ${kb(BUDGET.workHtml)}), inline CSS ${kb(workCss)} gzip`);
+          if (workGz > BUDGET.workHtml) fail(`${label} HTML ${workPath} is ${kb(workGz)} gzip (budget ${kb(BUDGET.workHtml)})`);
+          if (workCss > BUDGET.inlineCss) fail(`${label} inline CSS of ${workPath} is ${kb(workCss)} gzip (budget ${kb(BUDGET.inlineCss)})`);
+        }
       } catch (e) {
         fail(`${label} ${firstLine(e)}`);
       } finally {
@@ -1806,29 +1942,15 @@ const CHECKS = {
       try {
         await page.goto(BASE, { waitUntil: 'networkidle' });
         await motionSettled(page, 10000);   // print with a live motion run (below-fold from-states applied)
-        const palette = await page.evaluate(() => {
-          const probe = document.createElement('span');
-          document.body.append(probe);
-          const out = new Set();
-          for (const v of ['--accent', '--accent-hover', '--accent-core', '--signal', '--signal-hover']) {
-            probe.style.color = '';
-            probe.style.color = `var(${v})`;
-            out.add(getComputedStyle(probe).color);
-          }
-          for (const m of getComputedStyle(document.documentElement).getPropertyValue('--panel-bg').matchAll(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi)) {
-            probe.style.color = m[0];
-            out.add(getComputedStyle(probe).color);
-          }
-          probe.remove();
-          return [...out];
-        });
+        const palette = await page.evaluate(inPagePalette);
         await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
         await page.emulateMedia({ media: 'print' });
         for (const width of [1440, 375]) {
           await page.setViewportSize({ width, height: 900 });
           await page.waitForTimeout(300);
           const projects = data?.projects.map((p) => ({ index: p.index, name: p.name, url: p.links.repo ?? p.links.releases ?? null })) ?? null;
-          const a = await page.evaluate(printAudit, { palette, projects });
+          const cases = data?.work.published.map((c) => ({ index: c.index, url: `${SITE_ORIGIN}${data.work.path}#${c.slug}` })) ?? null;
+          const a = await page.evaluate(printAudit, { palette, projects, cases });
           const at = `${label} ${width}:`;
           const many = (what, items) => {
             if (items.length) fail(`${at} ${what} (${items.length}): ${items.slice(0, 8).join('; ')}${items.length > 8 ? '; ...' : ''}`);
@@ -1844,6 +1966,9 @@ const CHECKS = {
           else if (a.projects.items !== a.projects.expected) fail(`${at} the print project list has ${a.projects.items} item(s) (expected ${a.projects.expected}, ${data ? 'every project in src/data/projects.ts' : 'one per project article'})`);
           for (const x of a.projects.missingUrl) fail(`${at} print project entry without a URL: ${x}`);
           if (a.projects.items) many('project URLs missing from the print project list', a.projects.unlisted);
+          // The Case studies list in §02: one line per published case study, its index first, then its section's URL.
+          if (a.cases.expected && a.cases.items !== a.cases.expected) fail(`${at} the printed Case studies list has ${a.cases.items} line(s) (expected ${a.cases.expected}, one per published case study in src/data/work.ts)`);
+          many('published case studies missing from the printed Case studies list (index, then the URL of its section on the depth page)', a.cases.missing);
           (groupData().audits ??= []).push({ edition, width, ...a, accent: a.accent.length, links: a.links.length });
         }
         await page.setViewportSize({ width: 1440, height: 900 });
@@ -1865,8 +1990,59 @@ const CHECKS = {
         await ctx.close();
       }
     }
+    // The client case studies' page: both editions, 1440 and 375 (DESIGN_SPEC Appendix H rw-4).
+    const workPath = data?.work.path ?? WORK_PAGE;
+    if (pages.includes(workPath)) {
+      for (const edition of EDITIONS) {
+        const label = `[print ${edition} ${workPath}]`;
+        const { ctx, page, bucket } = await open(browser, { width: 1440, edition, touch: false });
+        try {
+          await page.goto(urlOf(workPath), { waitUntil: 'networkidle' });
+          await motionSettled(page, 10000);
+          const palette = await page.evaluate(inPagePalette);
+          await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+          await page.emulateMedia({ media: 'print' });
+          for (const width of [1440, 375]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.waitForTimeout(300);
+            const at = `${label} ${width}:`;
+            const many = (what, items) => {
+              if (items.length) fail(`${at} ${what} (${items.length}): ${items.slice(0, 8).join('; ')}${items.length > 8 ? '; ...' : ''}`);
+            };
+            const a = await page.evaluate(printAudit, { palette, projects: null, cases: null });
+            many('accent colour in print', a.accent);
+            many('external links printed without their URL', a.links);
+            many('[data-print="hide"] still printed', a.hideShown);
+            many('[data-print="show"] not printed', a.showHidden);
+            many('[data-print="only"] not printed', a.onlyHidden);
+            const w = await page.evaluate(inPageWorkPrint);
+            many('screen-only parts printed (drawings, legends, Fig. W-0, running heads)', w.screenOnly);
+            many('figure captions or step lists not printed', w.missing);
+            if (data && w.figures !== data.work.published.length) fail(`${at} ${w.figures} figure caption(s) printed for ${data.work.published.length} published case studies`);
+            if (w.flows !== w.figures) fail(`${at} ${w.flows} step list(s) printed for ${w.figures} figure(s)`);
+            const figs = await page.evaluate(inPageFigCaptions);
+            const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+            const file = `print-${slugOf(workPath)}-${edition}-${width}.pdf`;
+            writeFileSync(join(OUT, file), pdf);
+            const count = countPdfPages(pdf);
+            console.log(`  ${workPath} ${edition} ${width}: PDF ${count} page(s) -> qa/${file}`);
+            ((groupData().workPdf ??= {})[edition] ??= {})[width] = count;
+            if (count > BUDGET.workPrintPages) fail(`${at} ${count} A4 pages (max ${BUDGET.workPrintPages})`);
+            printedPdf(at, pdf, workPath, data, figs);
+            (groupData().workAudits ??= []).push({ edition, width, ...w, accent: a.accent.length, links: a.links.length });
+          }
+          await page.emulateMedia({ media: null });
+          await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+          judge(bucket, label);
+        } catch (e) {
+          fail(`${label} ${firstLine(e)}`);
+        } finally {
+          await ctx.close();
+        }
+      }
+    }
     // Every other page prints too (Ink, as a visitor would): colophon and no overprinted text.
-    for (const path of pages.filter((p) => p !== '/')) {
+    for (const path of pages.filter((p) => p !== '/' && p !== workPath)) {
       const label = `[print ink ${path}]`;
       const { ctx, page, bucket } = await open(browser, { width: 1440, touch: false });
       try {
@@ -1923,11 +2099,24 @@ function printedPdf(label, pdf, path, data, figs) {
       else if (row.page !== last) fail(`${label} the Skills caption ends on PDF page ${last} but the table's first row ("${row.text.trim()}") is on page ${row.page}`);
     }
   }
-  (groupData().pdfText ??= []).push({ label, runs: runs.length, collisions: clashes.length, minGap: pdfMinGap(runs), captions });
+  // A section head ([data-print="keep"]: a folio, h2 and deck, or a case study's label block) must not end a page:
+  // the lowest line of every page but the last must not be a line of one.
+  const heads = (figs?.keeps ?? []).map(pdfKey).filter(Boolean);
+  const lastPage = Math.max(...runs.map((r) => r.page));
+  const stranded = [];
+  for (let pg = 1; pg < lastPage; pg++) {
+    const onPage = runs.filter((r) => r.page === pg && pdfKey(r.text).length >= 3);
+    if (!onPage.length) continue;
+    const low = onPage.reduce((a, b) => (b.base < a.base ? b : a));   // PDF space: y grows upward
+    const key = pdfKey(low.text);
+    if (heads.some((h) => h.includes(key))) stranded.push(`page ${pg}: "${low.text.trim().slice(0, 40)}"`);
+  }
+  for (const x of stranded) fail(`${label} a section head ends PDF ${x} (it must stay with what follows it)`);
+  (groupData().pdfText ??= []).push({ label, runs: runs.length, collisions: clashes.length, minGap: pdfMinGap(runs), captions, stranded: stranded.length });
 }
 
-/** In-page, under print media: every printed 'FIG.' caption (caption, figcaption) and the Skills table's caption and
- *  first-row cell texts, whitespace-normalised. */
+/** In-page, under print media: every printed 'FIG.' caption (caption, figcaption), the Skills table's caption and
+ *  first-row cell texts, and the text of every printed section head ([data-print="keep"]), whitespace-normalised. */
 function inPageFigCaptions() {
   const norm = (t) => (t ?? '').replace(/\s+/g, ' ').trim();
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
@@ -1937,11 +2126,13 @@ function inPageFigCaptions() {
   const skills = table?.caption && shown(table)
     ? { caption: norm(table.caption.textContent), row: row ? [...row.cells].map((c) => norm(c.textContent)).filter((t) => t.length > 1) : [] }
     : null;
-  return { captions, skills };
+  const keeps = [...document.querySelectorAll('[data-print="keep"]')].filter(shown).map((el) => norm(el.innerText));
+  return { captions, skills, keeps };
 }
 
-/** Compares PDF text and DOM text: NFKC, no whitespace, lower case. */
-const pdfKey = (t) => String(t ?? '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+/** Compares PDF text and DOM text: NFKC, no whitespace, no invisible characters (the word joiners after the hyphens
+ *  of compounds, soft hyphens and zero-width spaces are in the DOM text, not in the PDF's), lower case. */
+const pdfKey = (t) => String(t ?? '').normalize('NFKC').replace(/[\s\u00AD\u200B-\u200D\u2060\uFEFF]+/g, '').toLowerCase();
 
 /**
  * A caption's lines in the PDF text runs: the run that starts it ('FIG. …'), then the following runs that continue
@@ -1974,6 +2165,44 @@ function pdfFirstRow(runs, from, cells) {
     if (t.length > 1 && keys.some((k) => k === t || k.startsWith(t) || t.startsWith(k))) return runs[j];
   }
   return null;
+}
+
+/**
+ * In-page (/work/platform/): every figure.arch with what shows of it (its drawing and legend, displayed or not; its
+ * caption; the step list its aria-describedby names), the drawing's ids, filters and accent count; and, per case
+ * slug, the section it renders as and how many figures that holds.
+ */
+function inPageFigures({ published, held }) {
+  const shown = (el) => !!el && el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const displayed = (el) => !!el && el.checkVisibility();
+  const out = { figures: [], sections: {} };
+  for (const fig of document.querySelectorAll('figure.arch')) {
+    const section = fig.closest('section[id]');
+    const plate = fig.querySelector('.arch__plate');
+    const legend = fig.querySelector('.arch__legend');
+    const cap = fig.querySelector('figcaption.arch__cap');
+    const svg = plate?.querySelector('svg.arch__art');   // the drawing (svg.arch__base is the frame layer's grid)
+    const svgs = plate ? [...plate.querySelectorAll('svg')] : [];
+    const described = (fig.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean).map((x) => document.getElementById(x));
+    const flow = described.find((el) => el?.matches('ol.wp-flow'));
+    const hiddenFromAt = (el) => !el || el.closest('[aria-hidden="true"]') !== null;
+    out.figures.push({
+      id: fig.dataset.arch ?? '(no data-arch)', section: section?.id ?? null,
+      plate: displayed(plate), legend: displayed(legend),
+      caption: shown(cap) && /^FIG\. W-\d/.test((cap?.textContent ?? '').trim()),
+      hidden: !!plate && hiddenFromAt(plate) && hiddenFromAt(legend),
+      svg: !!svg,
+      ids: svgs.reduce((n, el) => n + el.querySelectorAll('[id]').length + (el.id ? 1 : 0), 0),
+      filters: svgs.reduce((n, el) => n + el.querySelectorAll('filter, [filter]').length + [el, ...el.querySelectorAll('*')].filter((x) => getComputedStyle(x).filter !== 'none').length, 0),
+      accents: svg ? svg.querySelectorAll('.p-acc').length : 0,
+      flow: !!flow, flowShown: shown(flow), flowSame: !!flow && flow.closest('section[id]') === section,
+    });
+  }
+  for (const slug of [...(published ?? []), ...held]) {
+    const sec = document.getElementById(slug);
+    out.sections[slug] = sec ? { tag: sec.tagName.toLowerCase(), figures: sec.querySelectorAll('figure.arch').length } : null;
+  }
+  return out;
 }
 
 /** Init script: collects Long Tasks API entries (> 50 ms) into window.__qaLong from the start of the page. */
@@ -2171,7 +2400,7 @@ async function fontRun(chromeBrowser, name, type, { stubHead = false } = {}) {
  * `projects` = each project in src/data as { index, name, url } (url: repo, else releases, else null: a project
  * whose link is withheld prints without one), or null when the data could not be read.
  */
-function printAudit({ palette, projects }) {
+function printAudit({ palette, projects, cases }) {
   const d = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : ''}`;
   const rgb = (s) => (s.match(/[\d.]+/g) ?? []).map(Number);
   const pal = palette.map(rgb);
@@ -2181,7 +2410,7 @@ function printAudit({ palette, projects }) {
     return pal.some((p) => Math.abs(p[0] - c[0]) <= 3 && Math.abs(p[1] - c[1]) <= 3 && Math.abs(p[2] - c[2]) <= 3);
   };
   const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  const out = { accent: [], links: [], hideShown: [], showHidden: [], onlyHidden: [], onAccent: [], skillsTable: false, projects: { expected: 0, items: 0, missingUrl: [], unlisted: [] } };
+  const out = { accent: [], links: [], hideShown: [], showHidden: [], onlyHidden: [], onAccent: [], skillsTable: false, projects: { expected: 0, items: 0, missingUrl: [], unlisted: [] }, cases: { expected: 0, items: 0, missing: [] } };
   for (const el of document.body.querySelectorAll('*')) {
     if (!shown(el)) continue;
     const cs = getComputedStyle(el);
@@ -2235,7 +2464,44 @@ function printAudit({ palette, projects }) {
   out.projects.missingUrl = items.filter((li) => !/https?:\/\/\S+/.test(textOf(li)) && !withheld.some((w) => textOf(li).startsWith(w))).map((li) => textOf(li).slice(0, 40));
   const listed = items.map((li) => strip(li.textContent ?? ''));
   out.projects.unlisted = (projects ?? []).filter((p) => p.url && !listed.some((t) => t.includes(strip(p.url)))).map((p) => p.url);
+  // §02's printed Case studies list (WorkCases): one line per published case, '<index> <title> <its section's URL>'.
+  if (cases) {
+    const lines = [...document.querySelectorAll('#work [data-print="only"] li')].filter(shown).map(textOf);
+    out.cases.expected = cases.length;
+    out.cases.items = lines.length;
+    out.cases.missing = cases.filter((c) => !lines.some((t) => t.startsWith(`${c.index} `) && t.includes(c.url))).map((c) => `${c.index} ${c.url}`);
+  }
   return out;
+}
+
+/** In-page: the colours print must not use (the accent and signal tokens, and the contact panel's background). */
+function inPagePalette() {
+  const probe = document.createElement('span');
+  document.body.append(probe);
+  const out = new Set();
+  for (const v of ['--accent', '--accent-hover', '--accent-core', '--signal', '--signal-hover']) {
+    probe.style.color = '';
+    probe.style.color = `var(${v})`;
+    out.add(getComputedStyle(probe).color);
+  }
+  for (const m of getComputedStyle(document.documentElement).getPropertyValue('--panel-bg').matchAll(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)/gi)) {
+    probe.style.color = m[0];
+    out.add(getComputedStyle(probe).color);
+  }
+  probe.remove();
+  return [...out];
+}
+
+/** In-page, under print media on /work/platform/: the screen-only parts that print (drawings, legends, Fig. W-0, the
+ *  running heads), the captions and step lists that don't, and how many of each print. */
+function inPageWorkPrint() {
+  const d = (el) => `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : ''}`;
+  const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const screenOnly = [...document.querySelectorAll('.arch__plate, .arch__legend, figure.path, .wp-sec__run')].filter(shown).map(d);
+  const caps = [...document.querySelectorAll('figure.arch figcaption.arch__cap')];
+  const flows = [...document.querySelectorAll('ol.wp-flow')];
+  const missing = [...caps, ...flows].filter((el) => !shown(el)).map(d);
+  return { screenOnly, missing, figures: caps.filter(shown).length, flows: flows.filter(shown).length };
 }
 
 /** Page count of a Chromium PDF: the page tree's /Count, cross-checked with the /Type /Page objects. */

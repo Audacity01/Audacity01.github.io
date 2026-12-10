@@ -1,15 +1,18 @@
 ---
 /**
- * TraceControl.astro: "Trace a project" (docs/DESIGN_SPEC.md §6.4). JS-only (data-js-only) and never printed.
+ * TraceControl.astro: "Trace the work" (docs/DESIGN_SPEC.md §6.4, Appendix H). JS-only (data-js-only) and never
+ * printed.
  *
- * One toggle button per project, labelled `project.short ?? project.name`, plus Clear (named copy.skills.clearName,
+ * One toggle button per derive.workItems() entry, in page order: the published case studies (labelled by their
+ * `short`: Care plans, Exactly-once, Rollback), then the side projects (`short ?? name`), plus Clear (named
+ * copy.skills.clearName,
  * "Clear trace": it sits outside the group, so its name carries the context and starts with the visible word,
  * WCAG 2.4.6 / 2.5.3). Single-select semantics and
  * the highlighting live in modules/skills.ts; every string that module needs is rendered here as data:
- *   data-trace-slug       the project (its refs light up)
- *   data-trace-tools      derive.traceTargets(p).tools, space-separated (the cells to light)
- *   data-trace-languages  derive.traceTargets(p).languages (the language headers to light)
- *   data-trace-summary    derive.traceSummary(p), announced on press and shown in the readout
+ *   data-trace-slug       the case study or project (its refs light up)
+ *   data-trace-tools      derive.traceTargets(item).tools, space-separated (the cells to light)
+ *   data-trace-languages  derive.traceTargets(item).languages (the language headers to light)
+ *   data-trace-summary    derive.traceSummary(item), announced on press and shown in the readout
  * Until the module mounts, the buttons are aria-disabled with data-await-module (the loader removes both).
  *
  * Layout: wrapping chips from 640 px; below 640 px a horizontally scrolling, snapping chip row that bleeds to the
@@ -24,9 +27,7 @@
  */
 import Icon from '../ui/Icon.astro';
 import { copy } from '../../data/copy';
-import { projects } from '../../data/projects';
-import type { Project } from '../../data/types';
-import { traceSummary, traceTargets } from '../../lib/derive';
+import { traceSummary, traceTargets, workItems } from '../../lib/derive';
 
 interface Props {
   class?: string;
@@ -35,14 +36,14 @@ interface Props {
 
 const { class: className, ...rest } = Astro.props;
 const labelId = 'skills-trace-label';
-const items = (projects as readonly Project[]).map((p) => {
-  const targets = traceTargets(p);
+const items = workItems().map((item) => {
+  const targets = traceTargets(item);
   return {
-    slug: p.slug,
-    label: p.short ?? p.name,
+    slug: item.slug,
+    label: item.short,
     tools: targets.tools.join(' '),
     languages: targets.languages.join(' '),
-    summary: traceSummary(p),
+    summary: traceSummary(item),
   };
 });
 ---

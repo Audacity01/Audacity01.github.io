@@ -1,0 +1,56 @@
+---
+/**
+ * SignalPath.astro: the platform's shape, Fig. 02 in the Case studies block (WorkCases.astro) and Fig. W-0 on
+ * /work/platform/ (docs/DESIGN_SPEC.md Appendix H). HTML, not SVG: five boxes in reading order from
+ * src/data/work.ts `signalPath`, joined by hairline connectors, with Service Bus (`signalPath.accent`) as the one
+ * accent box.
+ *
+ * Markup: <figure> with a visible <figcaption> first ('FIG. 02 — The platform’s shape…', the FIG label from
+ * copy.experience.work.pathFig and the `index` prop), then an <ol role="list"> of the nodes. The list is real text in
+ * reading order, so it is its own text alternative. A node's data ('Service Bus · topics and queues') renders as its
+ * name over its qualifiers: the first item, then the rest (derive.listItems()). A screen reader hears 'Service Bus,
+ * topics and queues' (visually hidden commas); the '·' between qualifiers is CSS, hung into a clipped start margin, so
+ * no line starts or ends with one. Data is stored in normal case and set in capitals by CSS, so screen readers never
+ * spell a node out as an acronym. Nodes carry no digits (content rules, tests/derive.test.ts).
+ *
+ * Layout (signal-path.css): one row of five equal boxes from 1024 px, the connectors horizontal on the name line's
+ * axis; below 1024 a column of boxes, the connectors vertical, each box's name and qualifiers on one line where they
+ * fit. Connectors and chevrons are aria-hidden pseudo-elements in --line-strong (no glyphs); the accent box has a
+ * 2 px --signal border. Forced colours: borders CanvasText, the accent Highlight.
+ * Motion: the shared staggered lift (data-reveal-group), below the fold only; static under reduced motion and
+ * without JS.
+ *
+ * Styles: ./signal-path.css (home: the deferred stylesheet, styles/deferred/home.css; another page imports it).
+ */
+import { copy } from '../../data/copy';
+import { signalPath } from '../../data/work';
+import { fill, listItems } from '../../lib/derive';
+
+interface Props {
+  /** The figure's number: the section index on home ('02'), 'W-0' on /work/platform/. */
+  index: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { index, class: className, ...rest } = Astro.props;
+const nodes = signalPath.nodes.map((node, i) => {
+  const [name = node, ...qualifiers] = listItems(node);
+  return { name, qualifiers, accent: i === signalPath.accent };
+});
+---
+
+<figure class:list={['path', className]} {...rest}>
+  <figcaption class="path__caption"><span class="path__fig">{fill(copy.experience.work.pathFig, { index })} —</span> {signalPath.caption.text}</figcaption>
+  <ol class="path__nodes" role="list" data-reveal-group>
+    {nodes.map((node) => (
+      <li class:list={['path__node', node.accent && 'path__node--accent']} data-reveal-item>
+        <span class="path__name">{node.name}</span>{node.qualifiers.length > 0 && (
+          <><span class="visually-hidden">,</span> <span class="path__sub">{node.qualifiers.map((q, i) => (
+            <>{i > 0 && <><span class="visually-hidden">,</span> </>}<span class="path__item">{q}</span></>
+          ))}</span></>
+        )}
+      </li>
+    ))}
+  </ol>
+</figure>

@@ -1,0 +1,216 @@
+/* WorkCases.astro and WorkCaseRow.astro styles, loaded with the home page's deferred stylesheet
+   (src/styles/deferred/home.css, docs/DESIGN_SPEC.md §8). The block follows the record in §02 as a third group after
+   Work and Education: no rule over it (the record's last rule closes the record), the head and intro, Fig. 02
+   (signal-path.css), then the ledger of case studies. Its columns are the record's: text starts at col 3, the index
+   takes cols 1-2 like a period. */
+.work {
+  grid-column: 1 / -1;
+  margin-block-start: var(--sp-3xl);
+}
+.work__kicker,
+.work__title,
+.work__intro,
+.work__path,
+.work__list,
+.work__print { grid-column: 1 / -1; }
+
+/* The kicker is a list value ('Client work at Codebia · anonymized'): nowrap items with a decorative '·' hung before
+   each into a clipped start margin (as the meta strip and the timeline's tools), so a narrow screen breaks it
+   between the items and no line starts or ends with a separator. */
+.work__kicker {
+  --sep: 2ch;
+  margin-block-end: var(--sp-2xs);
+  overflow-x: clip;
+  word-spacing: var(--sep);
+  color: var(--text-3);
+}
+.work__kicker-item {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  word-spacing: normal;
+}
+.work__kicker-item::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  inset-inline-end: 100%;
+  inline-size: var(--sep);
+}
+.work__title {
+  margin-block-end: var(--sp-s);
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.012em;
+}
+.work__intro {
+  max-inline-size: var(--measure);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.work__path { margin-block-start: var(--sp-xl); }
+.work__list {
+  margin-block-start: var(--sp-2xl);
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- A row: the hairline over it (and under the last), as the briefs ledger ---- */
+.case { position: relative; }
+.case::before,
+.case:last-child::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  border-block-start: var(--hairline);
+}
+.case:last-child::after { inset-block: auto 0; }
+.case__card {
+  position: relative;
+  row-gap: var(--sp-s);
+  min-block-size: 88px;
+  padding-block: var(--sp-m) var(--sp-l);
+}
+.case__index,
+.case__title,
+.case__summary,
+.case__chips { grid-column: 1 / -1; }
+.case__index {
+  margin-block-end: calc(var(--sp-3xs) - var(--sp-s));   /* sits close over its title */
+  color: var(--text-3);
+  font-size: var(--step--1);
+  line-height: 1.3;
+}
+.case__title {
+  padding-inline-end: .25em;    /* with the arrow's .25em lead, a hanging arrow stays inside the gutter */
+  color: var(--text);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.case__summary {
+  max-inline-size: var(--measure);
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+/* ---- A linked row (the depth page exists): one link, stretched over the row; the arrow crosses on hover and
+        focus, as in the briefs ledger. ---- */
+.case__arrow {
+  display: inline-block;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline: .25em calc(-16px - .25em);
+  overflow: clip;
+  vertical-align: .05em;
+  color: var(--text-3);
+}
+.case__arrow > svg { display: block; }
+.case__link {
+  color: inherit;
+  text-decoration: none;
+  background: linear-gradient(var(--accent), var(--accent)) 0 calc(100% - .1em) / 0 1px no-repeat;
+  transition: background-size 500ms var(--ease-settle);
+}
+.case__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.case__link:focus-visible { outline: none; }
+.case__link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.case__card:focus-within .case__link { background-size: 100% 1px; }
+.case__card:focus-within .case__arrow { color: var(--text); }
+.case__card:focus-within .case__arrow > .icon--edge { animation: var(--edge-cross); }
+@media (hover: hover) and (pointer: fine) {
+  .case__card:hover .case__link { background-size: 100% 1px; }
+  .case__card:hover .case__arrow { color: var(--text); }
+  .case__card:hover .case__arrow > .icon--edge { animation: var(--edge-cross); }
+}
+@media (forced-colors: active) {
+  .case__link:focus-visible::after { outline-color: Highlight; }
+}
+
+/* ---- Tablet: the record's split (index cols 1-2, text cols 3-8) ---- */
+@media (min-width: 640px) {
+  .case__card { padding-block: var(--sp-m); }
+  .case__index {
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    align-self: baseline;
+    margin-block-end: 0;
+  }
+  .case__title { grid-column: 3 / -1; grid-row: 1; align-self: baseline; }
+  .case__summary,
+  .case__chips { grid-column: 3 / -1; }
+}
+
+/* ---- Desktop: the h3 in cols 1-2 on the kicker's baseline, kicker and intro in cols 3-9, Fig. 02 in cols 3-12.
+        Rows (one first baseline): index cols 1-2 · title cols 3-6 (the record's role) · summary cols 7-12 with the
+        chips under it (the record's highlights and tools). ---- */
+@media (min-width: 1024px) {
+  .work__title {
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    align-self: baseline;
+    max-inline-size: min-content;   /* a sidehead: 'Case / studies' at every desktop width, never a stray wrap */
+    margin-block-end: 0;
+  }
+  .work__kicker {
+    grid-column: 3 / span 7;
+    grid-row: 1;
+    align-self: baseline;
+  }
+  .work__intro { grid-column: 3 / span 7; grid-row: 2; }
+  .work__path { grid-column: 3 / -1; grid-row: 3; }
+  .work__list { grid-column: 1 / -1; grid-row: 4; }
+
+  .case__card {
+    grid-template-rows: auto 1fr;
+    padding-block: var(--sp-l);
+  }
+  .case__title { grid-column: 3 / span 4; }
+  .case__summary {
+    grid-column: 7 / -1;
+    grid-row: 1;
+    align-self: baseline;
+    font-size: var(--step--1);
+    line-height: 1.55;
+  }
+  .case__chips {
+    grid-column: 7 / -1;
+    grid-row: 2;
+    align-self: start;
+  }
+}
+/* ---- From 1280: a three-column ledger, so a row is about as tall as its summary: title cols 3-5 (two lines at
+        most) · summary cols 6-9 · chips cols 10-12, the chips beside the summary on its first baseline. ---- */
+@media (min-width: 1280px) {
+  .case__title { grid-column: 3 / span 3; }
+  .case__summary { grid-column: 6 / span 4; grid-row: 1 / span 2; }
+  .case__chips {
+    grid-column: 10 / -1;
+    grid-row: 1 / span 2;
+    align-self: baseline;
+  }
+}
+
+/* Print: the CV prints the h3 and one line per case (the rest of the block is screen-only). */
+.work__print {
+  display: grid;
+  gap: var(--sp-2xs);
+  padding-inline-start: 1.1em;
+}
+.work__url { white-space: nowrap; }
+@media print {
+  .work { margin-block-start: var(--sp-l); }
+  .work__title { margin-block-end: var(--sp-2xs); }
+}

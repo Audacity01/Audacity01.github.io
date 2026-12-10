@@ -18,8 +18,8 @@ import type { LanguageId, NavItem, Project, TimelineEntry, Tool, ToolId, WorkCas
 
 export type LanguageInfo = (typeof languages)[number];
 export type LayerInfo = (typeof layers)[number];
-/** A tool plus the projects whose `uses` include it (Skills cross-references). */
-export type ToolWithRefs = Tool & { refs: readonly Project[] };
+/** A tool plus the published case studies and projects whose `uses` include it (Skills cross-references). */
+export type ToolWithRefs = Tool & { refs: readonly WorkItem[] };
 /** `language: 'shared'` marks the single colspan=3 cell of a shared layer. */
 export interface MatrixCell { language: LanguageId | 'shared'; tools: readonly ToolWithRefs[] }
 export interface MatrixRow { layer: LayerInfo; cells: readonly MatrixCell[] }
@@ -47,16 +47,23 @@ const spokenMonth = new Intl.DateTimeFormat(site.locale.replace('_', '-'), { mon
 const NUMBER_WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 
 const isLanguage = (id: ToolId): id is LanguageId => languageLabel.has(id);
-const usesTool = (id: ToolId) => (p: Project) => p.uses.includes(id);
+const usesTool = (id: ToolId) => (item: Pick<WorkItem, 'uses'>) => item.uses.includes(id);
 
-/** Projects whose `uses` include the tool, in page order. */
-export function toolRefs(id: ToolId): readonly Project[] {
-  return allProjects.filter(usesTool(id));
+/** The published case studies (§02) and the projects (§04) whose `uses` include the tool, in page order
+ *  (workItems()). A held case cites nothing. */
+export function toolRefs(id: ToolId): readonly WorkItem[] {
+  return workItems().filter(usesTool(id));
 }
 
-/** Projects written in that language (they head the matrix columns). */
-export function languageRefs(id: LanguageId): readonly Project[] {
-  return allProjects.filter(usesTool(id));
+/** The published case studies and projects written in that language (they head the matrix columns). */
+export function languageRefs(id: LanguageId): readonly WorkItem[] {
+  return workItems().filter(usesTool(id));
+}
+
+/** A Skills ref's accessible name (copy.skills.refName): 'Care-plan service, case study 02.1', 'MouseBridge,
+ *  project 04.1'. The visible text is the bare number; the name says what it is and where it goes. */
+export function refName(item: Pick<WorkItem, 'kind' | 'name' | 'index'>): string {
+  return fill(copy.skills.refName, { name: item.name, kind: copy.skills.refKinds[item.kind], index: item.index });
 }
 
 /**
@@ -79,20 +86,24 @@ export function matrix(): Matrix {
   return { columns: languages, rows };
 }
 
-/** What Trace highlights for a project: the cells of its layered tools and the column headers of its languages. */
-export function traceTargets(project: Project): TraceTargets {
+/** A Trace target: a WorkItem (a published case study or a project), or a project itself. */
+type Traced = Pick<WorkItem, 'slug' | 'name' | 'uses'>;
+
+/** What Trace highlights for a case study or project: the cells of its layered tools and the column headers of its
+ *  languages. */
+export function traceTargets(item: Pick<WorkItem, 'uses'>): TraceTargets {
   return {
-    tools: project.uses.filter((id) => toolById.get(id)?.layer !== undefined),
-    languages: project.uses.filter(isLanguage),
+    tools: item.uses.filter((id) => toolById.get(id)?.layer !== undefined),
+    languages: item.uses.filter(isLanguage),
   };
 }
 
 /**
  * The sentence Trace announces (§6.4). Layered tools in `uses` order:
  * "Indian Banquet Tracker uses React (Interface, JavaScript), FastAPI (Services & runtime, Python) and Azure SQL /
- * SQL Server (Data)." A project that uses only languages: "<name> is written in C# and Python."
+ * SQL Server (Data)." One that uses only languages: "<name> is written in C# and Python."
  */
-export function traceSummary(project: Project): string {
+export function traceSummary(project: Traced): string {
   const targets = traceTargets(project);
   if (targets.tools.length > 0) {
     const items = targets.tools.map((id) => {
@@ -106,7 +117,7 @@ export function traceSummary(project: Project): string {
     const names = targets.languages.map((id) => languageLabel.get(id)!);
     return fill(copy.skills.traceWritten, { name: project.name, languages: list.format(names) });
   }
-  throw new Error(`derive.traceSummary(): project "${project.slug}" uses no known tool or language (src/data/projects.ts).`);
+  throw new Error(`derive.traceSummary(): "${project.slug}" uses no known tool or language (src/data/projects.ts, src/data/work.ts).`);
 }
 
 /**
@@ -224,24 +235,18 @@ export function specSheet(): readonly Fact[] {
 }
 
 /**
- * The hero's cover lines (§6.2.2), from copy.hero.coverLines: the flagship project, built from its own data so its
- * pitch is worded once ('MouseBridge: one mouse, keyboard and clipboard for a Windows PC and a Mac'; `what` starts
- * lower-case after the colon), the Skills section (its index from nav: '03'), and the flagship's case study (index
- * 'CS', as in its FIG. CS-n). Once the Case studies block ships, the first two lines become the first two published
- * case studies (publishedCases(), each case's `cover`, href #work-<slug>), then the flagship.
+ * The hero's three cover lines (§6.2.2, DESIGN_SPEC Appendix H): the first two published case studies (each case's
+ * `cover`, its index, href #work-<slug>; a held case is skipped), then the flagship project, built from its own data so
+ * its pitch is worded once (copy.hero.coverLines.flagship: 'MouseBridge: one mouse, keyboard and clipboard for a
+ * Windows PC and a Mac'; `what` starts lower-case after the colon). Every line is an in-page link down the page.
  */
 export function coverLines(): readonly CoverLine[] {
-  const lines = copy.hero.coverLines;
   const flagship = allProjects.find((p) => p.tier === 'feature');
-  const skills = nav.find((n) => n.id === 'skills');
-  if (!flagship || !skills) throw new Error('derive.coverLines(): no feature-tier project (projects.ts) or no "skills" nav item (site.ts).');
+  if (!flagship) throw new Error('derive.coverLines(): no feature-tier project (src/data/projects.ts).');
   const what = flagship.what.charAt(0).toLowerCase() + flagship.what.slice(1);
   return [
-    { href: `#project-${flagship.slug}`, index: flagship.index, text: fill(lines.flagship, { name: flagship.name, what }) },
-    { href: `#${skills.id}`, index: skills.index, text: lines.skills },
-    ...(flagship.caseStudy
-      ? [{ href: `/work/${flagship.caseStudy}/`, index: lines.caseStudy.index, text: fill(lines.caseStudy.text, { name: flagship.name }) }]
-      : []),
+    ...publishedCases().slice(0, 2).map((c) => ({ href: `#work-${c.slug}`, index: c.index, text: c.cover.text })),
+    { href: `#project-${flagship.slug}`, index: flagship.index, text: fill(copy.hero.coverLines.flagship, { name: flagship.name, what }) },
   ];
 }
 

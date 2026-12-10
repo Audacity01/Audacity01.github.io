@@ -8,20 +8,23 @@ import { displays } from '../src/data/displays.ts';
 import { caseStudies } from '../src/data/case-studies/index.ts';
 import { now, timeline } from '../src/data/experience.ts';
 import { profile } from '../src/data/profile.ts';
-import { projects } from '../src/data/projects.ts';
+import { heldProjects, projects } from '../src/data/projects.ts';
 import { nav } from '../src/data/site.ts';
 import { tools } from '../src/data/skills.ts';
 import { workPage } from '../src/data/work-page.ts';
 import { signalPath, workCases } from '../src/data/work.ts';
 import {
   anchorDirection, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
-  latestRelease, linkSuffix, listItems, matrix, numberWord, period, periodParts, projectFacts, publishedCases, sectionOf,
-  specSheet, spokenDuration, stripTools, traceSummary, traceTargets, visibleTimeline, workItems, workPageDescription,
+  languageRefs, latestRelease, linkSuffix, listItems, matrix, numberWord, period, periodParts, projectFacts, publishedCases,
+  refName, sectionOf, specSheet, spokenDuration, stripTools, toolRefs, traceSummary, traceTargets, visibleTimeline,
+  workItems, workPageDescription,
 } from '../src/lib/derive.ts';
+import { WORK_PAGE_PATH } from '../src/lib/seo.ts';
 import type { NowRow, Project, TimelineEntry, WorkCase } from '../src/data/types.ts';
 
+/** A project by slug, rendered or held (a held project is still a valid input to the pure helpers). */
 const project = (slug: string): Project => {
-  const found = projects.find((p) => p.slug === slug);
+  const found = [...projects, ...heldProjects].find((p) => p.slug === slug);
   assert.ok(found, `fixture project "${slug}" exists`);
   return found;
 };
@@ -114,8 +117,8 @@ describe('numberWord()', () => {
 describe('deckText()', () => {
   test('resolves {count} to the number of projects in words', () => {
     const deck = nav.find((n) => n.id === 'projects')!.deck.text;
-    assert.equal(projects.length, 4);
-    assert.equal(deckText(deck), 'Four side projects of my own, from a cross-\u2060platform input bridge to .NET command-\u2060line tools.');
+    assert.equal(projects.length, 3);
+    assert.equal(deckText(deck), 'Three side projects of my own, from a cross-\u2060platform input bridge to .NET command-\u2060line tools.');
   });
   test('leaves decks without tokens unchanged', () => {
     const deck = nav.find((n) => n.id === 'about')!.deck.text;
@@ -125,10 +128,10 @@ describe('deckText()', () => {
 
 describe('fill()', () => {
   test('replaces every token', () => {
-    assert.equal(fill(copy.skills.refName, { name: 'MouseBridge', index: '03.1' }), 'MouseBridge, project 03.1');
+    assert.equal(fill(copy.skills.refName, { name: 'MouseBridge', kind: copy.skills.refKinds.project, index: '04.1' }), 'MouseBridge, project 04.1');
   });
   test('throws on a missing value', () => {
-    assert.throws(() => fill(copy.skills.refName, { name: 'MouseBridge' }), /\{index\}/);
+    assert.throws(() => fill(copy.skills.refName, { name: 'MouseBridge', kind: 'project' }), /\{index\}/);
   });
 });
 
@@ -150,8 +153,44 @@ describe('traceSummary() and traceTargets()', () => {
       languages: ['javascript', 'python'],
     });
   });
-  test('never returns an empty list for any project', () => {
+  test('never returns an empty list for any project or published case study', () => {
     for (const p of projects) assert.match(traceSummary(p), /^.+ (uses|is written in) .+\.$/);
+    for (const item of workItems()) assert.match(traceSummary(item), /^.+ uses .+\.$/, item.slug);
+  });
+  test('a case study traces its layered tools like a project', () => {
+    const care = workItems().find((i) => i.slug === 'care-plan')!;
+    assert.match(traceSummary(care), /^Care-\u2060plan service uses \.NET \(Services & runtime, C#\), ASP\.NET Core \(Services & runtime, C#\), /);
+    assert.deepEqual(traceTargets(care).languages, ['csharp']);
+    assert.ok(traceTargets(care).tools.includes('service-bus'));
+  });
+});
+
+describe('Skills refs and Trace over workItems()', () => {
+  test('refs are the published case studies, then the projects, that use a tool', () => {
+    assert.deepEqual(toolRefs('dotnet').map((i) => i.index), ['02.1', '02.2', '02.3', '04.1', '04.2', '04.3']);
+    assert.deepEqual(toolRefs('service-bus').map((i) => i.href), ['#work-care-plan', '#work-exactly-once']);
+    // A held project cites nothing: React and Python have no rendered project or case study today.
+    assert.deepEqual(toolRefs('react'), []);
+    assert.deepEqual(languageRefs('python'), []);
+    assert.deepEqual(toolRefs('avalonia').map((i) => i.href), ['#project-mousebridge']);
+  });
+  test('a held case study cites nothing and traces nothing', () => {
+    const items = workItems();
+    for (const c of (workCases as readonly WorkCase[]).filter((x) => x.hold)) {
+      assert.ok(!items.some((i) => i.slug === c.slug), c.slug);
+    }
+    assert.deepEqual(items.filter((i) => i.kind === 'work').map((i) => i.slug), publishedCases().map((c) => c.slug));
+  });
+  test('a ref is named by what it is, case study or project, and its number', () => {
+    const [care] = workItems();
+    assert.equal(refName(care!), 'Care-\u2060plan service, case study 02.1');
+    assert.equal(refName(workItems().find((i) => i.slug === 'mousebridge')!), 'MouseBridge, project 04.1');
+  });
+  test('Trace: one button per published case study, then per project, in page order', () => {
+    assert.deepEqual(workItems().map((i) => i.short), ['Care plans', 'Exactly-\u2060once', 'Rollback', 'MouseBridge', 'CLI Tools', '.NET Toolbox']);
+  });
+  test('case-study refs point up from §03, project refs down', () => {
+    for (const item of workItems()) assert.equal(anchorDirection('skills', item.href), item.kind === 'work' ? 'up' : 'down', item.slug);
   });
 });
 
@@ -301,14 +340,15 @@ describe('matrix()', () => {
     assert.deepEqual(shared('compute'), [['shared', ['app-service', 'azure-functions', 'durable-functions', 'apim']]]);
     assert.deepEqual(shared('messaging'), [['shared', ['service-bus', 'camunda', 'bpmn']]]);
     assert.deepEqual(shared('data'), [['shared', ['sqlserver', 'cosmosdb', 'ai-search', 'redis', 'databricks', 'mongodb']]]);
-    assert.deepEqual(shared('platform'), [['shared', ['app-insights', 'opentelemetry', 'app-config', 'entra-id', 'key-vault', 'azure-devops', 'cicd', 'docker', 'github-actions']]]);
+    assert.deepEqual(shared('platform'), [['shared', ['app-insights', 'opentelemetry', 'app-config', 'entra-id', 'key-vault', 'azure-devops', 'docker']]]);
     assert.deepEqual(shared('ai'), [['shared', ['ai-foundry', 'mcp', 'llms']]]);
     assert.deepEqual(row('interface').cells.map((c) => c.tools.map((t) => t.id)), [['avalonia'], [], ['react']]);
   });
   test('the tool set: no umbrella or unevidenced cells', () => {
     const ids = tools.map((t) => t.id as string);
-    for (const gone of ['azure', 'scripting', 'nodejs', 'git']) assert.ok(!ids.includes(gone), gone);
-    assert.equal(tools.length, 37);
+    // 'cicd' and 'github-actions': the first step of the byte-budget cut order (DESIGN_SPEC Appendix H rc-9).
+    for (const gone of ['azure', 'scripting', 'nodejs', 'git', 'cicd', 'github-actions']) assert.ok(!ids.includes(gone), gone);
+    assert.equal(tools.length, 35);
     for (const label of tools.map((t) => t.label as string)) assert.doesNotMatch(label, /Node\.js|MCP servers|Camunda BPM/, label);
   });
   test('every layer has a tool, and every tool but the three languages sits in a layer', () => {
@@ -317,22 +357,31 @@ describe('matrix()', () => {
     const placed = m.rows.flatMap((r) => r.cells.flatMap((c) => c.tools.map((t) => t.id)));
     assert.equal(placed.length + m.columns.length, tools.length);
   });
-  test('refs are the projects that use each tool', () => {
+  test('refs are the case studies and projects that use each tool', () => {
     const dotnet = matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === 'dotnet')!;
-    assert.deepEqual(dotnet.refs.map((p) => p.index), ['04.1', '04.3', '04.4']);
+    assert.deepEqual(dotnet.refs.map((p) => p.index), ['02.1', '02.2', '02.3', '04.1', '04.2', '04.3']);
     const refs = (id: string) => matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === id)!.refs.map((p) => p.index);
-    assert.deepEqual(refs('efcore'), []);
-    assert.deepEqual(refs('sqlserver'), ['04.2']);
+    assert.deepEqual(refs('efcore'), ['02.1', '02.2']);
+    assert.deepEqual(refs('sqlserver'), ['02.1', '02.2', '02.3']);
+    assert.deepEqual(refs('durable-functions'), ['02.3']);
+    assert.deepEqual(refs('ai-search'), []);
   });
 });
 
 describe('coverLines()', () => {
-  test('builds the flagship line from its data, then Skills and the case study', () => {
+  test('the first two published case studies, then the flagship built from its data', () => {
     const lines = coverLines();
-    assert.deepEqual(lines.map((l) => [l.href, l.index]), [['#project-mousebridge', '04.1'], ['#skills', '03'], ['/work/mousebridge/', 'CS']]);
-    assert.equal(lines[0]!.text, 'MouseBridge: one mouse, keyboard and clipboard for a Windows PC and a Mac');
-    assert.equal(lines[2]!.text, 'Case study: how MouseBridge works');
+    assert.deepEqual(lines.map((l) => [l.href, l.index]), [['#work-care-plan', '02.1'], ['#work-exactly-once', '02.2'], ['#project-mousebridge', '04.1']]);
+    assert.equal(lines[0]!.text, 'Care-\u2060plan service: concurrent edits caught, not overwritten');
+    assert.equal(lines[2]!.text, 'MouseBridge: one mouse, keyboard and clipboard for a Windows PC and a Mac');
     for (const l of lines) assert.doesNotMatch(l.text, /&/, l.text);
+    for (const l of lines) assert.equal(anchorDirection('experience', l.href), 'down', l.href);
+  });
+  test('a held case study is skipped: the next published one takes its line', () => {
+    const published = publishedCases();
+    const lines = coverLines();
+    assert.deepEqual(lines.slice(0, -1).map((l) => l.href), published.slice(0, 2).map((c) => `#work-${c.slug}`));
+    assert.equal(lines.at(-1)!.href, '#project-mousebridge');
   });
 });
 
@@ -372,8 +421,10 @@ describe('copy rules (§2.7)', () => {
     assert.match(work, /^Backend and cloud engineering at Codebia/);
     assert.doesNotMatch(work, /\bengineer\b/i);
   });
-  test('with a real record, the WORK row carries no LinkedIn history link', () => {
-    assert.ok(!('links' in now.rows[0]), 'the record below is the work history');
+  test('with a real record, the WORK row links down to the case studies, not to a LinkedIn history', () => {
+    const links = nowRows.find((r) => r.id === 'work')?.links ?? [];
+    assert.deepEqual(links.map((l) => [l.label, l.href]), publishedCases().length ? [[copy.experience.work.nowLink, '#work']] : []);
+    for (const l of links) assert.equal(anchorDirection('experience', l.href), 'down');
   });
   test('list items are sentences that end with a full stop', () => {
     const items = (projects as readonly Project[]).flatMap((p) => p.highlights ?? []);
@@ -496,5 +547,46 @@ describe('client work: publishedCases(), workItems(), workPageDescription()', ()
     assert.doesNotMatch(text, /RingCentral|TripMaster/);
     // No ticket-like or internal reference IDs in visible copy.
     assert.doesNotMatch(text, /\b[A-Z]{2,}-[0-9]{3,}\b|#[0-9]{4,}/);
+  });
+  test('"production" only for the cleared items: the care-plan service and the Databricks job', () => {
+    const strings: string[] = [];
+    const walk = (v: unknown): void => {
+      if (typeof v === 'string') strings.push(v);
+      else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
+    };
+    walk(workCases);
+    walk(workPage);
+    walk(signalPath);
+    for (const text of strings.filter((x) => /\bproduction\b/i.test(x))) {
+      for (const m of text.matchAll(/\bproduction\b/gi)) {
+        assert.match(text.slice(m.index), /^production (care-\u2060plan service|Azure Databricks job)/i, text);
+      }
+    }
+  });
+});
+
+describe('links: in-page on home, root-relative elsewhere, every path with its trailing slash', () => {
+  test('home links are in-page fragments: the hero CTA, the cover lines, the Now rows, the Skills refs and Trace', () => {
+    assert.equal(copy.hero.ctas.primaryHref, '#work');
+    const hrefs = [
+      copy.hero.ctas.primaryHref,
+      ...coverLines().map((l) => l.href),
+      ...(now.rows as readonly NowRow[]).flatMap((r) => (r.links ?? []).map((l) => l.href)).filter((h) => !/^[a-z]+:/i.test(h)),
+      ...workItems().map((i) => i.href),
+    ];
+    for (const href of hrefs) assert.match(href, /^#[a-z][a-z0-9-]*$/, href);
+  });
+  test('the 404 page and the depth page link home as /#id', () => {
+    assert.equal(copy.notFound.secondaryHref, '/#work');
+    assert.equal(copy.workPage.backHref, '/#work');
+    assert.equal(sectionOf(copy.notFound.secondaryHref), 'experience');
+  });
+  test('internal paths end in a slash: the depth page, its links and the rows that point to it', () => {
+    assert.equal(WORK_PAGE_PATH, '/work/platform/');
+    const internal = workPage.links.map((l) => l.href).filter((h) => h.startsWith('/'));
+    assert.ok(internal.length > 0);
+    for (const href of internal) assert.match(href, /^\/(?:[a-z0-9-]+\/)*(?:#[a-z][a-z0-9-]*)?$/, href);
+    // Each published case's section on the depth page is its slug (the rows link to WORK_PAGE_PATH#<slug>).
+    for (const c of publishedCases()) assert.ok(workPage.details.some((d) => d.slug === c.slug), c.slug);
   });
 });

@@ -1,14 +1,15 @@
 /**
  * Skills Trace (docs/DESIGN_SPEC.md §6.4): a lazy module mounted on section#skills when it nears the viewport.
  *
- * Single-select: pressing a project button sets aria-pressed="true" on it and un-presses the previous one; pressing
- * the active button again, Clear, or Esc inside the control clears the trace. Each button carries its targets as
- * data (TraceControl.astro renders them from derive.traceTargets / derive.traceSummary; no copy.ts in this chunk):
+ * Single-select: pressing a case-study or project button sets aria-pressed="true" on it and un-presses the previous
+ * one; pressing the active button again, Clear, or Esc inside the control clears the trace. Each button carries its
+ * targets as data (TraceControl.astro renders them from derive.traceTargets / derive.traceSummary; no copy.ts in this
+ * chunk):
  * - [data-tool] elements (table tools and list items) whose tool is traced get .is-traced, and so does the table
  *   cell holding them; that cell's row header and its language column header get .has-trace (the gutter square);
  * - [data-lang] elements (language column headers and the Languages list items) get .is-traced, so a
  *   languages-only project (LeetCode) still lights C# and Python;
- * - [data-ref] links to the traced project get .is-traced;
+ * - [data-ref] links to the traced case study or project get .is-traced;
  * - the root gets [data-tracing="<slug>"], which swaps every untraced name to --text-3 in CSS (never opacity).
  * The summary sentence is announced on press only (never on clear) and mirrored in the visible readout.
  * Controls are ignored while aria-disabled="true" (the loader removes it after this mount).

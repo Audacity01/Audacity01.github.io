@@ -19,13 +19,9 @@
   padding: var(--cell-pad);
   transition: background-color var(--dur-fast) var(--ease-snap);
 }
-/* The mask clips vertically only (mask rise); the padding keeps descenders clear of the clip edge. */
-.tool__mask {
-  overflow: visible clip;
-  padding-block-end: .12em;
-  margin-block-end: -.12em;
-  font-size: var(--tool-size);
-}
+/* The name's line box (and an exploring tool's dashed frame, below). No clip: the names no longer rise
+   (skills.motion.ts only draws the rules). */
+.tool__mask { font-size: var(--tool-size); }
 .tool__name {
   display: block;
   color: var(--text);

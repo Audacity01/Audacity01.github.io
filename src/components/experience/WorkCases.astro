@@ -1,0 +1,64 @@
+---
+/**
+ * WorkCases.astro: the Case studies block in §02 Experience, under the record (docs/DESIGN_SPEC.md Appendix H). Every
+ * string comes from src/data/work.ts (the cases, the platform's shape) and copy.experience.work.
+ *
+ * Markup: <div id="work" aria-labelledby="work-title">: a <div>, not a <section>, so it adds no landmark;
+ * anchors.ts focuses its h3 on a jump (the hero CTA, the cover lines' parent block, the Now WORK row link). Inside:
+ * the mono kicker, h3 'Case studies', the intro, Fig. 02 (SignalPath: the platform's shape), the ledger <ol> of
+ * WorkCaseRow (one h4 row per published case; a case with `hold` renders nowhere) and the print-only list.
+ *
+ * Layout (work-cases.css): Desktop (>= 1024) the h3 in cols 1-2 on the kicker's baseline, kicker and intro in cols
+ * 3-9 (the split of the Now ledger above), Fig. 02 in cols 3-12, the ledger across cols 1-12. Tablet and mobile: the
+ * kicker, h3 and intro stacked, Fig. 02 as a column of boxes, then the ledger.
+ * Print: the kicker, intro, figure and rows are screen-only. The CV prints the h3 (kept with what follows it) and
+ * one line per published case: its index and title, then the URL of its section on the depth page.
+ * Motion: the shared staggered lifts (data-reveal-group) on the figure's boxes and on the rows, below the fold only;
+ * static under reduced motion and without JS. No ScrollTrigger.
+ * Deferred rendering: the block is a deferred block of its own (cvAttrs, measured at 412 and 1440 px), inside the
+ * section's.
+ *
+ * The depth page (src/pages/work/platform.astro, seo.WORK_PAGE_PATH) has one section per published case, with the
+ * case's slug as its id: each row links to it (WORK_PAGE_PATH + '#<slug>') and each printed line ends with its URL.
+ *
+ * Styles: ./work-cases.css and ./signal-path.css, in the home page's deferred stylesheet (styles/deferred/home.css).
+ */
+import SignalPath from './SignalPath.astro';
+import WorkCaseRow from './WorkCaseRow.astro';
+import { copy } from '../../data/copy';
+import { nav } from '../../data/site';
+import { cvAttrs } from '../../lib/cv';
+import { listItems, publishedCases } from '../../lib/derive';
+import { absoluteUrl, WORK_PAGE_PATH } from '../../lib/seo';
+
+interface Props {
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+const t = copy.experience.work;
+const cases = publishedCases();
+const figure = nav.find((n) => n.id === 'experience')?.index ?? '';
+/** A case's section on the depth page. */
+const pageHref = (slug: string) => `${WORK_PAGE_PATH}#${slug}`;
+---
+
+{cases.length > 0 && (
+  <div id="work" class:list={['work', 'grid', className]} aria-labelledby="work-title" {...cvAttrs([1876, 1060])} {...rest}>
+    <p class="work__kicker mono-label" data-print="hide">{listItems(t.kicker).map((item, i) => (
+      <>{i > 0 && <><span class="visually-hidden">,</span> </>}<span class="work__kicker-item">{item}</span></>
+    ))}</p>
+    <h3 id="work-title" class="work__title" data-print="keep">{t.heading}</h3>
+    <p class="work__intro" data-print="hide">{t.intro.text}</p>
+    <SignalPath class="work__path" index={figure} data-print="hide" />
+    <ol class="work__list" role="list" aria-labelledby="work-title" data-print="hide" data-reveal-group>
+      {cases.map((c) => <WorkCaseRow item={c} href={pageHref(c.slug)} data-reveal-item />)}
+    </ol>
+    <ul class="work__print" data-print="only">
+      {cases.map((c) => {
+        return <li>{c.index} {c.title.text} <span class="work__url">{absoluteUrl(pageHref(c.slug))}</span></li>;
+      })}
+    </ul>
+  </div>
+)}

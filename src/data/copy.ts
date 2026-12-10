@@ -11,17 +11,17 @@ export const copy = {
   },
   toggles: { edition: 'Light edition', motion: 'Reduce motion', on: 'On', off: 'Off', system: 'System setting' },
   hero: {
-    /** The primary CTA's target is data too: §02 Experience, where the record (and, once shipped, the case studies)
-     *  sits. The secondary CTA goes to #contact. */
-    ctas: { primary: 'See my work', primaryHref: '#experience', secondary: 'Get in touch' },
+    /** The primary CTA's target is data too: the Case studies block in §02 Experience (#work, under the record). The
+     *  secondary CTA goes to #contact. */
+    ctas: { primary: 'See my work', primaryHref: '#work', secondary: 'Get in touch' },
     /** The status cell reads `{focusPrefix} {profile.focus}`: 'Focused on serverless reliability' (CSS uppercases it). */
     meta: { portfolio: 'Portfolio', focusPrefix: 'Focused on' },
-    /** derive.coverLines() builds the three lines. The flagship's index, name and `what` come from projects.ts
-     *  (`what` starts lower-case after the colon), so its pitch is worded once; 'CS' is the case page's own index,
-     *  as in its FIG. CS-n numbering. */
+    /** derive.coverLines() builds the three lines: the first two published case studies (their `cover` lines,
+     *  src/data/work.ts), then the flagship, whose index, name and `what` come from projects.ts (`what` starts
+     *  lower-case after the colon), so its pitch is worded once. `caseStudy` names the flagship's case page where a
+     *  link to it needs a label (src/data/work-page.ts links); 'CS' is that page's own index, as in its FIG. CS-n. */
     coverLines: {
       flagship: '{name}: {what}',
-      skills: 'Skills: the tools I use, layer by layer',
       caseStudy: { index: 'CS', text: 'Case study: how {name} works' },
     },
     scroll: 'Scroll',
@@ -45,13 +45,16 @@ export const copy = {
     specLabels: { headline: 'Headline', role: 'Role', basedIn: 'Based in', daily: 'Daily stack' },
   },
   skills: {
-    legend: { daily: 'Used every day', exploring: 'Exploring', refs: 'Project number in §04' },
-    caption: 'Languages × layers. Each cell lists the tools I use at that layer and the side projects that use them.',
-    languagesHeading: 'Languages', traceLabel: 'Trace a project', clear: 'Clear', usedIn: 'Used in',
+    legend: { daily: 'Used every day', exploring: 'Exploring', refs: 'Case study (§02) or project (§04) number' },
+    caption: 'Languages × layers. Each cell lists the tools I use at that layer, and the case studies and projects that use them.',
+    languagesHeading: 'Languages', traceLabel: 'Trace the work', clear: 'Clear', usedIn: 'Used in',
     /** Accessible name of the Clear button: it starts with the visible word (WCAG 2.5.3). */
     clearName: 'Clear trace',
     daily: 'Daily',   // the DAILY chip; Chip's CSS uppercases it
-    refName: '{name}, project {index}',
+    /** A ref's accessible name (derive.refName()): 'Care-plan service, case study 02.1', 'MouseBridge, project 04.1'.
+     *  {kind} is refKinds[WorkItem.kind]. */
+    refName: '{name}, {kind} {index}',
+    refKinds: { work: 'case study', project: 'project' },
     traceUses: '{name} uses {list}.', traceWritten: '{name} is written in {languages}.',
   },
   projects: {
@@ -100,9 +103,9 @@ export const copy = {
     /** Row labels of the Now ledger (NowPanel; CSS uppercases them), in the order of the section deck. */
     nowRows: { work: 'Work', focus: 'Focus', building: 'Building' },
     /**
-     * The Case studies block (§02, under the record; src/data/work.ts). Not rendered until the block ships: the
-     * strings are its contract. `nowLink` labels the Now WORK row's link to #work; `pathFig` captions the platform's
-     * shape ({index} = the section index, so 'FIG. 02').
+     * The Case studies block (§02, under the record; WorkCases.astro, src/data/work.ts). `nowLink` labels the Now WORK
+     * row's link to #work; `pathFig` labels the platform's shape, Fig. 02 ({index} = the section index; the depth
+     * page passes 'W-0').
      */
     work: {
       heading: 'Case studies',
@@ -140,7 +143,7 @@ export const copy = {
     title: 'Page not found',
     h1: 'This route didn’t compile.',
     body: { status: 'draft', text: 'The page you’re looking for doesn’t exist. The pointer crossed an edge with no screen on the other side.' } as Copy,
-    pathFallback: 'this page', primary: 'Back to the home page', secondary: 'See my work', secondaryHref: '/#experience',
+    pathFallback: 'this page', primary: 'Back to the home page', secondary: 'See my work', secondaryHref: '/#work',
   },
   caseStudy: {
     kicker: 'Case study', back: 'Back to all projects',

@@ -25,11 +25,11 @@ export const socials = [
 export const nav = [
   // The About deck is the owner's statement (profile.ts), not a second sentence about him.
   { id: 'about',      index: '01', label: 'About',      folio: 'Profile',        deck: profile.statement },
-  // In section order: the Now ledger (WORK, FOCUS, BUILDING), then the record.
-  { id: 'experience', index: '02', label: 'Experience', folio: 'Record',         deck: { status: 'derived', text: 'What I work on now, then my roles and education.' } },
-  // Describes Fig. 03 (src/data/skills.ts and the projects' `uses`). True at every width: phones list the project
-  // names, wider screens their numbers.
-  { id: 'skills',     index: '03', label: 'Skills',     folio: 'Toolkit',        deck: { status: 'derived', text: 'Where each tool sits in a system, and which of my side projects use it.' } },
+  // In section order: the Now ledger (WORK, FOCUS, BUILDING), the record, then the Case studies block (#work).
+  { id: 'experience', index: '02', label: 'Experience', folio: 'Record',         deck: { status: 'derived', text: 'What I work on now, my roles and education, and case studies from my client work.' } },
+  // Describes Fig. 03 (src/data/skills.ts and the `uses` of the case studies and projects). True at every width:
+  // phones list their names, wider screens their numbers.
+  { id: 'skills',     index: '03', label: 'Skills',     folio: 'Toolkit',        deck: { status: 'derived', text: 'Where each tool sits in a system, and which case studies and side projects use it.' } },
   { id: 'projects',   index: '04', label: 'Projects',   folio: 'Side projects',  deck: { status: 'derived', text: '{count} side projects of my own, from a cross-\u2060platform input bridge to .NET command-\u2060line tools.' } },
   // Not rendered (Contact has no SectionShell deck): it mirrors profile.contactLine.
   { id: 'contact',    index: '05', label: 'Contact',    folio: 'Correspondence', deck: { status: 'draft', text: 'Write to me about a backend role, or a system on Azure that has to stay reliable.' } },

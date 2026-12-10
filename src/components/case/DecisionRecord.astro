@@ -1,7 +1,10 @@
 ---
 /**
  * DecisionRecord.astro: one architecture decision record of a case study (docs/DESIGN_SPEC.md §6.11 item 5).
- * An h3 (`ADR-01` + title) and Context / Decision / Consequences as a <dl>, labels from copy.caseStudy.adr.
+ * A heading (`ADR-01` + title) and Context / Decision / Consequences as a <dl>, labels from copy.caseStudy.adr.
+ * `level` sets the heading: h3 on a project's case page (under its "Decision records" h2), h4 on /work/platform/
+ * (under a case study's "Decisions" h3). The record's texts may be plain strings (src/data/case-studies) or Copy
+ * (src/data/work-page.ts); a small adapter reads either.
  *
  * It sits in the case page's content column (Desktop cols 4-12, Tablet cols 1-8, Mobile cols 1-4) and lays itself
  * out on that column's own tracks: equal tracks with the page gutter line up exactly with the page grid.
@@ -10,28 +13,36 @@
  *   Mobile:  dt stacked above dd.
  */
 import { copy } from '../../data/copy';
-import type { CaseStudy } from '../../data/types';
+import type { Copy } from '../../data/types';
+
+/** A record's text: a plain string (a project's case study) or Copy (the client-work case studies). */
+type Text = string | Copy;
+interface Decision { id: string; title: string; context: Text; decision: Text; consequences: Text }
 
 interface Props {
-  record: CaseStudy['decisions'][number];
+  record: Decision;
+  /** The heading level of the record's title (default 3). */
+  level?: 3 | 4;
   class?: string;
   [attr: string]: unknown;
 }
 
-const { record, class: className, ...rest } = Astro.props;
+const { record, level = 3, class: className, ...rest } = Astro.props;
+const Heading = level === 4 ? 'h4' : 'h3';
+const text = (t: Text) => (typeof t === 'string' ? t : t.text);
 const labels = copy.caseStudy.adr;
 const titleId = `${record.id.toLowerCase()}-title`;
 const rows = [
-  { label: labels.context, text: record.context },
-  { label: labels.decision, text: record.decision },
-  { label: labels.consequences, text: record.consequences },
+  { label: labels.context, text: text(record.context) },
+  { label: labels.decision, text: text(record.decision) },
+  { label: labels.consequences, text: text(record.consequences) },
 ];
 ---
 
 <article class:list={['adr', className]} aria-labelledby={titleId} {...rest}>
-  <h3 id={titleId} class="adr__title">
+  <Heading id={titleId} class="adr__title">
     <span class="adr__id mono">{record.id}</span>{' '}<span class="adr__name">{record.title}</span>
-  </h3>
+  </Heading>
   <dl class="adr__dl">
     {rows.map((r) => (
       <>

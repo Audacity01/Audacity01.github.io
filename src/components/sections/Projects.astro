@@ -3,7 +3,7 @@
  * Projects.astro: §04 "Side projects" (docs/DESIGN_SPEC.md §6.5, Appendix H). Tiers come from src/data/projects.ts:
  * the feature spread (MouseBridge, with the EdgeCrossing demo), the spreads (none today: a spread's styles,
  * project-spread.css, are then left out of the deferred stylesheet; import it again in styles/deferred/home.css
- * before adding one) and the briefs ledger (04.2-04.4). The deck comes from SectionShell.
+ * before adding one) and the briefs ledger (04.2-04.3). The deck comes from SectionShell.
  *
  * Screen tiers are data-print="hide"; the printed CV gets the plain list at the end instead (data-print="only":
  * every project with its stack and its URL as visible text; a project whose link is withheld prints without one).
@@ -34,7 +34,7 @@ const briefs = all.filter((p) => p.tier === 'brief');
 const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? '';
 ---
 
-<SectionShell id="projects" motion="projects" cv={[4177, 2806]}>
+<SectionShell id="projects" motion="projects" cv={[3646, 2603]}>
   <div class="projects">
     {features.map((p) => <FeatureSpread project={p} />)}
 
@@ -42,7 +42,7 @@ const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? 
       {spreads.map((p, i) => <ProjectSpread project={p} mirror={i % 2 === 1} />)}
 
       {briefs.length > 0 && (
-        <div class="briefs grid" data-print="hide" {...cvAttrs([1517, 677])}>
+        <div class="briefs grid" data-print="hide" {...cvAttrs([1049, 474])}>
           <h3 id="projects-briefs-title" class="briefs__title" data-reveal="lift">{copy.projects.briefsHeading}</h3>
           <ul class="briefs__list" role="list" aria-labelledby="projects-briefs-title" data-briefs>
             {briefs.map((p) => <BriefRow project={p} />)}

@@ -64,7 +64,8 @@ src/
   data/          all content and interface strings (see "Editing content")
     generated/   type-metrics.json, written by npm run fonts (never hand-edit)
   lib/           derive.ts (pure helpers over the data), metrics.ts, seo.ts, build-info.ts, images.ts,
-                 crossing.ts (demo physics), plates/ (generative project plates and their motifs)
+                 crossing.ts (demo physics), plates/ (generative project plates and their motifs),
+                 figures/arch.ts (the architecture figures of /work/platform/: layout, routing, asserts)
   styles/        tokens.css, base.css, motion.css, print.css, generated/fallback-faces.css,
                  deferred/home.css (+ home-record.css): the home page's below-the-fold styles
   layouts/       BaseLayout.astro: head, skip link, header, <main>, footer, live region, runtime
@@ -74,19 +75,21 @@ src/
     seo/         Head, JsonLd, HeadScript (the inline head script)
     layout/      Header, Logotype, MobileIndex, Footer, SwatchBar
     sections/    Hero, About, Experience, Skills, Projects, Contact, in page order (nav order, src/data/site.ts)
-    hero/ about/ skills/ projects/ demo/ experience/ contact/ case/   section parts
+    hero/ about/ skills/ projects/ demo/ experience/ contact/ case/ work/   section and page parts
                  (a component that renders only below the hero keeps its styles in a kebab-case .css file beside
                  it, imported by styles/deferred/home.css; every other component has a <style is:global> block)
   scripts/       main.ts (tier 1), core/* (profile, toggles, anchors, module loader, clipboard, scroll, ...),
                  modules/* (interaction code, one lazy chunk per [data-module]; header, mobile-index and hero
                  are bundled into the tier-1 chunk),
                  motion/* (tier 2: GSAP runtime, shared reveal observer, generic hooks, per-section motion)
-  pages/         index.astro, 404.astro, work/[slug].astro (one case study per project that has one);
-                 work/platform/ (the client case studies in depth) is reserved for src/data/work-page.ts
+  pages/         index.astro, 404.astro, work/[slug].astro (one case study per project that has one),
+                 work/platform.astro (the client case studies in depth, from src/data/work-page.ts; its parts
+                 are in components/work/: WorkHeader and ArchFigure)
   assets/        fonts/ (generated subsets); put a portrait and project cover images here
 scripts/         build-fonts, check-content, qa, contrast-sample, lighthouse, verify, deploy, pages-config, og, icons;
                  lib/ publish-guard (e-mail addresses) and term-guard (private terms) for push and deploy
-tests/           unit tests for derive.ts, the demo physics, the JSON-LD (seo.ts) and the two guards
+tests/           unit tests for derive.ts, the demo physics, the JSON-LD (seo.ts), the architecture figures
+                 (figures/arch.ts) and the two guards
 public/          .nojekyll, robots.txt, site.webmanifest, grain.png, favicons, app icons, og.png
 deploy/          github-pages.yml, a parked CI workflow (see docs/DEPLOY.md)
 docs/            DESIGN_SPEC.md, CONTRACTS.md, QA.md, DEPLOY.md
@@ -103,7 +106,8 @@ Components never hard-code copy, links, facts or dates. Owner facts live in the 
 | Change social links | `socials` in `src/data/site.ts` |
 | Reword any button, caption, heading, help text, announcement or 404 text | `src/data/copy.ts` (one namespace per section) |
 | Add or edit projects, stack, links, cover images | `src/data/projects.ts` (side projects only, §04; `heldProjects` holds the ones not shown) |
-| Edit the client-work case studies (titles, summaries, chips, `uses`, the platform's shape in `signalPath`) | `src/data/work.ts`. A case with `hold` (a neutral note for me) renders nowhere; delete the field to publish it. Their in-depth page, `/work/platform/`, reads `src/data/work-page.ts` (`reviewed: false` and its draft decision records keep `npm run verify` failing until I check every line). Never add the client's name, internal names, volumes or month-level dates. |
+| Edit the client-work case studies (titles, summaries, chips, `uses`, the platform's shape in `signalPath`) | `src/data/work.ts`. On the home page they are the Case studies block at the end of §02 Experience (`#work`; its heading, kicker and intro are `copy.experience.work`); the first two published cases' `cover` lines are the hero's first two cover lines, and each published case's `uses` puts its number (02.1…) in the Skills table and a button in Trace. A case with `hold` (a neutral note for me) renders nowhere; delete the field to publish it. Their in-depth page, `/work/platform/`, reads `src/data/work-page.ts` (`reviewed: false` and its draft decision records keep `npm run verify` failing until I check every line). Never add the client's name, internal names, volumes or month-level dates. |
+| Change a figure on `/work/platform/` (Fig. W-1 to W-3: boxes, edges, labels, ownership marks, the one accent) | `figure.spec` of the case study in `src/data/work-page.ts`: boxes sit on a 4 × 3 cell grid (`col`, `row`), edges name their two boxes by id. Labels are upper case with no digits (versions go in `stackLabel`); a box label holds at most 16 characters (sub-label 18), an edge label 12. Mark a box `own: 'mine'` only where I built, designed or own it. The build draws the figure (`src/lib/figures/arch.ts`) and fails with a message naming the box or edge when something doesn't fit: an edge with no clear route, a label with no clear place, an overlap. Move a box to fix it. The caption and "The figure, step by step" list (`figure.caption`, `figure.flow`) must still describe what is drawn. |
 | Approve a project's derived wording | `pendingApproval` on the project in `src/data/projects.ts` lists the fields derived from its public repository or my own lines (`name`, `what`, `summary`, `stack`, `highlights`); the build lists each with its text. Delete an entry once the wording is approved (or rewrite the field first). |
 | Restore a project that is held back | A project in `heldProjects` (`src/data/projects.ts`) is not rendered anywhere; its `linkWithheld` note (never shown) is listed by the build. Put the URL back in `links.repo`, delete `linkWithheld`, give it an index and move it into `projects`. |
 | Edit skills, layers or what is "daily" and "exploring" | `src/data/skills.ts` (daily tools first: their order is the About spec sheet's Daily stack row; `short` is the meta-strip label) |

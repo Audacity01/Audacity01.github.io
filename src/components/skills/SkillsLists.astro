@@ -5,8 +5,10 @@
  * printed (print always uses the table).
  *
  * First the languages (copy.skills.languagesHeading), then an h3 per layer. Each tool is an <li>: its name, its
- * language chip (shared tools have none), a DAILY or Exploring chip, and "Used in" with the projects as named
- * links to #project-<slug>. Trace (modules/skills.ts) lights [data-tool] and [data-lang] items here exactly as it
+ * language chip (shared tools have none), a DAILY or Exploring chip, and "Used in" with the case studies and projects
+ * that use it (derive.workItems()) as named links to #work-<slug> and #project-<slug>; each link's accessible name
+ * adds what it is and its number (derive.refName(): "Care-plan service, case study 02.1"), which phones don't show.
+ * Trace (modules/skills.ts) lights [data-tool] and [data-lang] items here exactly as it
  * lights the table, and swaps every other name to --text-3. Items lift in with the generic reveal group (below
  * the fold, full motion only).
  *
@@ -15,8 +17,8 @@
 import Chip from '../ui/Chip.astro';
 import { copy } from '../../data/copy';
 import { languages, tools } from '../../data/skills';
-import type { Project, Tool } from '../../data/types';
-import { languageRefs, matrix } from '../../lib/derive';
+import type { Tool } from '../../data/types';
+import { languageRefs, matrix, refName, type WorkItem } from '../../lib/derive';
 
 interface Props {
   /** DAILY chip label (Skills.astro owns the string). */
@@ -31,7 +33,7 @@ interface Item {
   label: string;
   status: Tool['status'];
   language?: string;
-  refs: readonly Project[];
+  refs: readonly WorkItem[];
 }
 
 const { dailyLabel, class: className, ...rest } = Astro.props;
@@ -82,8 +84,8 @@ const groups: { id: string; heading: string; items: Item[] }[] = [
               <p class="item__refs">
                 <span class="item__used">{copy.skills.usedIn}</span>
                 <span class="item__links">
-                  {item.refs.map((project, i) => (
-                    <span class="item__ref">{i > 0 && <span class="item__sep" aria-hidden="true">·</span>}<a class="item__link" href={`#project-${project.slug}`} data-ref={project.slug}>{project.name}</a></span>
+                  {item.refs.map((ref, i) => (
+                    <span class="item__ref">{i > 0 && <span class="item__sep" aria-hidden="true">·</span>}<a class="item__link" href={ref.href} aria-label={refName(ref)} data-ref={ref.slug}>{ref.name}</a></span>
                   ))}
                 </span>
               </p>

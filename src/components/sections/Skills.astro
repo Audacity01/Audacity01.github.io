@@ -10,7 +10,8 @@
  * - Mobile (< 640): legend, then Trace as a scrolling chip row, then SkillsLists in place of the table.
  *
  * Behaviour: modules/skills.ts (Trace, loaded when the section nears the viewport) and
- * motion/sections/skills.motion.ts (table rules draw, names rise; one-shots via kit.onEnter, no ScrollTriggers). The
+ * motion/sections/skills.motion.ts (the table's rules draw, a one-shot via kit.onEnter, no ScrollTriggers: the quiet
+ * section between §02 and §04, Appendix H). The
  * motion needs the table, so the section requires it (data-motion-requires, motion/registry.ts): on phones, where
  * the table is not displayed, the chunk is never fetched.
  * Without JS the table, lists and legend are complete; only Trace is hidden (data-js-only).
@@ -29,16 +30,16 @@ import SkillsLists from '../skills/SkillsLists.astro';
 import SkillsMatrix from '../skills/SkillsMatrix.astro';
 import TraceControl from '../skills/TraceControl.astro';
 import { copy } from '../../data/copy';
-import { projects } from '../../data/projects';
 import { cvAttrs } from '../../lib/cv';
-import { exploringTools } from '../../lib/derive';
+import { exploringTools, workItems } from '../../lib/derive';
 
-const sampleRef = projects[0].index;
+/** The legend's sample number: the first ref the table can show (02.1, the first published case study). */
+const sampleRef = workItems()[0]?.index ?? '';
 /** The dashed "Exploring" key is shown only while some tool has that status (none does today). */
 const exploring = exploringTools().length > 0;
 ---
 
-<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3293, 1978]}>
+<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3669, 2282]}>
   <div class="skills grid">
     <div class="skills__aside">
       <ul class="legend" role="list" {...cvAttrs([22, 54])}>
@@ -59,7 +60,7 @@ const exploring = exploringTools().length > 0;
       </ul>
       <TraceControl class="skills__trace" {...cvAttrs([120, 145])} />
     </div>
-    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1400, 1666])} />
-    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([2835, 2835])} />
+    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1718, 1970])} />
+    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([3184, 3184])} />
   </div>
 </SectionShell>

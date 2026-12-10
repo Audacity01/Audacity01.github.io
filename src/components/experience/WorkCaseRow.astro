@@ -1,0 +1,44 @@
+---
+/**
+ * WorkCaseRow.astro: one case study in the Case studies ledger (WorkCases.astro; docs/DESIGN_SPEC.md Appendix H).
+ * Renders the <li> for the ledger's <ol>, holding <article id="work-<slug>" aria-labelledby="work-<slug>-title">: the
+ * Skills refs, the hero's cover lines and the Now WORK row link land here.
+ *
+ * BriefRow's pattern without a plate: the mono index, the h4 title (the case's `title`), the summary, then its stack
+ * chips (`chips`, verbatim from src/data/work.ts). No shadows, no card: a hairline over each row and under the last
+ * (the li's ::before / ::after), rows at least 88 px tall.
+ * With `href` (the depth page's section, /work/platform/#<slug>) the h4 holds the row's one link, stretched over the
+ * article, with a right-pointing edge-crossing arrow: one tab stop per row, named by the title alone (the link stays
+ * on the site). Without it the h4 is plain text and the row has no link affordance at all.
+ *
+ * Layout (work-cases.css), the record's columns: from 1280 index cols 1-2 · title cols 3-5 · summary cols 6-9 · chips
+ * cols 10-12, on one first baseline; at 1024-1279 the title takes cols 3-6 and the chips go under the summary (cols
+ * 7-12). Tablet (640-1023) index cols 1-2, the title, summary and chips in cols 3-8. Mobile: stacked.
+ * Motion: the row is a reveal item of the ledger's group (WorkCases.astro).
+ */
+import Icon from '../ui/Icon.astro';
+import StackChips from '../projects/StackChips.astro';
+import type { WorkCase } from '../../data/types';
+
+interface Props {
+  item: WorkCase;
+  /** The case's section on the depth page; unset, the row is not a link. */
+  href?: string;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { item, href, class: className, ...rest } = Astro.props;
+const titleId = `work-${item.slug}-title`;
+---
+
+<li class:list={['case', className]} {...rest}>
+  <article id={`work-${item.slug}`} class="case__card grid" aria-labelledby={titleId}>
+    <p class="case__index mono">{item.index}</p>
+    <h4 id={titleId} class="case__title">{href ? (
+      <><a class="case__link" href={href}>{item.title.text}</a><span class="case__arrow" aria-hidden="true"><Icon name="arrow-right" size={16} /></span></>
+    ) : item.title.text}</h4>
+    <p class="case__summary">{item.summary.text}</p>
+    <StackChips stack={item.chips} class="case__chips" />
+  </article>
+</li>

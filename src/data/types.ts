@@ -8,8 +8,7 @@ export type ToolId =
   | 'app-service' | 'azure-functions' | 'durable-functions' | 'apim'
   | 'service-bus' | 'camunda' | 'bpmn'
   | 'sqlserver' | 'cosmosdb' | 'ai-search' | 'redis' | 'databricks' | 'mongodb'
-  | 'app-insights' | 'opentelemetry' | 'app-config' | 'entra-id' | 'key-vault' | 'azure-devops' | 'cicd' | 'docker'
-  | 'github-actions'
+  | 'app-insights' | 'opentelemetry' | 'app-config' | 'entra-id' | 'key-vault' | 'azure-devops' | 'docker'
   | 'ai-foundry' | 'mcp' | 'llms'
   | 'avalonia' | 'react';
 export type LanguageId = 'csharp' | 'python' | 'javascript';

@@ -1,28 +1,24 @@
 /**
- * Skills motion (docs/DESIGN_SPEC.md §6.4): Fig. 03 rules itself, then its tool names rise. One-shot via kit.onEnter
- * (shared IntersectionObserver); no ScrollTriggers. Runs only under full motion, only for a table that is displayed
+ * Skills motion (docs/DESIGN_SPEC.md §6.4, Appendix H): Fig. 03 rules itself, and that is all. Skills is the quiet
+ * section between §02 (the case studies) and §04 (the MouseBridge demo), so the tool names no longer rise: the
+ * table's names, chips and numbers are static from the first frame. One-shot via kit.onEnter (shared
+ * IntersectionObserver); no ScrollTriggers. Runs only under full motion, only for a table that is displayed
  * (>= 640 px; the phone lists use the generic reveal group) and wholly below the fold at arming. Reduced motion,
  * no JS and a table already on screen all keep the static final state.
  *
- * - Armed: the inner rules are hidden (.is-ruling sets --rule transparent; the frame lines stay), the tool names
- *   sit below their masks (yPercent 105) and their chips and project numbers are transparent.
+ * - Armed: the inner rules are hidden (.is-ruling sets --rule transparent; the frame lines stay).
  * - On enter: the inner rules are measured and drawn as a temporary aria-hidden overlay, the row lines left to
- *   right, then the column lines top to bottom, 80 ms apart; meanwhile the names mask-rise in a grid stagger from
- *   the top-left (40 ms, 500 ms cap) with their chips and numbers fading in behind them. When the rules finish,
- *   the overlay is removed and the table's own borders take over at the same positions.
+ *   right, then the column lines top to bottom, 80 ms apart. When they finish, the overlay is removed and the
+ *   table's own borders take over at the same positions.
  * - Revert (Motion toggle, breakpoint flip, print): the run cancels every animation; the returned cleanup removes
  *   the overlay and .is-ruling.
- * - Cost (§8): every read (rects, grid positions) comes before the armed state's writes. Every animation is a Web
- *   Animation (kit.hold: the names and followers armed lazily, once the table nears the viewport; the overlay lines
- *   eagerly, as they are drawn on entry), so nothing reads a style and the whole choreography runs on the
- *   compositor. A name that was never armed (the table jumped to) is simply final; the rules still draw.
+ * - Cost (§8): every read (rects) comes before the writes; the overlay lines are Web Animations (kit.hold, made on
+ *   entry), so the draw runs on the compositor.
  */
 import type { SectionMotion } from '../registry';
 
 const RULING = 'is-ruling';
 const RULE = { duration: 0.6, stagger: 0.08, columnsAfter: 0.35 };   // columns start while the last rows draw
-const RISE = { duration: 0.9, start: 0.15, each: 0.04, cap: 0.5 };   // --stagger-cell, capped at 500 ms
-const FOLLOW = { duration: 0.5, after: 0.25 };
 
 interface Line { x: number; y: number; length: number; vertical: boolean }
 
@@ -33,15 +29,6 @@ const skills: SectionMotion = (root, kit) => {
   // Read first: a hidden table (phones) or one already in view is left alone.
   if (!frame || !table || frame.getClientRects().length === 0 || !kit.isBelowFold(frame)) return;
 
-  const names = [...table.querySelectorAll<HTMLElement>('[data-rise]')];
-  const delays = gridDelays(names);
-  const followers = [...table.querySelectorAll<HTMLElement>('[data-rise-after]')];
-  const followDelays = followers.map((el) => {
-    const name = el.closest('[data-tool]')?.querySelector<HTMLElement>('[data-rise]');
-    const i = name ? names.indexOf(name) : -1;
-    return (i >= 0 ? delays[i] ?? 0 : 0) + FOLLOW.after;
-  });
-
   let overlay: HTMLElement | null = null;
   const settle = () => {
     overlay?.remove();
@@ -49,15 +36,8 @@ const skills: SectionMotion = (root, kit) => {
     frame.classList.remove(RULING);
   };
 
-  // Write: the armed state. The names and followers are held Web Animations (no style reads, no inline styles);
-  // a function stagger gives each target its own offset (seconds): the grid wave.
+  // Write: the armed state (the inner rules hidden until they draw).
   frame.classList.add(RULING);
-  const rise = kit.hold(names, [{ transform: 'translateY(105%)' }, { transform: 'none' }], {
-    duration: RISE.duration, ease: ease.settle, stagger: (i) => delays[i] ?? 0,
-  });
-  const follow = kit.hold(followers, [{ opacity: 0 }, { opacity: 1 }], {
-    duration: FOLLOW.duration, ease: ease.snap, stagger: (i) => followDelays[i] ?? 0,
-  });
 
   kit.onEnter(frame, (delay) => {
     const lines = measure(frame, table);                    // read
@@ -70,34 +50,12 @@ const skills: SectionMotion = (root, kit) => {
     const drawRows = kit.hold(rows, [{ transform: 'scaleX(0)' }, { transform: 'none' }], timing);
     const drawColumns = kit.hold(columns, [{ transform: 'scaleY(0)' }, { transform: 'none' }], timing);
     void Promise.all([drawRows(delay), drawColumns(delay + at)]).then(settle);
-    void rise(delay + RISE.start);
-    void follow(delay + RISE.start);
   });
 
   return settle;
 };
 
 export default skills;
-
-/**
- * Grid stagger from the top-left: each name waits (row + column) steps, 40 ms a step, scaled down so the whole
- * wave stays within 500 ms. Columns are the language columns; tools side by side in a shared cell count as
- * successive columns.
- */
-function gridDelays(names: readonly HTMLElement[]): number[] {
-  const steps = names.map((name) => {
-    const cell = name.closest('td');
-    const row = cell?.parentElement instanceof HTMLTableRowElement ? cell.parentElement.sectionRowIndex : 0;
-    const tool = name.closest('[data-tool]');
-    const within = tool?.parentElement ? [...tool.parentElement.children].indexOf(tool) : 0;
-    return row + (cell?.cellIndex ?? 0) + Math.max(0, within);
-  });
-  const first = Math.min(...steps);
-  const last = Math.max(...steps);
-  const span = Math.max(1, last - first);
-  const each = Math.min(RISE.each, RISE.cap / span);
-  return steps.map((step) => (step - first) * each);
-}
 
 /**
  * The inner rules, in frame coordinates: a row line above every body row after the first (the table's width), and

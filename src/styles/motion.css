@@ -35,7 +35,7 @@
         runtime's inline from-state (hence !important). The shared observer also fires its reveal on focusin
         (motion/observer.ts), so it is already animating in when focus moves on. None of these hooks has a
         designed opacity, transform or clip-path of its own. ---- */
-:is([data-reveal], [data-reveal-item], [data-brief-item], [data-fact] > *, [data-rise-after], [data-entry-part],
+:is([data-reveal], [data-reveal-item], [data-brief-item], [data-fact] > *, [data-entry-part],
     [data-record-heading], [data-motion-section="contact"]):focus-within {
   opacity: 1 !important;
   transform: none !important;

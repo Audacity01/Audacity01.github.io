@@ -13,6 +13,8 @@ import type { ArchSpec, Copy, Profile, WorkPage } from './types.ts';
  *
  * Figures: only boxes and edges the facts state; ownership marks only where the facts say he built, designed or owns
  * the part. Labels are upper case, without digits or hyphenated compounds; versions go in the stack label (HTML).
+ * The cells are placed so every edge has a clear orthogonal route and every edge label a clear place:
+ * src/lib/figures/arch.ts draws the figures and fails the build on any overlap, crossing or overflow (move a box).
  */
 const d = (text: string): Copy => ({ status: 'derived', text });
 const draft = (text: string): Copy => ({ status: 'draft', text });
@@ -21,13 +23,13 @@ const carePlanFigure = {
   id: 'W-1',
   nodes: [
     { id: 'clinicians', label: 'CLINICIANS', sub: 'EDITING ONE PLAN', col: 1, row: 1 },
-    { id: 'service', label: 'CARE PLAN SERVICE', col: 2, row: 1, colSpan: 2, group: true, own: 'mine' },
-    { id: 'api', label: 'CARE PLAN API', sub: 'ASP.NET CORE', col: 2, row: 1 },
-    { id: 'worker', label: 'FUNCTIONS WORKER', sub: 'TIMER TRIGGERS', col: 3, row: 1 },
-    { id: 'sql', label: 'AZURE SQL', sub: 'ROWVERSION', col: 2, row: 2 },
-    { id: 'bus', label: 'SERVICE BUS', sub: 'TOPICS AND QUEUES', col: 3, row: 2 },
+    { id: 'service', label: 'CARE PLAN SERVICE', col: 2, row: 2, colSpan: 2, group: true, own: 'mine' },
+    { id: 'api', label: 'CARE PLAN API', sub: 'ASP.NET CORE', col: 2, row: 2 },
+    { id: 'worker', label: 'FUNCTIONS WORKER', sub: 'TIMER TRIGGERS', col: 3, row: 2 },
+    { id: 'sql', label: 'AZURE SQL', sub: 'ROWVERSION', col: 2, row: 3 },
+    { id: 'bus', label: 'SERVICE BUS', sub: 'TOPICS AND QUEUES', col: 3, row: 3 },
     { id: 'skedulo', label: 'SKEDULO', sub: 'FIELD SCHEDULING', col: 4, row: 1 },
-    { id: 'downstream', label: 'DOWNSTREAM', sub: 'OTHER SYSTEMS', col: 4, row: 2 },
+    { id: 'downstream', label: 'DOWNSTREAM', sub: 'OTHER SYSTEMS', col: 4, row: 3 },
   ],
   edges: [
     { from: 'clinicians', to: 'api', kind: 'call', label: 'EDIT' },
@@ -45,15 +47,15 @@ const carePlanFigure = {
 const exactlyOnceFigure = {
   id: 'W-2',
   nodes: [
-    { id: 'bus', label: 'SERVICE BUS', sub: 'TOPICS AND QUEUES', col: 1, row: 1 },
-    { id: 'handlers', label: 'HANDLERS', col: 2, row: 1 },
-    { id: 'guard', label: 'CLAIM GUARD', sub: 'REDIS · ATOMIC', col: 3, row: 1, own: 'mine' },
+    { id: 'relay', label: 'RELAY ENGINE', sub: 'DECLARATIVE', col: 1, row: 1, own: 'mine' },
+    { id: 'camunda', label: 'CAMUNDA · ZEEBE', sub: 'BPMN · DMN', col: 2, row: 1 },
     { id: 'library', label: 'WORKER LIBRARY', sub: 'SHARED .NET', col: 4, row: 1, own: 'mine' },
-    { id: 'dlq', label: 'DEAD LETTERS', sub: 'AFTER RETRIES', col: 1, row: 2 },
-    { id: 'relay', label: 'RELAY ENGINE', sub: 'DECLARATIVE', col: 2, row: 2, own: 'mine' },
-    { id: 'camunda', label: 'CAMUNDA · ZEEBE', sub: 'BPMN · DMN', col: 3, row: 2 },
+    { id: 'bus', label: 'SERVICE BUS', sub: 'TOPICS AND QUEUES', col: 1, row: 2 },
+    { id: 'handlers', label: 'HANDLERS', col: 2, row: 2 },
+    { id: 'guard', label: 'CLAIM GUARD', sub: 'REDIS · ATOMIC', col: 3, row: 2, own: 'mine' },
     { id: 'workers', label: 'JOB WORKERS', sub: 'FIVE FUNCTION APPS', col: 4, row: 2, stack: 5 },
-    { id: 'tracing', label: 'ONE TRACE: SERVICE BUS, HTTP, SQL', sub: 'OPENTELEMETRY · APPLICATION INSIGHTS', col: 1, row: 3, colSpan: 3, band: true },
+    { id: 'dlq', label: 'DEAD LETTERS', sub: 'AFTER RETRIES', col: 1, row: 3 },
+    { id: 'tracing', label: 'ONE TRACE: SERVICE BUS, HTTP, SQL', sub: 'OPENTELEMETRY · APPLICATION INSIGHTS', col: 2, row: 3, colSpan: 2, band: true },
     { id: 'check', label: 'CHECK FIRST', sub: 'BEFORE EACH WRITE', col: 4, row: 3, own: 'mine' },
   ],
   edges: [

@@ -1,0 +1,623 @@
+---
+/**
+ * /work/platform/: the client-work case studies in depth (docs/DESIGN_SPEC.md Appendix H). A static route beside
+ * [slug].astro (which generates the side projects' case pages only; check-content reserves the slug `platform`).
+ * Data: src/data/work-page.ts (the page) and src/data/work.ts (the cases: titles, names, `hold`). Header/Footer
+ * variant `sub`, og:type article, TechArticle JSON-LD (lib/seo.ts techArticleLd()). Source of the facts: the owner's
+ * cleared work facts (kept outside this repository).
+ *
+ * Outline: one h1 (WorkHeader), one h2 per section, h3 for a case study's parts (Problem, What I built,
+ * Architecture, Decisions, Result, Stack), h4 for the decision records, "The figure, step by step" and a case's
+ * sub-block. Table titles are <caption>s. A held case (work.ts `hold`) has no section, anchor or figure here, and
+ * the §-folios follow the sections that render.
+ *
+ * Order and anchors: header; #platform (§01: the platform, then Fig. W-0, the SignalPath of home's Fig. 02); one
+ * section per published case, #<slug> (§02-§04); #also; #record (only once the owner's own output is cleared for
+ * publication: workPage.record); #left-out; #links.
+ *
+ * Grid, per section (as the project case page, [slug].astro):
+ *   Desktop (>=1024): the label column (cols 1-3: mono folio, --step-2 h2; sticky while its row scrolls), content in
+ *                     cols 4-12. A case study adds three rows: its figure across cols 1-12, then a running head in
+ *                     the label column (aria-hidden: the folio and the case's name, sticky) beside the rest of the
+ *                     case (the figure's steps, the decisions, the result, the stack). In the content column each
+ *                     part is a row on its 9 tracks: the h3 as a mono label over tracks 1-2, the part's content over
+ *                     3-9, the line the decision records and the tables use. "Decisions" and "Architecture" put
+ *                     their content under the label (the records and the figure are wider).
+ *   Tablet (640-1023): labels above content; content cols 1-8 (parts on 8 tracks: 2 + 6). No figure drawing.
+ *   Mobile (<640):    one column; part labels above their content.
+ * Print: the figure drawings, legends, running heads, beam rules and the Back link are hidden; captions and the
+ * step-by-step lists print; links print their URLs (the e-mail its address).
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): every section after the header is a deferred block, and so are each figure
+ * and each decision record inside it. Placeholders: measured content-box heights at 412 and 1440 px.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DecisionRecord from '../../components/case/DecisionRecord.astro';
+import SpecTable from '../../components/case/SpecTable.astro';
+import SignalPath from '../../components/experience/SignalPath.astro';
+import ArrowLink from '../../components/ui/ArrowLink.astro';
+import Rule from '../../components/ui/Rule.astro';
+import ArchFigure from '../../components/work/ArchFigure.astro';
+import WorkHeader from '../../components/work/WorkHeader.astro';
+// Imported normally, so inlined into this page's CSS (the home page defers signal-path.css).
+import '../../components/experience/signal-path.css';
+import '../../components/work/arch-figure.css';
+import { copy } from '../../data/copy';
+import { profile } from '../../data/profile';
+import type { WorkCaseDetail, WorkPage } from '../../data/types';
+import { workPage } from '../../data/work-page';
+import { cvAttrs, type CvSize } from '../../lib/cv';
+import { publishedCases, workPageDescription } from '../../lib/derive';
+import { absoluteUrl, techArticleLd } from '../../lib/seo';
+
+const page: WorkPage = workPage;
+const t = copy.workPage;
+const h = t.headings;
+
+/** The published cases with their depth sections, in work.ts order (check-content: one detail per published case). */
+const cases = publishedCases().map((c) => {
+  const detail: WorkCaseDetail | undefined = page.details.find((d) => d.slug === c.slug);
+  if (!detail) throw new Error(`/work/platform/: no detail in work-page.ts for the published case "${c.slug}".`);
+  return { ...c, detail };
+});
+
+const order: readonly string[] = [
+  'platform', ...cases.map((c) => c.slug), 'also', ...(page.record ? ['record'] : []), 'left-out', 'links',
+];
+/** Mono folio over each h2: §01, §02, … in page order. */
+const folio = (id: string) => `§${String(order.indexOf(id) + 1).padStart(2, '0')}`;
+
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-10). The record's is an estimate:
+ *  that section renders only once the owner clears his own numbers for publication; measure it then. */
+const CV: Record<'platform' | 'also' | 'leftOut' | 'links' | 'record', CvSize> & { cases: Record<string, CvSize> } = {
+  platform: [1077, 625],
+  cases: { 'care-plan': [3855, 3376], 'exactly-once': [5266, 4445], migration: [3177, 2973] },
+  also: [2546, 1660],
+  record: [400, 300],
+  leftOut: [237, 119],
+  links: [489, 378],
+};
+/** Each figure gets the figures' average (only its caption differs), each decision record the records' average. */
+const CV_FIGURE: CvSize = [155, 942];
+const CV_RECORD: CvSize = [370, 224];
+
+/** The document title: the h1's first clause (no word joiners in a title) and the page kicker, 'Event-driven .NET on
+ *  Azure · Case studies', so the tab reads '… — Vaibhav Joshi' (57 characters). */
+const docTitle = `${page.title.text.split(',')[0]!.replaceAll('\u2060', '')} · ${t.kicker}`;
+/** A link's visible destination on screen: the address for e-mail, the URL without its scheme otherwise. */
+const shown = (href: string) => (href.startsWith('mailto:') ? href.slice('mailto:'.length) : (href.startsWith('/') ? absoluteUrl(href) : href).replace(/^https?:\/\//, ''));
+/** What print shows after a link: the e-mail address, or the absolute URL. */
+const printed = (href: string) => (href.startsWith('mailto:') ? profile.email : href.startsWith('/') ? absoluteUrl(href) : href);
+/** URL text cut after every '/', each segment unbreakable, so a URL wraps only after a '/' (as on the case page). */
+const segmentsOf = (text: string) => text.split(/(?<=\/)/);
+---
+
+<BaseLayout
+  page="case"
+  title={docTitle}
+  description={workPageDescription()}
+  ogType="article"
+  jsonLd={[techArticleLd()]}
+>
+  <article class="wp wrap" aria-labelledby="wp-title">
+    <WorkHeader titleId="wp-title" />
+
+    <section id="platform" class="wp-sec grid" aria-labelledby="platform-title" {...cvAttrs(CV.platform)}>
+      <Rule />
+      <div class="wp-sec__label" data-print="keep">
+        <div class="wp-sec__sticky">
+          <p class="wp-sec__folio mono-label" aria-hidden="true">{folio('platform')}</p>
+          <h2 id="platform-title" class="wp-sec__h2">{h.platform}</h2>
+        </div>
+      </div>
+      <div class="wp-sec__body">
+        <div class="wp-prose">
+          <p class="wp-scale mono-label">{t.scaleLabel}</p>
+          {page.platform.map((p) => <p>{p.text}</p>)}
+        </div>
+        <SignalPath index="W-0" class="wp-path" data-print="hide" />
+      </div>
+    </section>
+
+    {cases.map(({ slug, title, name, detail: d }) => (
+      <section id={slug} class="wp-sec wp-case grid" aria-labelledby={`${slug}-title`} {...cvAttrs(CV.cases[slug])}>
+        <Rule />
+        <div class="wp-sec__label" data-print="keep">
+          <div class="wp-sec__sticky">
+            <p class="wp-sec__folio mono-label" aria-hidden="true">{folio(slug)}</p>
+            <p class="wp-case__kicker mono-label">{d.kicker}</p>
+            <h2 id={`${slug}-title`} class="wp-sec__h2">{title.text}</h2>
+            <p class="wp-case__role">{d.role.text}</p>
+          </div>
+        </div>
+        <div class="wp-sec__body">
+          <div class="wp-part wp-part--runin">
+            <h3 class="wp-part__h mono-label">{h.problem}</h3>
+            <div class="wp-part__c wp-prose">{d.problem.map((p) => <p>{p.text}</p>)}</div>
+          </div>
+          <div class="wp-part">
+            <h3 class="wp-part__h mono-label">{h.built}</h3>
+            <div class="wp-part__c">
+              <ul class="wp-list" role="list">{d.built.map((b) => <li>{b.text}</li>)}</ul>
+              {d.sub && (
+                <div class="wp-sub">
+                  <h4 class="wp-sub__h">{d.sub.heading}</h4>
+                  <p>{d.sub.body.text}</p>
+                </div>
+              )}
+            </div>
+          </div>
+          <div class="wp-part wp-part--head" data-print="hide">
+            <h3 class="wp-part__h mono-label">{h.architecture}</h3>
+          </div>
+        </div>
+        <div class="wp-sec__wide" {...cvAttrs(CV_FIGURE)}>
+          <ArchFigure spec={d.figure.spec} caption={d.figure.caption} aria-describedby={`${slug}-flow`} />
+        </div>
+        <div class="wp-sec__run" aria-hidden="true" data-print="hide">
+          <div class="wp-sec__sticky">
+            <p class="wp-sec__folio mono-label">{folio(slug)}</p>
+            <p class="wp-case__kicker mono-label">{d.kicker}</p>
+            <p class="wp-run__name">{name}</p>
+          </div>
+        </div>
+        <div class="wp-sec__body wp-sec__body--after">
+          <div class="wp-part">
+            <h4 class="wp-part__h mono-label">{t.flowHeading}</h4>
+            <ol id={`${slug}-flow`} class="wp-part__c wp-flow" role="list">{d.figure.flow.map((s) => <li>{s.text}</li>)}</ol>
+          </div>
+          <div class="wp-part wp-part--block">
+            <h3 class="wp-part__h mono-label">{h.decisions}</h3>
+            <div class="wp-part__c wp-records">
+              {d.decisions.map((record) => <DecisionRecord record={record} level={4} data-reveal="lift" {...cvAttrs(CV_RECORD)} />)}
+            </div>
+          </div>
+          <div class="wp-part">
+            <h3 class="wp-part__h mono-label">{h.result}</h3>
+            <ul class="wp-part__c wp-list wp-list--result" role="list">{d.result.map((r) => <li>{r.text}</li>)}</ul>
+          </div>
+          <div class="wp-part">
+            <h3 class="wp-part__h mono-label">{h.stack}</h3>
+            <ul class="wp-part__c wp-stack" role="list">{d.stack.map((s, i) => <>{i > 0 && ' '}<li class="wp-stack__item">{s}</li></>)}</ul>
+          </div>
+        </div>
+      </section>
+    ))}
+
+    <section id="also" class="wp-sec grid" aria-labelledby="also-title" {...cvAttrs(CV.also)}>
+      <Rule />
+      <div class="wp-sec__label" data-print="keep">
+        <div class="wp-sec__sticky">
+          <p class="wp-sec__folio mono-label" aria-hidden="true">{folio('also')}</p>
+          <h2 id="also-title" class="wp-sec__h2">{h.also}</h2>
+        </div>
+      </div>
+      <div class="wp-sec__body">
+        <dl class="wp-ledger">
+          {page.also.map((row) => (
+            <div class="wp-ledger__row">
+              <dt class="wp-ledger__k mono-label">{row.label}</dt>
+              <dd class="wp-ledger__v">{row.text.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    {page.record && (
+      <section id="record" class="wp-sec grid" aria-labelledby="record-title" {...cvAttrs(CV.record)}>
+        <Rule />
+        <div class="wp-sec__label" data-print="keep">
+          <div class="wp-sec__sticky">
+            <p class="wp-sec__folio mono-label" aria-hidden="true">{folio('record')}</p>
+            <h2 id="record-title" class="wp-sec__h2">{h.record}</h2>
+          </div>
+        </div>
+        <div class="wp-sec__body">
+          <SpecTable caption={t.recordCaption} rows={page.record} />
+        </div>
+      </section>
+    )}
+
+    <section id="left-out" class="wp-sec grid" aria-labelledby="left-out-title" {...cvAttrs(CV.leftOut)}>
+      <Rule />
+      <div class="wp-sec__label" data-print="keep">
+        <div class="wp-sec__sticky">
+          <p class="wp-sec__folio mono-label" aria-hidden="true">{folio('left-out')}</p>
+          <h2 id="left-out-title" class="wp-sec__h2">{h.leftOut}</h2>
+        </div>
+      </div>
+      <div class="wp-sec__body">
+        <div class="wp-prose">
+          <p>{page.leftOut.text}</p>
+          {page.ownerNote && <p>{page.ownerNote.text}</p>}
+        </div>
+      </div>
+    </section>
+
+    <section id="links" class="wp-sec wp-sec--last grid" aria-labelledby="links-title" {...cvAttrs(CV.links)}>
+      <Rule />
+      <div class="wp-sec__label" data-print="keep">
+        <div class="wp-sec__sticky">
+          <p class="wp-sec__folio mono-label" aria-hidden="true">{folio('links')}</p>
+          <h2 id="links-title" class="wp-sec__h2">{h.links}</h2>
+        </div>
+      </div>
+      <div class="wp-sec__body">
+        <ul class="wp-links" role="list">
+          {page.links.map((l) => (
+            <li class="wp-links__item">
+              <ArrowLink
+                class="wp-links__link"
+                href={l.href}
+                label={l.label}
+                direction={l.href.startsWith('/') ? 'right' : 'external'}
+                dest={l.dest}
+                data-print-url={printed(l.href)}
+              />
+              <span class="wp-links__url mono" data-print="hide">{segmentsOf(shown(l.href)).map((seg, i) => <>{i > 0 && <wbr />}<span class="wp-links__seg">{seg}</span></>)}</span>
+            </li>
+          ))}
+          <li class="wp-links__item" data-print="hide">
+            <ArrowLink class="wp-links__link" href={t.backHref} label={t.back} direction="up" />
+          </li>
+        </ul>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .wp {
+    padding-block: calc(var(--header-h) + var(--sp-xl)) var(--sp-3xl);
+  }
+  .wp > .wh { margin-block-end: var(--sp-3xl); }
+
+  /* ---- Sections ---- */
+  .wp-sec { padding-block-end: var(--sp-3xl); }
+  .wp-sec--last { padding-block-end: 0; }
+  .wp-sec__label,
+  .wp-sec__body,
+  .wp-sec__wide,
+  .wp-sec__run { grid-column: 1 / -1; }
+  /* >= 24 px between the lit rule and any text (beam glow, §3.1.4). */
+  .wp-sec__label { margin-block-start: var(--sp-l); }
+  .wp-sec__body { margin-block-start: var(--sp-m); }
+  .wp-sec__wide { margin-block-start: var(--sp-l); }
+  .wp-sec__body--after { margin-block-start: var(--sp-xl); }
+  .wp-sec__run { display: none; }
+  /* Deferred blocks are paint-contained until released: crop marks just outside a figure still show. */
+  .wp-sec__wide,
+  .wp-records > .adr { overflow-clip-margin: var(--sp-s); }
+
+  .wp-sec__folio { color: var(--text-3); }
+  .wp-sec__h2 {
+    margin-block-start: var(--sp-2xs);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -.012em;
+    text-wrap: balance;
+  }
+  .wp-case__kicker {
+    margin-block-start: var(--sp-2xs);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+  .wp-case__role {
+    max-inline-size: 36ch;
+    margin-block-start: var(--sp-s);
+    color: var(--text-2);
+    font-size: var(--step--1);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* ---- Prose ---- */
+  .wp-prose {
+    display: grid;
+    gap: var(--sp-s);
+    max-inline-size: var(--measure);
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .wp-scale { color: var(--text-3); }
+  .wp-path { margin-block-start: var(--sp-xl); }
+
+  /* ---- A case study's parts: each a row, its h3 a mono label ---- */
+  .wp-part {
+    display: grid;
+    row-gap: var(--sp-xs);
+    padding-block: var(--sp-m);
+    border-block-start: var(--hairline);
+  }
+  .wp-part__h { color: var(--text); }
+  .wp-part__c { min-inline-size: 0; }
+  .wp-part--head { padding-block-end: 0; }
+
+  /* Lists: 4 px squares drawn with borders (they survive print and forced colours), as the record's highlights.
+     What I built in --line-strong; the results, the outcome, in the signal colour. */
+  .wp-list,
+  .wp-flow {
+    display: grid;
+    row-gap: var(--sp-xs);
+    max-inline-size: var(--measure);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .wp-list > li {
+    position: relative;
+    padding-inline-start: var(--sp-m);
+  }
+  .wp-list > li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: .6lh;
+    inset-inline-start: 0;
+    inline-size: 4px;
+    block-size: 4px;
+    border: 2px solid var(--line-strong);
+    translate: 0 -50%;
+  }
+  .wp-list--result > li { color: var(--text); }
+  .wp-list--result > li::before { border-color: var(--accent); }
+
+  /* The figure, step by step: numbered in mono (the counter is CSS, the list is an <ol>). */
+  .wp-flow { counter-reset: step; }
+  .wp-flow > li {
+    display: grid;
+    grid-template-columns: 2.5ch minmax(0, 1fr);
+    column-gap: var(--sp-s);
+    counter-increment: step;
+  }
+  .wp-flow > li::before {
+    content: counter(step, decimal-leading-zero);
+    padding-block-start: .3em;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  .wp-sub {
+    display: grid;
+    gap: var(--sp-2xs);
+    max-inline-size: var(--measure);
+    margin-block-start: var(--sp-l);
+    padding-block-start: var(--sp-m);
+    border-block-start: var(--hairline);
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+  .wp-sub__h {
+    color: var(--text);
+    font-size: var(--step-0);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* The decision records draw their own rules; the first sits on the part's. */
+  .wp-records > .adr:first-child { border-block-start: 0; padding-block-start: var(--sp-xs); }
+  .wp-records > .adr:last-child { padding-block-end: 0; }
+
+  /* Stack: a list value (as the record's tools): a decorative '·' hangs before each item in a box two advances
+     wide, and the list clips its inline axis, so no line starts or ends with a separator. */
+  .wp-stack {
+    --sep: 2ch;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+    list-style: none;
+    word-spacing: var(--sep);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    line-height: 1.7;
+  }
+  /* An item moves to the next line whole; only one longer than a whole line wraps inside itself. */
+  .wp-stack__item {
+    position: relative;
+    display: inline-block;
+    max-inline-size: 100%;
+    word-spacing: normal;
+  }
+  .wp-stack__item::before {
+    content: '·';
+    content: '·' / '';
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: var(--sep);
+    color: var(--text-3);
+    text-align: center;
+  }
+
+  /* ---- Also on the platform: a ruled ledger ---- */
+  .wp-ledger {
+    display: grid;
+    margin: 0;
+    border-block-end: var(--hairline);
+  }
+  .wp-ledger__row {
+    display: grid;
+    row-gap: var(--sp-3xs);
+    padding-block: var(--sp-s);
+    border-block-start: var(--hairline);
+  }
+  .wp-ledger__k { color: var(--text-3); }
+  .wp-ledger__v {
+    max-inline-size: var(--measure);
+    margin: 0;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  /* ---- Links (as the case page) ---- */
+  .wp-links {
+    display: grid;
+    padding: 0;
+    list-style: none;
+    border-block-end: var(--hairline);
+  }
+  .wp-links__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sp-3xs) var(--sp-m);
+    padding-block: var(--sp-s);
+    border-block-start: var(--hairline);
+  }
+  .wp-links__item .wp-links__link {
+    display: inline-block;
+    padding-block: var(--sp-3xs);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.3;
+  }
+  .wp-links__url {
+    min-inline-size: 0;
+    color: var(--text-3);
+    font-size: var(--step--1);
+  }
+  .wp-links__seg { white-space: nowrap; }
+
+  /* ---- Tablet and up: parts on the content column's tracks (label 2, content the rest) ---- */
+  @media (min-width: 640px) {
+    .wp-part,
+    .wp-ledger__row {
+      --tracks: 8;
+      grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
+      column-gap: var(--gutter);
+      align-items: baseline;
+    }
+    .wp-part__h,
+    .wp-ledger__k { grid-column: 1 / span 2; }
+    .wp-part__c,
+    .wp-ledger__v { grid-column: 3 / -1; }
+    /* Centre the mono label on the first line of its content (as the decision records' labels). */
+    .wp-part__h,
+    .wp-ledger__k { padding-block-start: calc((1.6 * var(--step-0) - 1.3 * var(--step--2)) / 2); align-self: start; }
+    .wp-part--block > .wp-part__c { grid-column: 1 / -1; }
+  }
+
+  /* ---- Desktop: label column cols 1-3, content cols 4-12; a case's figure across, then its running head ---- */
+  @media (min-width: 1024px) {
+    .wp-part,
+    .wp-ledger__row { --tracks: 9; }
+    .wp-sec__label {
+      grid-column: 1 / span 3;
+      grid-row: 2;
+      padding-inline-end: var(--gutter);
+    }
+    .wp-sec__sticky {
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--sp-m));
+    }
+    .wp-sec__body {
+      grid-column: 4 / -1;
+      grid-row: 2;
+      margin-block-start: var(--sp-l);
+    }
+    .wp-sec__wide { grid-row: 3; margin-block-start: var(--sp-xl); }
+    .wp-sec__run {
+      display: block;
+      grid-column: 1 / span 3;
+      grid-row: 4;
+      margin-block-start: var(--sp-xl);
+      padding-inline-end: var(--gutter);
+    }
+    .wp-sec__body--after { grid-row: 4; }
+    .wp-run__name {
+      margin-block-start: var(--sp-2xs);
+      color: var(--text-3);
+      font-size: var(--step-1);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -.01em;
+    }
+    .wp-sec__folio { padding-block-start: var(--sp-3xs); }
+    /* The first part, ledger row and link start level with the folio: the section rule above is their divider. */
+    .wp-sec__body > .wp-part:first-child,
+    .wp-ledger__row:first-child,
+    .wp-links__item:first-child { border-block-start: 0; padding-block-start: 0; }
+    .wp-sec__body--after > .wp-part:first-child { border-block-start: 0; padding-block-start: 0; }
+  }
+
+  /* Print (at most 6 A4 pages, docs/QA.md): the figure drawings, legends, Fig. W-0 (the platform paragraphs name the
+     same services), running heads and rules are hidden; captions and the step-by-step lists print. Paper is narrow,
+     so every part runs the full text width: its label above it, and the labels of the ledger rows and the decision
+     records run in before their text. */
+  @media print {
+    /* The page-wide article may break anywhere (print.css keeps <article> entries whole). */
+    .wp { padding-block: 0; break-inside: auto; }
+    .wp > .wh { margin-block-end: var(--sp-m); }
+    .wp-sec { padding-block: var(--sp-l) 0; }
+    .wp-sec__label { margin-block-start: 0; }
+    .wp-sec__body,
+    .wp-sec__body--after,
+    .wp-sec__wide { margin-block-start: var(--sp-xs); }
+    .wp-sec__sticky { position: static; break-inside: avoid; }
+    .wp-case__role { max-inline-size: none; margin-block-start: var(--sp-2xs); }
+    /* The folio and the kicker share a line on paper. */
+    .wp-sec__sticky > .wp-sec__folio + .wp-case__kicker { margin-block-start: 0; }
+    .wp-sec__sticky > .wp-sec__folio:has(+ .wp-case__kicker) { display: inline; margin-inline-end: 1.5ch; }
+    .wp-sec__sticky > .wp-case__kicker { display: inline; }
+
+    .wp-part {
+      display: block;
+      padding-block: var(--sp-xs);
+    }
+    .wp-part__h { padding: 0; margin-block-end: var(--sp-2xs); }
+    .wp-prose,
+    .wp-list,
+    .wp-flow,
+    .wp-sub,
+    .wp-ledger__v { max-inline-size: none; }
+    .wp-list,
+    .wp-flow { row-gap: var(--sp-2xs); }
+    .wp-sub { margin-block-start: var(--sp-xs); padding-block-start: var(--sp-xs); }
+    .wp-stack { line-height: 1.5; }
+
+    /* Ledger rows and decision records: the mono label floats at the start of its text's first line. */
+    .wp-ledger__row { display: block; padding-block: var(--sp-xs); }
+    /* The ledger is the page’s appendix: set a step smaller on paper. */
+    .wp-ledger__v { font-size: var(--step--1); line-height: 1.45; }
+    /* Its label no taller than one line of that text, so the second line runs under the label, not beside it. */
+    .wp-ledger .wp-ledger__k { line-height: 1; padding-block-start: .3em; }
+    .wp-ledger__k,
+    .wp-records .adr__dt {
+      float: inline-start;
+      clear: inline-start;
+      margin-inline-end: 1.5ch;
+      padding-block-start: .3em;
+    }
+    /* A record may break between its rows (each row stays whole), so a page doesn't end early before a long one. */
+    .wp-records .adr {
+      gap: var(--sp-2xs);
+      padding-block: var(--sp-xs);
+      break-inside: auto;
+    }
+    .wp-records .adr__title { break-after: avoid; }
+    .wp-records .adr__title { display: block; font-size: var(--step-0); }
+    .wp-records .adr__id { display: inline; margin-inline-end: 1ch; }
+    .wp-records .adr__dl { display: block; }
+    .wp-records .adr__dd { max-inline-size: none; margin: 0; padding-block-end: var(--sp-3xs); }
+    .wp-sec__wide .arch__cap { max-inline-size: none; }
+    /* The problem statement runs in after its label too. */
+    .wp-part--runin > .wp-part__h {
+      float: inline-start;
+      margin: 0 1.5ch 0 0;
+      padding-block-start: .3em;
+    }
+    .wp-part--runin > .wp-part__c { display: block; }
+    .wp-part--runin > .wp-prose > p + p { margin-block-start: var(--sp-xs); }
+    .wp-part--runin::after { content: ''; display: block; clear: both; }
+    .wp-links__item { padding-block: var(--sp-2xs); }
+    .wp-links__item .wp-links__link { padding-block: 0; font-size: var(--step-0); }
+    .wp-records .adr__dd::after { content: ''; display: block; clear: both; }
+  }
+</style>

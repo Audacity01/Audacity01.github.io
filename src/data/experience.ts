@@ -1,5 +1,7 @@
+import { copy } from './copy.ts';
 import { projects } from './projects.ts';
-import type { NowBlock, NowLink, TimelineEntry } from './types.ts';
+import type { NowBlock, NowLink, TimelineEntry, WorkCase } from './types.ts';
+import { workCases } from './work.ts';
 
 /**
  * The record: two jobs and the degree, newest first within each group. Titles, names and dates as in the owner's
@@ -42,7 +44,7 @@ export const timeline = [
     ],
     // On paper the highlights carry the role: the summary stays on screen only (the 3-page CV budget).
     print: { summary: false },
-    tools: ['sqlserver', 'azure-functions', 'cicd'] },
+    tools: ['sqlserver', 'azure-functions'] },
   { id: 'bias', kind: 'education', role: 'B.Tech, Electronics and Communications', org: 'Birla Institute of Applied Sciences',
     start: '2019-08', end: '2023-06' },
 ] as const satisfies readonly TimelineEntry[];
@@ -56,16 +58,23 @@ export const historyFallback = { label: 'Full work history and education are on 
 
 const flagship = projects[0];
 
+/** The WORK row's link down to the Case studies block under the record (#work), while a case study is published
+ *  (a held case renders nowhere). */
+const caseStudies: readonly NowLink[] = (workCases as readonly WorkCase[]).some((c) => !c.hold)
+  ? [{ label: copy.experience.work.nowLink, href: '#work' }]
+  : [];
+
 /**
  * The Now ledger that opens §02 Experience, before the record: what I work on now (WORK, FOCUS), then on the side
  * (BUILDING). Row labels are copy.experience.nowRows. The service list is not repeated here: the hero lead
- * (profile.lead) says it once. WORK names an activity, not a job title: the record below has the titles.
+ * (profile.lead) says it once. WORK names an activity, not a job title: the record below has the titles. Its link
+ * goes down to the case studies from that work (#work, under the record).
  */
 export const now = {
   heading: 'Now',
   rows: [
     { id: 'work', text: { status: 'derived', text: 'Backend and cloud engineering at Codebia Pvt Ltd, on the onshore team for a US-\u2060based healthcare client.' },
-      ...(hasRecord ? {} : { links: [historyFallback] }) },
+      links: [...(hasRecord ? [] : [historyFallback]), ...caseStudies] },
     // MCP is spelled out once on the page, here.
     { id: 'focus', text: { status: 'derived', text: 'Reliability for workflow-\u2060heavy serverless systems, and agentic AI tooling on Azure AI Foundry with the Model Context Protocol (MCP).' } },
     // Derived from the flagship project and its release log (four releases, 2026-11-19 to 2026-12-01).

@@ -11,17 +11,16 @@
 @media print {
   .matrix { display: block; }
   .matrix tr { break-inside: avoid; }
-  /* A CV table: tool names at the body size and tight cells. The screen's display sizes (up to --step-2 names in
-     20 px cells) made the table most of a page and the home page 5 A4 pages long. */
+  /* A CV table: tool names at the body size and tight cells (3 pt: the case-study numbers add lines). The screen's
+     display sizes (up to --step-2 names in 20 px cells) made the table most of a page and the home page 5 A4 pages
+     long. */
   .matrix__table {
     --tool-size: var(--step-0) !important;
-    --cell-pad: var(--sp-s) !important;
+    --cell-pad: var(--sp-xs) !important;
   }
   .matrix__col-head { width: 19% !important; }   /* the CV table keeps its row-header column (screen: 24%, below) */
   /* Final states in print, even before the runtime's beforeprint revert (as motion.css does for the generic
-     hooks): skills.motion.ts's risen names, visible chips and numbers, the table's own rules, no overlay. */
-  .matrix [data-rise] { transform: none !important; }
-  .matrix [data-rise-after] { opacity: 1 !important; }
+     hooks): skills.motion.ts's drawn rules, the table's own, no overlay. */
   .matrix.is-ruling .matrix__table { --rule: var(--line) !important; }
   .matrix [data-matrix-draw] { display: none !important; }
   /* The FIG. 03 caption prints whole, and (print.css: caption break-after) on the page of the table's start. Paper
@@ -29,6 +28,10 @@
      fit together at the foot of page 1. */
   .matrix__caption { break-inside: avoid; }
   .matrix .refs { line-height: 1.6em !important; }
+  /* The header band's "Used in" row repeats, for each language, the numbers its first tool already lists (.NET for
+     C#, FastAPI for Python, React for JavaScript), so paper leaves it out: the CV keeps to 3 A4 pages. */
+  .matrix__used { display: none; }
+  .matrix__langs > * { border-block-end: var(--hairline-strong); }   /* the header band's rule, now on its one row */
 }
 
 .matrix__table {
@@ -184,7 +187,7 @@
   white-space: nowrap;
 }
 
-/* Project numbers (also inside ToolCell). Underlined: they are links in a line of separators.
+/* Case study and project numbers (also inside ToolCell). Underlined: they are links in a line of separators.
    Each number is an unbreakable inline unit carrying its leading dot in a --sep wide slot. The row starts one slot
    early and clips that strip, so a dot that would start a wrapped line is cut off and none is left dangling at a
    line end; pretty wrapping keeps a lone number off a last line where it can. The clip stops 6 px short of each

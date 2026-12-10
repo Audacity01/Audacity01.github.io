@@ -1,0 +1,183 @@
+/* ArchFigure.astro styles (Fig. W-1 to W-3 on /work/platform/), imported by src/pages/work/platform.astro, so inlined
+   there (docs/DESIGN_SPEC.md §8). The drawing's tones follow the plates (plate.css): every SVG element names a role
+   (`a-*`, `p-*` classes from src/lib/figures/arch.ts) and the editions decide the colour. */
+.arch {
+  display: grid;
+  gap: var(--sp-s);
+  min-inline-size: 0;
+  margin: 0;
+}
+
+/* ---- The drawing: from 1024 px only (below, the step-by-step list is the figure) ---- */
+.arch__plate,
+.arch__legend { display: none; }
+
+.arch__plate {
+  --ix: .75%;                 /* the 12-unit inset as a share of the width and the height */
+  --iy: 1.3333%;
+  position: relative;
+  aspect-ratio: 16 / 9;       /* reserved before anything paints: CLS 0 */
+}
+.arch__frame {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  isolation: isolate;
+  background-color: var(--surface);
+}
+.arch__frame::after {         /* the plates' Ink vignette (none in Paper), under the labels */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: var(--plate-vignette);
+  pointer-events: none;
+}
+.arch__base,
+.arch__art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.arch__art { z-index: 1; user-select: none; }
+.arch__label {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: calc(var(--ix) + var(--sp-2xs));
+  max-inline-size: calc(100% - 2 * (var(--ix) + var(--sp-2xs)));
+  overflow: clip;
+  color: var(--text-2);
+  line-height: 1;
+  white-space: nowrap;
+}
+.arch__label--fig { top: calc(var(--iy) + var(--sp-2xs)); }
+.arch__label--stack { bottom: calc(var(--iy) + var(--sp-2xs)); }
+
+/* ---- Tones ---- */
+.arch :is(.p-grid, .p-frame, .a-lane, .a-frame, .a-stack, .a-box, .a-call, .a-msg, .a-own2) {
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.arch .p-grid { fill: none; stroke: var(--plate-grid); shape-rendering: crispEdges; }
+.arch .p-frame { fill: none; stroke: var(--plate-line); shape-rendering: crispEdges; }
+/* Decorative: the lane between two separate pieces of work. */
+.arch .a-lane { fill: none; stroke: var(--plate-line); shape-rendering: crispEdges; }
+/* Meaningful strokes: boxes, frames and stacks in --line-strong (3:1 non-text), edges in --text-3. */
+.arch .a-frame { fill: none; stroke: var(--line-strong); shape-rendering: crispEdges; }
+.arch .a-stackf { fill: var(--surface); }
+.arch .a-stack { fill: none; stroke: var(--line-strong); shape-rendering: crispEdges; }
+.arch .a-box { fill: var(--surface); stroke: var(--line-strong); shape-rendering: crispEdges; }
+.arch .a-call,
+.arch .a-msg { fill: none; stroke: var(--text-3); stroke-linejoin: miter; }
+.arch .a-trace { fill: none; stroke: var(--text-3); stroke-width: 2px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.arch .a-knock { fill: var(--surface); }
+.arch .a-own { fill: var(--text-2); shape-rendering: crispEdges; }
+.arch .a-own2 { fill: none; stroke: var(--text-2); shape-rendering: crispEdges; }
+/* The one accent: heavier and in the signal colour, named in the legend and the caption. */
+.arch .p-acc {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2px;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+.arch .a-acc-trace { stroke-linecap: round; }
+.arch text {
+  font-family: var(--font-mono);
+  font-feature-settings: "zero" 1;
+}
+.arch .a-l { fill: var(--text-2); font-size: 22px; font-weight: 500; text-anchor: middle; }
+.arch .a-s { fill: var(--text-3); font-size: 20px; font-weight: 400; text-anchor: middle; }
+.arch .a-g { fill: var(--text-3); font-size: 22px; font-weight: 500; }
+.arch .a-e { fill: var(--text-3); font-size: 20px; font-weight: 400; text-anchor: middle; }
+.arch .a-start { text-anchor: start; }
+.arch .a-end { text-anchor: end; }
+
+/* ---- Legend: what this figure draws, with CSS-drawn samples (borders, so they survive forced colours) ---- */
+.arch__legend {
+  flex-wrap: wrap;
+  gap: var(--sp-2xs) var(--sp-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-3);
+}
+.arch__key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+}
+.arch__key::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+}
+.arch__key--call::before,
+.arch__key--message::before {
+  inline-size: 28px;
+  block-size: 0;
+  border-block-start: 1px solid var(--text-3);
+}
+.arch__key--message::before { border-block-start-style: dashed; }
+.arch__key--mine::before {
+  inline-size: 8px;
+  block-size: 8px;
+  border: 4px solid var(--text-2);
+}
+.arch__key--contributed::before {
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1px solid var(--text-2);
+}
+.arch__key--none::before { content: none; }
+.arch__key--accent-edge::before {
+  inline-size: 28px;
+  block-size: 0;
+  border-block-start: 2px solid var(--signal);
+}
+.arch__key--accent-node::before {
+  inline-size: 16px;
+  block-size: 11px;
+  border: 2px solid var(--signal);
+}
+
+/* ---- Caption ---- */
+.arch__cap {
+  max-inline-size: var(--measure);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.arch__fig {
+  color: var(--text);
+  font-weight: 500;
+  letter-spacing: .04em;
+}
+
+@media (min-width: 1024px) {
+  .arch { gap: var(--sp-m); }
+  .arch__plate { display: block; }
+  .arch__legend { display: flex; }
+}
+
+/* Forced colours (§3.1.6): SVG paint is not forced, so the figure's tokens map to system colours here; the grid and
+   the vignette drop out; the accent is Highlight, drawn heavier as everywhere. */
+@media (forced-colors: active) {
+  .arch {
+    --plate-line: CanvasText;
+    --plate-grid: transparent;
+    --plate-vignette: none;
+    --surface: Canvas;
+    --line-strong: CanvasText;
+    --text: CanvasText;
+    --text-2: CanvasText;
+    --text-3: CanvasText;
+    --signal: Highlight;
+  }
+  .arch__key--accent-edge::before,
+  .arch__key--accent-node::before { border-color: Highlight; }
+}

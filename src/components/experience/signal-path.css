@@ -1,0 +1,156 @@
+/* SignalPath.astro styles (Fig. 02 / W-0). Home: in the deferred stylesheet (src/styles/deferred/home.css,
+   docs/DESIGN_SPEC.md §8); another page imports this file.
+   Geometry, per node: --bw (border width: 1 px, the accent 2 px) and --pad (border edge to text, the same for every
+   node, so the accent's thicker border never moves its text). Connectors are the entering node's ::before (the line,
+   across the gap before it) and ::after (the chevron at its edge), in --line-strong; --conn is the gap. */
+.path {
+  --conn: var(--sp-m);
+  --pad: calc(var(--sp-xs) + 1px);
+  --pad-x: calc(var(--sp-s) + 1px);
+  min-inline-size: 0;
+  margin: 0;
+}
+.path__caption {
+  max-inline-size: 84ch;
+  margin-block-end: var(--sp-m);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.path__fig {
+  color: var(--text-2);
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+
+.path__nodes {
+  display: grid;
+  row-gap: var(--conn);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path__node {
+  --bw: 1px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--sp-s);
+  min-inline-size: 0;
+  padding: calc(var(--pad) - var(--bw)) calc(var(--pad-x) - var(--bw));
+  border: var(--bw) solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.path__node--accent {
+  --bw: 2px;
+  border-color: var(--signal);
+}
+.path__name {
+  color: var(--text);
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+/* Qualifiers: a list value (as the timeline's tools, r3-12). Each item is a nowrap inline-block; a decorative '·'
+   hangs just before it in a box two advances wide that the space between items is widened by (word-spacing), so
+   mid-line it reads ' · '. The box clips its inline axis: the first item's separator on every line falls outside
+   it, so no line starts or ends with one. */
+.path__sub {
+  --sep: 2ch;
+  min-inline-size: 0;
+  overflow-x: clip;
+  word-spacing: var(--sep);
+  color: var(--text-3);
+  letter-spacing: .06em;
+}
+.path__item {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  word-spacing: normal;
+}
+.path__item::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  inset-inline-end: 100%;
+  inline-size: var(--sep);
+}
+
+/* ---- Connectors below 1024: vertical, 24 px in from the box's left edge, into the next box's top ---- */
+.path__node + .path__node::before,
+.path__node + .path__node::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.path__node + .path__node::before {
+  inset-block-end: calc(100% + var(--bw));
+  inset-inline-start: calc(var(--sp-m) - var(--bw));
+  block-size: var(--conn);
+  border-inline-start: 1px solid var(--line-strong);
+}
+/* The chevron: a 7 px square's two borders, turned 45 degrees, its corner on the box's edge. */
+.path__node + .path__node::after {
+  inset-block-end: calc(100% + var(--bw) + 1.5px);
+  inset-inline-start: calc(var(--sp-m) - var(--bw) - 3px);
+  inline-size: 7px;
+  block-size: 7px;
+  border-inline-end: 1px solid var(--line-strong);
+  border-block-end: 1px solid var(--line-strong);
+  rotate: 45deg;
+}
+
+/* ---- From 1024: one row of five equal boxes, the name over its qualifiers; connectors on the name line's axis
+        (--axis: the name line's centre below the box's top edge, the same in every box). ---- */
+@media (min-width: 1024px) {
+  .path {
+    --pad-x: calc(var(--sp-xs) + 1px);
+    --axis: calc(var(--pad) + .7 * var(--step--2));
+  }
+  .path__nodes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: var(--conn);
+  }
+  .path__node {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: start;
+  }
+  /* A box is narrow here: its qualifiers stack, one per line, like the rows of a part list (no separators); a
+     qualifier wider than its box wraps at its own spaces. */
+  .path__sub {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .path__item { white-space: normal; }
+  .path__item::before { content: none; }
+  .path__node + .path__node::before {
+    inset-block: calc(var(--axis) - var(--bw) - .5px) auto;
+    inset-inline: auto calc(100% + var(--bw));
+    inline-size: var(--conn);
+    block-size: 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line-strong);
+  }
+  .path__node + .path__node::after {
+    inset-block: calc(var(--axis) - var(--bw) - 3.5px) auto;
+    inset-inline: auto calc(100% + var(--bw) + 1.5px);
+    border-block-end: 0;
+    border-block-start: 1px solid var(--line-strong);
+  }
+}
+
+@media (min-width: 1280px) {
+  .path { --conn: var(--sp-l); }
+}
+
+@media (forced-colors: active) {
+  .path__node--accent { border-color: Highlight; }
+}
