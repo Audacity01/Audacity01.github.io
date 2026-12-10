@@ -9,11 +9,13 @@ import { profile } from '../src/data/profile.ts';
 import { projects } from '../src/data/projects.ts';
 import { site } from '../src/data/site.ts';
 import { tools } from '../src/data/skills.ts';
+import { workPage } from '../src/data/work-page.ts';
 import type { CaseStudy, Project, Tool } from '../src/data/types.ts';
 import {
   absoluteUrl, authorLd, canonicalUrl, caseStudyUrl, PERSON_ID, personLd, serializeJsonLd, softwareApplicationLd,
-  WEBSITE_ID, websiteLd,
+  techArticleLd, WEBSITE_ID, websiteLd, WORK_PAGE_PATH,
 } from '../src/lib/seo.ts';
+import { workPageDescription } from '../src/lib/derive.ts';
 
 const all: readonly Project[] = projects;
 const flagship = all.find((p) => p.slug === 'mousebridge');
@@ -61,12 +63,13 @@ describe('personLd()', () => {
     assert.deepEqual(node.address, { '@type': 'PostalAddress', addressLocality: 'Gurugram', addressCountry: 'IN' });
     assert.doesNotMatch(serializeJsonLd(node), /streetAddress|postalCode|telephone/);
   });
-  test('knowsAbout lists the tools used daily or at all, never the ones being explored', () => {
+  test('knowsAbout lists the tools used daily or at all (never the ones being explored), then the profile concepts', () => {
     const known = node.knowsAbout as readonly string[];
     const allTools: readonly Tool[] = tools;   // widened: no tool is 'exploring' today, so the literal type would say never
-    assert.deepEqual(known, allTools.filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.label));
+    assert.deepEqual(known, [...allTools.filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.label), ...profile.knowsAbout]);
     for (const t of allTools.filter((tool) => tool.status === 'exploring')) assert.ok(!known.includes(t.label), t.label);
-    for (const label of ['C#', '.NET', 'Azure Functions', 'Azure AI Search', 'Camunda BPM', 'Azure AI Foundry']) assert.ok(known.includes(label), label);
+    for (const label of ['C#', '.NET', 'Azure Functions', 'Azure Service Bus', 'Camunda 8 (Zeebe)', 'Azure AI Foundry', 'Microservices', 'Distributed tracing']) assert.ok(known.includes(label), label);
+    for (const concept of profile.knowsAbout) assert.doesNotMatch(concept, /\u2060/, 'JSON-LD carries no word joiners');
   });
   test('sameAs lists the public profiles', () => {
     assert.deepEqual(node.sameAs, ['https://github.com/Audacity01', 'https://linkedin.com/in/vaibhav-joshi-363881241']);
@@ -106,6 +109,23 @@ describe('softwareApplicationLd()', () => {
     assert.equal(node.applicationCategory, caseStudy.software.applicationCategory);
     assert.equal(node.downloadUrl, caseStudy.software.downloadUrl);
     assert.deepEqual(node.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
+  });
+});
+
+describe('techArticleLd() (/work/platform/)', () => {
+  const node = techArticleLd();
+  test('a TechArticle of the page: its h1 without joiners, the description that names published cases only', () => {
+    assert.equal(node['@type'], 'TechArticle');
+    assert.equal(node.headline, workPage.title.text.replaceAll('\u2060', ''));
+    assert.equal(node.description, workPageDescription());
+    assert.equal(node.url, 'https://audacity01.github.io/work/platform/');
+    assert.equal(WORK_PAGE_PATH, '/work/platform/');
+  });
+  test('joined to the site and the owner, with the main services as about and no dates', () => {
+    assert.deepEqual(node.isPartOf, { '@id': WEBSITE_ID });
+    assert.deepEqual(node.author, authorLd());
+    assert.deepEqual((node.about as { name: string }[]).map((a) => a.name), ['Azure Functions', 'Azure App Service', 'Azure Service Bus', 'Azure SQL', 'Camunda 8']);
+    assert.ok(!('datePublished' in node) && !('dateModified' in node));
   });
 });
 

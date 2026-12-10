@@ -12,7 +12,9 @@ import { profile } from '../data/profile.ts';
 import { projects } from '../data/projects.ts';
 import { nav, site, socials } from '../data/site.ts';
 import { languages, layers, tools } from '../data/skills.ts';
-import type { LanguageId, Project, TimelineEntry, Tool, ToolId } from '../data/types.ts';
+import { workPage } from '../data/work-page.ts';
+import { workCases } from '../data/work.ts';
+import type { LanguageId, NavItem, Project, TimelineEntry, Tool, ToolId, WorkCase, WorkPage } from '../data/types.ts';
 
 export type LanguageInfo = (typeof languages)[number];
 export type LayerInfo = (typeof layers)[number];
@@ -22,7 +24,8 @@ export type ToolWithRefs = Tool & { refs: readonly Project[] };
 export interface MatrixCell { language: LanguageId | 'shared'; tools: readonly ToolWithRefs[] }
 export interface MatrixRow { layer: LayerInfo; cells: readonly MatrixCell[] }
 export interface Matrix { columns: readonly LanguageInfo[]; rows: readonly MatrixRow[] }
-export interface Fact { label: string; value: string }
+/** A labelled value. `print: false` leaves the row off the printed CV (another printed part says the same). */
+export interface Fact { label: string; value: string; print?: false }
 export interface TraceTargets { tools: readonly ToolId[]; languages: readonly LanguageId[] }
 export interface LatestRelease { tag: string; version: string; date: string }
 /** One of the hero's cover lines: an in-page (#...) or page link with a mono index. */
@@ -31,7 +34,9 @@ export interface CoverLine { href: string; index: string; text: string }
 const allTools: readonly Tool[] = tools;
 const allProjects: readonly Project[] = projects;
 const toolById = new Map<ToolId, Tool>(allTools.map((t) => [t.id, t]));
-const layerLabel = new Map<string, string>(layers.map((l) => [l.id, l.label]));
+/** A layer's name without its trailing parenthetical ('Interface (side projects)' reads 'Interface' inside Trace's
+ *  own parentheses). */
+const layerLabel = new Map<string, string>(layers.map((l) => [l.id, l.label.replace(/\s*\([^()]*\)$/, '')]));
 const languageLabel = new Map<string, string>(languages.map((l) => [l.id, l.label]));
 /** "A, B and C" in the site locale (en_IN), so list conjunctions never live in code. */
 const list = new Intl.ListFormat(site.locale.replace('_', '-'), { style: 'long', type: 'conjunction' });
@@ -84,8 +89,8 @@ export function traceTargets(project: Project): TraceTargets {
 
 /**
  * The sentence Trace announces (§6.4). Layered tools in `uses` order:
- * "Indian Banquet Tracker uses React (Interface, JavaScript), FastAPI (Services & APIs, Python) and SQL Server (Data)."
- * Projects that use only languages: "LeetCode Solutions is written in C# and Python."
+ * "Indian Banquet Tracker uses React (Interface, JavaScript), FastAPI (Services & runtime, Python) and Azure SQL /
+ * SQL Server (Data)." A project that uses only languages: "<name> is written in C# and Python."
  */
 export function traceSummary(project: Project): string {
   const targets = traceTargets(project);
@@ -191,7 +196,8 @@ export function fill(template: string, vars: Readonly<Record<string, string | nu
   });
 }
 
-/** Tools used every day, in data order: C# · .NET · Python · Azure · SQL Server. */
+/** Tools used every day, in data order: C# · .NET · ASP.NET Core · Azure App Service · Azure Functions · Azure Service
+ *  Bus · Azure SQL / SQL Server · Camunda 8 (Zeebe) · Python (the About spec sheet's Daily stack row). */
 export function dailyTools(): readonly Tool[] {
   return allTools.filter((t) => t.status === 'daily');
 }
@@ -202,16 +208,17 @@ export function exploringTools(): readonly Tool[] {
 }
 
 /**
- * About SpecSheet rows (§6.3): Headline · Based in · Daily stack, then each profile.specFacts row (Azure, Integrations,
- * Recognition). How I work and the side projects are About's paragraphs; the employers, the current focus and the
- * practice are §04's Now ledger and record.
+ * About SpecSheet rows (§6.3): Headline · Based in · Daily stack, then each profile.specFacts row (Azure platform,
+ * Workflow, Reliability, Healthcare, Recognition). Where I work and how are About's paragraphs; the employers and the
+ * current focus are §02's Now ledger and record.
  */
 export function specSheet(): readonly Fact[] {
   const labels = copy.about.specLabels;
   return [
     { label: labels.headline, value: profile.role },
     { label: labels.basedIn, value: `${profile.location} · ${profile.tzLabel}` },
-    { label: labels.daily, value: dailyTools().map((t) => t.label).join(' · ') },
+    // Off the printed CV: the printed Skills table marks the same tools DAILY.
+    { label: labels.daily, value: dailyTools().map((t) => t.label).join(' · '), print: false },
     ...profile.specFacts.map((f) => ({ label: f.label, value: f.text })),
   ];
 }
@@ -219,7 +226,9 @@ export function specSheet(): readonly Fact[] {
 /**
  * The hero's cover lines (§6.2.2), from copy.hero.coverLines: the flagship project, built from its own data so its
  * pitch is worded once ('MouseBridge: one mouse, keyboard and clipboard for a Windows PC and a Mac'; `what` starts
- * lower-case after the colon), §02 Skills, and the flagship's case study (index 'CS', as in its FIG. CS-n).
+ * lower-case after the colon), the Skills section (its index from nav: '03'), and the flagship's case study (index
+ * 'CS', as in its FIG. CS-n). Once the Case studies block ships, the first two lines become the first two published
+ * case studies (publishedCases(), each case's `cover`, href #work-<slug>), then the flagship.
  */
 export function coverLines(): readonly CoverLine[] {
   const lines = copy.hero.coverLines;
@@ -234,6 +243,76 @@ export function coverLines(): readonly CoverLine[] {
       ? [{ href: `/work/${flagship.caseStudy}/`, index: lines.caseStudy.index, text: fill(lines.caseStudy.text, { name: flagship.name }) }]
       : []),
   ];
+}
+
+/**
+ * The hero meta strip's stack cell (§6.2.2): the profile.stripStack tools, in that order (at most five, all known:
+ * check-content). MetaStrip shows each one's `short` label, else its `label`.
+ */
+export function stripTools(): readonly Tool[] {
+  return profile.stripStack.map((id) => {
+    const tool = toolById.get(id);
+    if (!tool) throw new Error(`derive.stripTools(): profile.stripStack names unknown tool "${id}" (src/data/skills.ts).`);
+    return tool;
+  });
+}
+
+export type NavId = NavItem['id'];
+const navOrder = new Map<string, number>(nav.map((n, i) => [n.id, i]));
+
+/**
+ * The section an in-page link lands in, from its fragment ('#x' or '/#x'): '#work' and '#work-<slug>' (the Case
+ * studies block) are in experience, '#project-<slug>' in projects, '#<id>' and '#<id>-…' in that nav section, '#top'
+ * in the hero (null). Throws on any other fragment, so a link to a section that doesn't exist fails the build.
+ */
+export function sectionOf(href: string): NavId | null {
+  const hash = /^\/?#(.+)$/.exec(href)?.[1];
+  if (!hash) throw new Error(`derive.sectionOf(): "${href}" is not an in-page link.`);
+  if (hash === 'top') return null;
+  if (hash === 'work' || hash.startsWith('work-')) return 'experience';
+  if (hash.startsWith('project-')) return 'projects';
+  const id = [...navOrder.keys()].find((n) => hash === n || hash.startsWith(`${n}-`));
+  if (!id) throw new Error(`derive.sectionOf(): "${href}" names no section (src/data/site.ts nav).`);
+  return id as NavId;
+}
+
+/**
+ * The arrow of an in-page link placed in section `from`: 'down' when its target is in the same section or a later one
+ * (nav order), 'up' when it is in an earlier one or the hero. The Now panel's MouseBridge link (§02 to §04) points
+ * down; a Skills ref to a case study (§03 to §02) points up.
+ */
+export function anchorDirection(from: NavId, href: string): 'up' | 'down' {
+  const target = sectionOf(href);
+  return target !== null && navOrder.get(target)! >= navOrder.get(from)! ? 'down' : 'up';
+}
+
+const allCases: readonly WorkCase[] = workCases;
+
+/** The case studies that render (no `hold`), in work.ts order. A held case renders nowhere. */
+export function publishedCases(): readonly WorkCase[] {
+  return allCases.filter((c) => !c.hold);
+}
+
+/** A Skills ref and Trace target: a published case study (§02) or a side project (§04), with its in-page href. */
+export interface WorkItem {
+  kind: 'work' | 'project';
+  slug: string; index: string; name: string; short: string;
+  uses: readonly ToolId[];
+  href: string;
+}
+
+/** Every published case study, then every project, as WorkItems in page order (§02 before §04). */
+export function workItems(): readonly WorkItem[] {
+  return [
+    ...publishedCases().map((c): WorkItem => ({ kind: 'work', slug: c.slug, index: c.index, name: c.name, short: c.short, uses: c.uses, href: `#work-${c.slug}` })),
+    ...allProjects.map((p): WorkItem => ({ kind: 'project', slug: p.slug, index: p.index, name: p.name, short: p.short ?? p.name, uses: p.uses, href: `#project-${p.slug}` })),
+  ];
+}
+
+/** The /work/platform/ meta description (and TechArticle description): it names published cases only. */
+export function workPageDescription(): string {
+  const page: WorkPage = workPage;
+  return allCases.some((c) => c.hold) ? page.metaDescription.held : page.metaDescription.all;
 }
 
 /** Newest release of a case study (releases are newest first), or null. `version` is the tag without 'v'. */

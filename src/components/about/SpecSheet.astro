@@ -2,8 +2,9 @@
 /**
  * SpecSheet.astro: the About spec sheet (docs/DESIGN_SPEC.md §6.3), a <dl> of hairline rows.
  *
- * The rows are derive.specSheet(), rendered in a loop: Role, Based in, Daily stack. No row text lives here; the
- * labels come from copy.about.specLabels.
+ * The rows are derive.specSheet(), rendered in a loop: Headline, Based in, Daily stack, then the profile rows. No row
+ * text lives here; the labels come from copy.about.specLabels. A row with `print: false` (Daily stack) is
+ * data-print="hide": the printed Skills table marks the same tools.
  *
  * Layout: the <dl> is a subgrid of whatever grid columns it is given, so labels and values snap to the page grid.
  * From 640 px a row is label | value; values start at the sheet's grid line --spec-split (default 4), which the
@@ -34,7 +35,7 @@ const rows = specSheet().map((row) => ({ ...row, items: listItems(row.value) }))
 
 <dl class:list={['spec', className]} data-spec-sheet {...rest}>
   {rows.map((row) => (
-    <div class="spec__row" data-spec-row>
+    <div class="spec__row" data-spec-row data-print={row.print === false ? 'hide' : undefined}>
       <dt class="spec__label mono-label">{row.label}</dt>
       {row.items.length > 1 ? (
         <dd class="spec__value"><ul class="spec__list" role="list">{row.items.map((item, i) => <>{i > 0 && ' '}<li>{item}</li></>)}</ul></dd>

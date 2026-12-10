@@ -1,9 +1,9 @@
 ---
 /**
- * Experience.astro: §04 "Record" (docs/DESIGN_SPEC.md §6.7). No props; root <SectionShell id="experience">.
+ * Experience.astro: §02 "Record" (docs/DESIGN_SPEC.md §6.7). No props; root <SectionShell id="experience">.
  *
  * Content:
- * 1. NowPanel: the Now ledger (WORK with the résumé when set, FOCUS, BUILDING, PRACTICE).
+ * 1. NowPanel: the Now ledger (WORK with the résumé when set, FOCUS, BUILDING).
  * 2. The record: visible timeline entries grouped under h3 Work / Education (a group renders only when it has
  *    entries), each an <ol> of <li><article> (TimelineEntry). Today: the résumé's two jobs and the degree.
  *    Placeholder entries are visible only in dev or with PUBLIC_SHOW_PLACEHOLDERS=1; derive.ts never reads the
@@ -47,7 +47,7 @@ const groups = (['work', 'education'] as const)
 const first = groups[0]?.entries[0];
 ---
 
-<SectionShell id="experience" motion={first ? 'experience' : undefined} cv={[2615, 1830]}>
+<SectionShell id="experience" motion={first ? 'experience' : undefined} cv={[3252, 2214]}>
   <div class="exp grid">
     <NowPanel align={first ? 'record' : 'titles'} />
     {first && (

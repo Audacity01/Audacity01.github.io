@@ -41,4 +41,7 @@
    section head and the head's keep (data-print="keep") can't be met by a page break after an empty box. */
 @media print {
   .projects__cards { display: none; }
+  /* The deck describes the cards ("Four side projects…"); on paper the list says the same, and the CV keeps to
+     3 A4 pages (the Experience record's print deck goes the same way, experience-record.css). */
+  #projects .section__deck { display: none; }
 }

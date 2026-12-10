@@ -1,5 +1,5 @@
 /**
- * Skills motion (docs/DESIGN_SPEC.md §6.4): Fig. 02 rules itself, then its tool names rise. One-shot via kit.onEnter
+ * Skills motion (docs/DESIGN_SPEC.md §6.4): Fig. 03 rules itself, then its tool names rise. One-shot via kit.onEnter
  * (shared IntersectionObserver); no ScrollTriggers. Runs only under full motion, only for a table that is displayed
  * (>= 640 px; the phone lists use the generic reveal group) and wholly below the fold at arming. Reduced motion,
  * no JS and a table already on screen all keep the static final state.

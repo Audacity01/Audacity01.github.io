@@ -1,6 +1,6 @@
 ---
 /**
- * EdgeCrossing.astro: the playable MouseBridge demo, Fig. 03.1 on the home page and Fig. CS-2 on the case study
+ * EdgeCrossing.astro: the playable MouseBridge demo, Fig. 04.1 on the home page and Fig. CS-2 on the case study
  * (the `fig` prop; docs/DESIGN_SPEC.md §6.6).
  * A 34″ ultrawide and a 13.3″ laptop at true millimetre scale (src/data/displays.ts); the pointer crosses only
  * along the seam where the displays meet. src/scripts/modules/edge-crossing.ts (visible) makes it playable.
@@ -39,7 +39,7 @@ interface Props {
   id?: string;
   /** The `FIG. … —` line describing the figure (default true). The Wi-Fi wake note shows either way. */
   caption?: boolean;
-  /** Figure number in the caption, `FIG. {fig} —`; defaults to the flagship's index (Fig. 03.1 on the home page). */
+  /** Figure number in the caption, `FIG. {fig} —`; defaults to the flagship's index (Fig. 04.1 on the home page). */
   fig?: string;
   class?: string;
   [attr: string]: unknown;

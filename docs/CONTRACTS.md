@@ -624,3 +624,86 @@ Appendix G rf-15. These override the text above.
 - TimelineEntry: when the entry has a duration, a visually hidden comma follows the end date's spoken form (a `<span class="visually-hidden">,</span>` after its `<time>`; inside the spoken 'present' span for an open end), so the accessible text reads '… to present, 2 years 9 months'.
 - CropMarks: `.crop` has `overflow-anchor: none` (a mark is never the scroll anchor).
 - qa.mjs firefox group: after the PageDown pass, `FF_COLD_RUNS` (default 3) cold loads per width at 1440 and 375 scroll with `window.scrollTo` straight after `load`, wait for motion-ready, and fail on any console warning or error; `report.json` `groups.firefox.cold` records each run (whether motion-ready and Lenis were already up when it scrolled).
+
+## Changes made by the Azure backend repositioning
+
+DESIGN_SPEC Appendix H (rh-1 to rh-15). These override the text above.
+
+**Data (src/data).**
+- `types.ts`: `ToolId` adds `service-bus`, `durable-functions`, `apim`, `bpmn`, `redis`, `app-insights`, `opentelemetry`, `app-config`, `entra-id`, `key-vault`, `azure-devops`, `pydantic`, `pyspark`, `xunit` and drops `azure`, `scripting`, `nodejs`, `git`. `Layer` = `'services' | 'compute' | 'messaging' | 'data' | 'platform' | 'ai' | 'interface'` (`services` and `interface` per language, the rest shared). `Tool.short?` (the meta-strip label). `Profile.stripStack: readonly ToolId[]` (at most 5, known, unique: content:check) and `Profile.knowsAbout: readonly string[]` (JSON-LD only, exempt from the joiner rule). `TimelineEntry.print?: { summary?: false; highlights?: number }` (paper trims; content:check checks the range). `NowRow.id` = `'work' | 'focus' | 'building'`; the `practice` export and `copy.experience.nowRows.practice` are gone. New: `SignalPathSpec`, `WorkCase`, `ArchNode`, `ArchEdge`, `ArchSpec`, `WorkCaseDetail`, `WorkPage` (below).
+- `site.ts` `nav` order: about 01, experience 02, skills 03, projects 04 (folio 'Side projects'), contact 05. index.astro renders the sections in that order.
+- `projects.ts`: `projects` = mousebridge 04.1 (feature), indian-banquet-tracker 04.2, cli-tools-dotnet 04.3, dotnet-toolbox 04.4 (briefs). New export `heldProjects: readonly Project[]` (expense-tracker, `index: ''`): never rendered, never a Skills ref, listed by content:check.
+- `copy.ts`: `hero.ctas.primaryHref` ('#experience'); `notFound.secondary` 'See my work' and `notFound.secondaryHref` ('/#experience'); `skills.legend.refs` 'Project number in §04'; `skills.caption` names side projects. Not rendered yet, the contracts of the next blocks: `experience.work = { heading, kicker, intro: Copy, pathFig: 'FIG. {index}', nowLink }` and `workPage = { kicker, back, backHref: '/#work', headings: { platform, problem, built, architecture, decisions, result, stack, also, record, leftOut, links }, flowHeading, factsCaption, recordCaption, scaleLabel, legend: { call, message, mine, contributed, none } }`.
+- `work.ts`: `workCases: readonly WorkCase[]` in display order, and `signalPath: SignalPathSpec`.
+
+```ts
+interface WorkCase { slug; index; name; short; title: Copy; cover: Copy; summary: Copy; chips: readonly string[]; uses: readonly ToolId[]; hold?: string }
+interface SignalPathSpec { nodes: readonly string[]; accent: number; caption: Copy }   // nodes in normal case, no digits; CSS uppercases
+```
+
+| slug | index | name / short | anchors |
+|---|---|---|---|
+| care-plan | 02.1 | 'Care-plan service' / 'Care plans' | `#work-care-plan` (home row), `/work/platform/#care-plan` |
+| exactly-once | 02.2 | 'Exactly-once effects' / 'Exactly-once' | `#work-exactly-once`, `/work/platform/#exactly-once` |
+| migration | 02.3 | 'Migration rollback' / 'Rollback' | `#work-migration`, `/work/platform/#migration` |
+
+The block itself is `#work` (inside §02 Experience, so `sectionOf('#work…')` is `experience`). `hold` (absent on all three today) is a neutral owner note: a held case renders nowhere (rows, cover lines, Skills refs, Trace, the page) and content:check lists it.
+
+- `work-page.ts`: `workPage: WorkPage`, `reviewed: false`.
+
+```ts
+interface WorkPage {
+  reviewed: boolean; kicker: string; title: Copy; lead: Copy;
+  metaDescription: { all: string; held: string };                 // head-only; derive.workPageDescription() picks
+  facts: readonly { label: string; value: string }[];             // SpecTable 'Case studies at a glance'
+  platform: readonly Copy[];                                      // §01 The platform, then Fig. W-0 = signalPath
+  details: readonly WorkCaseDetail[];                             // one per published case, work.ts order (content:check)
+  also: readonly { label: string; text: Copy }[];                 // 'Also on the platform' ledger (14 rows)
+  record?: readonly { label: string; value: string }[];           // unset: personal metrics not cleared
+  leftOut: Copy; ownerNote?: Copy;                                // ownerNote: owner only, 'verbatim'; unset
+  links: readonly { label: string; href: string; dest?: string }[];
+}
+interface WorkCaseDetail {
+  slug; kicker: string; role: Copy; problem: readonly Copy[]; built: readonly Copy[];
+  sub?: { heading: string; body: Copy };                          // 02.2: 'Underneath: the worker library' (h4)
+  figure: { caption: Copy; flow: readonly Copy[]; spec: ArchSpec };
+  decisions: readonly { id: string; title: string; context: Copy; decision: Copy; consequences: Copy }[];
+  result: readonly Copy[]; stack: readonly string[];
+}
+interface ArchSpec { id: 'W-1' | …; nodes: readonly ArchNode[]; edges: readonly ArchEdge[]; accent: { node: string } | { edge: number }; accentLabel: string; stackLabel: string }
+interface ArchNode { id /* /^[a-z]+$/ */; label; sub?; col: 1|2|3|4; row: 1|2|3; colSpan?; rowSpan?; half?: 'top'|'bottom'; stack?; own?: 'mine'|'contributed'; group?; band? }
+interface ArchEdge { from; to; kind: 'call' | 'message' | 'trace'; label?: string /* <= 12, no digits */ }
+```
+
+Figure captions are stored without their `FIG. W-n —` prefix (the component adds it from `spec.id`), like `signalPath.caption`. Decision contexts and consequences that explain a fact are `'draft'`; `npm run verify` fails while any draft or `reviewed: false` remains in this file. content:check asserts the figure basics (one-word unique ids, known edge ends, a valid accent, upper-case labels without digits or hyphenated compounds); the figure builder owns the geometry asserts.
+
+**Derive (src/lib/derive.ts).**
+- `stripTools(): readonly Tool[]`: `profile.stripStack` resolved (throws on an unknown id).
+- `type NavId = NavItem['id']`; `sectionOf(href): NavId | null`: `#work`/`#work-*` → experience, `#project-*` → projects, `#<id>`/`#<id>-*` → that section, `#top` → null; throws on anything else. `anchorDirection(from: NavId, href): 'up' | 'down'`: down to the same or a later section, up to an earlier one or the hero. NowPanel uses `anchorDirection('experience', href)`.
+- `publishedCases(): readonly WorkCase[]` (no `hold`, work.ts order).
+- `interface WorkItem { kind: 'work' | 'project'; slug; index; name; short; uses; href }`; `workItems()`: published cases (`href: '#work-<slug>'`) then projects (`'#project-<slug>'`). For Skills refs and Trace once case studies join them; not wired yet (`toolRefs`, `languageRefs`, `traceTargets`, `traceSummary` still take projects).
+- `workPageDescription()`: `metaDescription.held` when any case is held, else `.all`.
+- `Fact.print?: false`; `specSheet()` marks the Daily stack row `print: false` (SpecSheet renders `data-print="hide"`).
+- Trace's layer names drop a trailing parenthetical ('Interface (side projects)' → 'Interface').
+- `coverLines()` unchanged (04.1 flagship, 03 Skills, CS case study); its doc comment states the next rule: the first two published cases' `cover` (href `#work-<slug>`), then the flagship.
+
+**SEO (src/lib/seo.ts).** `personLd().knowsAbout` = daily and used tool labels, then `profile.knowsAbout`. New `WORK_PAGE_PATH = '/work/platform/'` and `techArticleLd()` (TechArticle: headline = `workPage.title` without joiners, description = `workPageDescription()`, url, inLanguage, author = `authorLd()`, `isPartOf: { '@id': WEBSITE_ID }`, `about` five Things, keywords; no dates). tests/seo.test.ts covers both.
+
+**Components.**
+- Hero: the primary CTA's href is `copy.hero.ctas.primaryHref`; deck links are every social (GitHub, LinkedIn, Email), the e-mail printing the bare address (`data-print-url={profile.email}`).
+- MetaStrip: the stack cell is `stripTools()` by `short ?? label`; from 1024 one content-sized flex row at every width; `.meta__year`/`.meta__region` hidden 1024–1439.98, `.meta__cell--daily > li:nth-child(n + 5)` hidden 1024–1279.98, `.meta__cell--issue` hidden 1024–1151.98. The 1280+ four-cell grid is gone.
+- NowPanel: in-page arrows from `anchorDirection('experience', href)`.
+- TimelineEntry: `MAX_HIGHLIGHTS = 10`; highlights past `entry.print.highlights` and a summary with `print.summary === false` are `data-print="hide"`; the tool list is `data-print="hide"`.
+- SpecSheet: a row with `print === false` is `data-print="hide"`.
+- About: paragraphs `data-print="hide"`; print places the spec sheet across the text width (`--spec-split` 3, 4 from 1024).
+- Contact: the panel is `data-print="hide"`.
+- projects.css: `#projects .section__deck` hidden in print. tool-cell.css (print): `.cell__tools` flex-wrap in every cell; `.tool__meta { display: contents }`.
+- 404: `href={t.secondaryHref}`. index.astro: About, Experience, Skills, Projects, Contact.
+- styles/deferred/home.css no longer imports `project-spread.css` (no spread renders; import it again before adding one).
+- Placeholders (`cv`, measured at 412 / 1440 px): About [1934, 1342], Experience [3252, 2214], Skills [3293, 1978] (trace [120, 145], matrix [1400, 1666] (tablet), lists [2835, 2835]), Projects [4177, 2806] (briefs [1517, 677]).
+
+**Scripts.**
+- `scripts/lib/term-guard.mjs` (`npm run terms:check` = `--history`): `node scripts/lib/term-guard.mjs [--denylist <file outside the repo>] [--history] [--dist <dir>]...`; the list defaults to `TERM_DENYLIST` (a Git Bash `/c/...` path is accepted); a path inside the repository is refused (exit 2) unread. Scans the working tree (tracked plus untracked-not-ignored), `HEAD` blobs not in it (or, with `--history`, every blob and commit message of every ref) and `--dist` text files (HTML also as visible text). Built-in checks always (reference tags from private notes, a capital P/N/Q/R plus two digits as a word, and confirmation markers) in src/ (not src/lib/plates/), docs/, scripts/, tests/, README.md, dist/ and commit messages; SVG `d="…"` data is skipped, and package-lock `integrity` values. Exit 0 clean, 1 findings (`file:line  <hint>`, hint = first two characters and the length), 2 setup error. Exports `normalize`, `mask`, `parseDenylist`, `compile`, `termHits`, `builtinScope`, `builtinHits`, `visibleText`, `isBinary`, `isInside`, `main` (tests/term-guard.test.ts, made-up terms only).
+- check-content: loads work.ts and work-page.ts; slug/index uniqueness across `workCases` and `projects`; the stripStack rules; case `uses` vs tool labels in title and summary; the reserved case-study slug `platform`; the work-page rules above; owner items for `hold`, `heldProjects` and an unreviewed work page; highlights ≤ 10 and the `print.highlights` range; the joiner rule skips `knowsAbout` and `metaDescription` (head-only); last, it runs term-guard on the working tree and fails on any finding (info item when `TERM_DENYLIST` is unset).
+- verify: the content gate also covers `src/data/work-page.ts`.
+- deploy.sh: after publish-guard, `term-guard.mjs --denylist "$TERM_DENYLIST" --history --dist dist` when `TERM_DENYLIST` is set (refuses on a finding), else the built-in checks with a warning. scripts/hooks/pre-push runs `--history` with the list when `TERM_DENYLIST` is set.

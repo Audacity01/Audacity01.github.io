@@ -20,5 +20,10 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
   fi
   node "$ROOT/scripts/lib/publish-guard.mjs" "${range[@]}" --no-identity || status=1
 done
-[ "$status" = 0 ] || echo "pre-push: push refused by scripts/lib/publish-guard.mjs (see above)" >&2
+# Private terms (docs/DEPLOY.md, "Private terms"): with TERM_DENYLIST set, the owner's term list is checked against
+# everything a push can publish (every ref's history, and the working tree).
+if [ -n "${TERM_DENYLIST:-}" ]; then
+  node "$ROOT/scripts/lib/term-guard.mjs" --denylist "$TERM_DENYLIST" --history || status=1
+fi
+[ "$status" = 0 ] || echo "pre-push: push refused by scripts/lib/publish-guard.mjs or scripts/lib/term-guard.mjs (see above)" >&2
 exit "$status"

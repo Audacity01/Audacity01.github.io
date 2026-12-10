@@ -1,7 +1,7 @@
 ---
 /**
- * The home page: every section in reading order (docs/DESIGN_SPEC.md §6). Ids: #top, #about, #skills, #projects,
- * #experience, #contact. JSON-LD: Person + WebSite (§4.10).
+ * The home page: every section in reading order, which is nav order (src/data/site.ts; docs/DESIGN_SPEC.md §6 and
+ * Appendix H). Ids: #top, #about, #experience, #skills, #projects, #contact. JSON-LD: Person + WebSite (§4.10).
  *
  * Deferred stylesheet (§8): the styles of every section below the hero live in src/styles/deferred/home.css,
  * linked right after the hero. The first paint needs only the inline CSS; the parser holds §01 onwards until the
@@ -27,8 +27,8 @@ const hasRecord = visibleTimeline({ showPlaceholders: import.meta.env.DEV || imp
   <Hero />
   <link rel="stylesheet" href={hasRecord ? homeRecordCss : homeCss} />
   <About />
+  <Experience />
   <Skills />
   <Projects />
-  <Experience />
   <Contact />
 </BaseLayout>

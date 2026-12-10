@@ -4,7 +4,8 @@
  *
  *   0. clean tree: `git status --porcelain` must be empty (qa/ and dist/ are gitignored), else fail with
  *      "commit or stash your changes first" and record dirty: true;
- *  0b. content gate: every case study in src/data/case-studies must have reviewed: true and no draft Copy (an
+ *  0b. content gate: every case study in src/data/case-studies, and src/data/work-page.ts (the client case studies'
+ *      depth page), must have reviewed: true and no draft Copy (an
  *      unconfirmed owner fact never ships, §2.7). Else fail, naming the file: the owner must review it and set
  *      reviewed: true. Records unreviewed: true. (`npm run content:check` only warns about these, so the site
  *      still builds while the owner reviews; this is the release gate.)
@@ -236,8 +237,8 @@ function finish() {
 }
 
 /**
- * The content gate (§9.2 step 0b): one { file, why } per case study that has reviewed: false or any draft Copy
- * ({ text, status: 'draft' }) anywhere in it. The data loads through Node's type stripping, as in
+ * The content gate (§9.2 step 0b): one { file, why } per case study (and for work-page.ts) that has reviewed: false
+ * or any draft Copy ({ text, status: 'draft' }) anywhere in it. The data loads through Node's type stripping, as in
  * scripts/check-content.mjs.
  */
 async function contentGate() {
@@ -248,8 +249,19 @@ async function contentGate() {
     // error: the gate could not run at all, which --allow-unreviewed never turns into passedExceptReview.
     return [{ file: 'src/data/case-studies/index.ts', why: `could not be loaded: ${String(e?.message ?? e).split('\n')[0]}`, error: true }];
   }
+  // The client case studies' depth page (/work/platform/) passes the same gate.
+  let workPage;
+  try {
+    ({ workPage } = await import(pathToFileURL(join(ROOT, 'src', 'data', 'work-page.ts')).href));
+  } catch (e) {
+    return [{ file: 'src/data/work-page.ts', why: `could not be loaded: ${String(e?.message ?? e).split('\n')[0]}`, error: true }];
+  }
   const problems = [];
-  for (const [slug, cs] of Object.entries(caseStudies)) {
+  const pages = [
+    ...Object.entries(caseStudies).map(([slug, cs]) => [`src/data/case-studies/${slug}.ts`, cs]),
+    ['src/data/work-page.ts', workPage],
+  ];
+  for (const [file, cs] of pages) {
     const drafts = [];
     const walk = (value, path) => {
       if (value === null || typeof value !== 'object') return;
@@ -261,7 +273,7 @@ async function contentGate() {
       ...(cs.reviewed === true ? [] : ['reviewed: false']),
       ...(drafts.length ? [`draft copy in ${drafts.join(', ')}`] : []),
     ];
-    if (why.length) problems.push({ file: `src/data/case-studies/${slug}.ts`, why: why.join('; ') });
+    if (why.length) problems.push({ file, why: why.join('; ') });
   }
   return problems;
 }

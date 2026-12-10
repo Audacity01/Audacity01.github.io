@@ -12,6 +12,9 @@
 #      Refuses when anything it would publish holds an e-mail address other than the allowed ones
 #      (scripts/lib/publish-guard.mjs: the author and committer of every commit reachable from HEAD, every commit
 #      message, every version of every file, dist/, and the identity of the gh-pages commit it is about to make).
+#      Refuses when TERM_DENYLIST is set and scripts/lib/term-guard.mjs finds a private term (or a private reference
+#      tag) in the working tree, any commit message, any version of any file, or dist/; without TERM_DENYLIST only
+#      the built-in checks run, with a warning (docs/DEPLOY.md, "Private terms").
 #      Also refuses when HEAD isn't on the remote (the footer's build stamp links to that commit).
 #   2. Publishes dist/ (+ .nojekyll) to gh-pages through a temporary git worktree, and records the pushed SHA.
 #      Commits nothing unless the staged tree is exactly dist/ plus .nojekyll (index.html and 404.html present,
@@ -25,6 +28,8 @@
 #   --dry-run   run every gate in step 1 (read-only: git fetch, gh auth status) and print the plan; publish nothing.
 #
 # Environment:
+#   TERM_DENYLIST     the owner's private term list, a file OUTSIDE this repository; when set, the term check is
+#                     required and must pass (scripts/lib/term-guard.mjs)
 #   SKIP_VERIFY=1     publish without a matching verify stamp (loud warning; the clean-tree check still applies)
 #   ALLOW_UNREVIEWED=1  accept a stamp that passed everything except the content review (passedExceptReview: true);
 #                     loud warning listing the unreviewed items, recorded in the gh-pages commit message
@@ -88,6 +93,18 @@ SHORT_SHA="${HEAD_SHA:0:7}"
 say "checking what would be published for e-mail addresses (scripts/lib/publish-guard.mjs)"
 node scripts/lib/publish-guard.mjs HEAD --dir dist \
   || die "refusing to publish: an address listed above must not be published (docs/DEPLOY.md, \"Before the first push\")"
+
+# Private terms (docs/DEPLOY.md, "Private terms"): the owner's list lives outside the repository and is named by
+# TERM_DENYLIST. When it is set the check is required; the script reports only file:line and a masked hint.
+if [ -n "${TERM_DENYLIST:-}" ]; then
+  say "checking what would be published for private terms (scripts/lib/term-guard.mjs)"
+  node scripts/lib/term-guard.mjs --denylist "$TERM_DENYLIST" --history --dist dist \
+    || die "refusing to publish: the term check failed (see above; docs/DEPLOY.md, \"Private terms\")"
+else
+  warn "TERM_DENYLIST is not set: the private term check is skipped (built-in checks only; docs/DEPLOY.md, \"Private terms\")"
+  node scripts/lib/term-guard.mjs --history --dist dist \
+    || die "refusing to publish: the built-in term check failed (see above)"
+fi
 
 say "checking the verify stamp (qa/verify.json)"
 FRESH_HASH="$(node scripts/verify.mjs --print-dist-hash)" || die "could not hash dist/"

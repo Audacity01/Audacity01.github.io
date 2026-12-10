@@ -165,7 +165,7 @@ html[data-edition="paper"] .plate__layer .plate__img { filter: none; }
   [data-card]:hover .plate .m-a { animation: var(--anim); }
   [data-card]:hover .plate .m-t { transform: var(--to); }
   [data-card]:hover .plate__layer .plate__img,
-  .plate:hover .plate__layer .plate__img { filter: none; }   /* also a plate outside any card (Fig. 03.1b) */
+  .plate:hover .plate__layer .plate__img { filter: none; }   /* also a plate outside any card (Fig. 04.1b) */
 }
 
 /* Reduced motion: the final state, without motion (the global reduce rules keep delays, so drop them here). */

@@ -11,8 +11,10 @@ export const copy = {
   },
   toggles: { edition: 'Light edition', motion: 'Reduce motion', on: 'On', off: 'Off', system: 'System setting' },
   hero: {
-    ctas: { primary: 'See selected work', secondary: 'Get in touch' },
-    /** The status cell reads `{focusPrefix} {profile.focus}`: 'Focused on AI applications' (CSS uppercases it). */
+    /** The primary CTA's target is data too: §02 Experience, where the record (and, once shipped, the case studies)
+     *  sits. The secondary CTA goes to #contact. */
+    ctas: { primary: 'See my work', primaryHref: '#experience', secondary: 'Get in touch' },
+    /** The status cell reads `{focusPrefix} {profile.focus}`: 'Focused on serverless reliability' (CSS uppercases it). */
     meta: { portfolio: 'Portfolio', focusPrefix: 'Focused on' },
     /** derive.coverLines() builds the three lines. The flagship's index, name and `what` come from projects.ts
      *  (`what` starts lower-case after the colon), so its pitch is worded once; 'CS' is the case page's own index,
@@ -39,12 +41,12 @@ export const copy = {
     /** PortraitPlate's caption while no profile.photo is set (the plate then shows the monogram). */
     monogramCaption: 'Monogram',
     /** `headline` labels profile.role in About's spec sheet: the résumé's headline, not the title of one job (the
-     *  record in §04 has each job's own title). `role` labels the owner's role on a case-study page (CaseHeader). */
+     *  record in §02 has each job's own title). `role` labels the owner's role on a case-study page (CaseHeader). */
     specLabels: { headline: 'Headline', role: 'Role', basedIn: 'Based in', daily: 'Daily stack' },
   },
   skills: {
-    legend: { daily: 'Used every day', exploring: 'Exploring', refs: 'Project number in §03' },
-    caption: 'Languages × layers. Each cell lists the tools I use at that layer and the projects that use them.',
+    legend: { daily: 'Used every day', exploring: 'Exploring', refs: 'Project number in §04' },
+    caption: 'Languages × layers. Each cell lists the tools I use at that layer and the side projects that use them.',
     languagesHeading: 'Languages', traceLabel: 'Trace a project', clear: 'Clear', usedIn: 'Used in',
     /** Accessible name of the Clear button: it starts with the visible word (WCAG 2.5.3). */
     clearName: 'Clear trace',
@@ -56,7 +58,7 @@ export const copy = {
     flagshipTag: 'Flagship', briefsHeading: 'Also in the workshop', skipDemo: 'Skip interactive demo',
     readCase: 'Read the case study', releases: 'Releases on GitHub', latestRelease: 'Latest release',
     osJoin: ' + ',            // joins the displays.ts OS names in the flagship kicker: WINDOWS + MACOS
-    imageFigSuffix: 'b',      // the flagship's cover-image plate is Fig. 03.1b
+    imageFigSuffix: 'b',      // the flagship's cover-image plate is Fig. 04.1b
   },
   demo: {
     label: 'MouseBridge demo: one pointer across a Windows ultrawide and a Mac laptop',
@@ -96,7 +98,19 @@ export const copy = {
     groupHeadings: { work: 'Work', education: 'Education' },
     tags: { work: 'Work', education: 'Edu' }, now: 'Now',
     /** Row labels of the Now ledger (NowPanel; CSS uppercases them), in the order of the section deck. */
-    nowRows: { work: 'Work', focus: 'Focus', building: 'Building', practice: 'Practice' },
+    nowRows: { work: 'Work', focus: 'Focus', building: 'Building' },
+    /**
+     * The Case studies block (§02, under the record; src/data/work.ts). Not rendered until the block ships: the
+     * strings are its contract. `nowLink` labels the Now WORK row's link to #work; `pathFig` captions the platform's
+     * shape ({index} = the section index, so 'FIG. 02').
+     */
+    work: {
+      heading: 'Case studies',
+      kicker: 'Client work at Codebia · anonymized',
+      intro: { status: 'derived', text: 'Pieces of the healthcare platform I work on, without client or internal names: the problem, what I built, the trade-\u2060offs and the result. Numbers marked as platform scale are the whole team’s.' } as Copy,
+      pathFig: 'FIG. {index}',
+      nowLink: 'Case studies from this work',
+    },
     /** The accessible name of an entry's tool list (TimelineEntry: the list has no visible heading). */
     toolsLabel: 'Tools',
     /** What a screen reader hears for an entry's period and duration (derive.periodParts(), derive.spokenDuration()):
@@ -126,7 +140,7 @@ export const copy = {
     title: 'Page not found',
     h1: 'This route didn’t compile.',
     body: { status: 'draft', text: 'The page you’re looking for doesn’t exist. The pointer crossed an edge with no screen on the other side.' } as Copy,
-    pathFallback: 'this page', primary: 'Back to the home page', secondary: 'See selected work',
+    pathFallback: 'this page', primary: 'Back to the home page', secondary: 'See my work', secondaryHref: '/#experience',
   },
   caseStudy: {
     kicker: 'Case study', back: 'Back to all projects',
@@ -136,5 +150,27 @@ export const copy = {
     source: 'Source',
     specCaption: 'MouseBridge at a glance', shortcutCaption: 'Keyboard shortcuts',
     shortcutCols: { windows: 'Windows', mac: 'Mac', action: 'Action' },
+  },
+  /**
+   * /work/platform/, the case studies in depth (src/data/work-page.ts). Not rendered until the page ships: the strings
+   * are its contract. `headings` are the h2 (platform, also, record, leftOut, links) and h3 (a case's parts) labels;
+   * `legend` describes the architecture figures' line kinds and ownership markers (the accent's line comes from each
+   * figure's own accentLabel).
+   */
+  workPage: {
+    kicker: 'Case studies', back: 'Back to Experience', backHref: '/#work',
+    headings: {
+      platform: 'The platform', problem: 'Problem', built: 'What I built', architecture: 'Architecture',
+      decisions: 'Decisions', result: 'Result', stack: 'Stack', also: 'Also on the platform', record: 'My record, rounded',
+      leftOut: 'What I leave out', links: 'Links',
+    },
+    flowHeading: 'The figure, step by step',
+    factsCaption: 'Case studies at a glance',
+    recordCaption: 'My own output, rounded (not the team’s)',
+    scaleLabel: 'Platform scale, team-\u2060wide',
+    legend: {
+      call: 'Call (HTTP, SQL, job)', message: 'Service Bus message', mine: 'Built or owned by me',
+      contributed: 'Contributed to', none: 'No mark: the platform’s, or another system',
+    },
   },
 } as const;

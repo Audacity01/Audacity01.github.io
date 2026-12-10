@@ -16,7 +16,8 @@
  *   from col 4, on the paragraphs' edge).
  * - Mobile (4 cols): plate at 60% (max 280 px), paragraphs, spec sheet with labels stacked.
  * From 640 px the plate's top edge is level with the first paragraph's cap line (measured font metrics), not its
- * line box. Print hides the plate: the paragraphs sit side by side from col 1, the spec sheet under them.
+ * line box. Print hides the plate and the paragraphs (the record in §02 says the same things): the deck, then the
+ * spec sheet.
  *
  * Motion (below the fold, full profile only; static otherwise): the paragraphs fade-lift (data-reveal="lift"), the
  * plate develops (PortraitPlate), and the spec rows draw their rules, then lift their text (about.motion.ts,
@@ -36,11 +37,11 @@ const capTop = (BODY_LH - fontMetrics.ascent + fontMetrics.descent) / 2 + fontMe
 const vars = `--body-lh:${BODY_LH};--body-cap:${Math.round(capTop * 1000) / 1000}`;
 ---
 
-<SectionShell id="about" motion="about" cv={[1395, 878]}>
+<SectionShell id="about" motion="about" cv={[1934, 1342]}>
   <div class="about grid" style={vars}>
     <PortraitPlate class="about__plate" />
     {profile.aboutParagraphs.map((paragraph, i) => (
-      <p class:list={['about__body', `about__body--${i + 1}`]} data-reveal="lift">{paragraph.text}</p>
+      <p class:list={['about__body', `about__body--${i + 1}`]} data-reveal="lift" data-print="hide">{paragraph.text}</p>
     ))}
     <SpecSheet class="about__spec" />
   </div>

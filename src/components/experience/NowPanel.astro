@@ -1,14 +1,15 @@
 ---
 /**
- * NowPanel.astro: the "Now" ledger that opens §04 Record (docs/DESIGN_SPEC.md §6.7).
+ * NowPanel.astro: the "Now" ledger that opens §02 Record (docs/DESIGN_SPEC.md §6.7).
  *
- * An h3 (`now.heading`), then a <dl> of labelled rows in the order of the section deck ("What I work on now and on
- * the side, then my roles and education"): WORK (the current job; the work history on LinkedIn only while the
- * timeline has no real entry; the Résumé button when profile.resumeUrl is set), FOCUS, BUILDING and PRACTICE.
+ * An h3 (`now.heading`), then a <dl> of labelled rows in the order of the section deck ("What I work on now, then my
+ * roles and education"): WORK (the current job; the work history on LinkedIn only while the timeline has no real
+ * entry; the Résumé button when profile.resumeUrl is set), FOCUS and BUILDING (the side project).
  * Each row is a <div> holding a dt (the label,
  * copy.experience.nowRows) and a dd (the row's text and/or links). Every string comes from src/data/experience.ts
- * and copy.ts. External links are ArrowLinks that print their URL (`data-print-url`, §6.12); in-page links point
- * up, as their targets (§03) are above §04 (print.css hides an in-page link's arrow: paper has no direction).
+ * and copy.ts. External links are ArrowLinks that print their URL (`data-print-url`, §6.12); an in-page link's arrow
+ * is derive.anchorDirection('experience', href): down to a later section (BUILDING's MouseBridge, §04) or to the
+ * Case studies block below, up to an earlier one (print.css hides an in-page link's arrow: paper has no direction).
  *
  * Layout: a ruled ledger. Desktop (>=1024): heading cols 1-3, ledger cols 4-12 (the split of the folio and h2 above
  * it), each row label cols 4-5 | value cols 6-12; with `align="record"` (a timeline follows) heading cols 1-2,
@@ -17,8 +18,8 @@
  * every label's on its value's first line. Hairlines separate the rows. Print: the heading above a full-width
  * ledger (label cols 1-2 | value 3-12), so values and their printed URLs fit one line. With a record below
  * (align="record") the ledger does not print at all: WORK repeats the first timeline entry, FOCUS its tools and
- * the Skills table's AI (current focus) row, and BUILDING and PRACTICE the printed project list with its URLs, so
- * the CV says each thing once and stays on 3 A4 pages. Without a record it is §04's only content and prints.
+ * the Skills table's AI row, and BUILDING the printed project list with its URLs, so
+ * the CV says each thing once and stays on 3 A4 pages. Without a record it is §02's only content and prints.
  * Motion: the generic staggered lift (data-reveal-group), below the fold only; static under reduced motion.
  *
  * Styles: ./now-panel.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
@@ -29,6 +30,7 @@ import { copy } from '../../data/copy';
 import { now } from '../../data/experience';
 import { profile } from '../../data/profile';
 import type { NowRow, Profile } from '../../data/types';
+import { anchorDirection } from '../../lib/derive';
 
 interface Props {
   /** Desktop column split: 'titles' lines up with the folio / h2 above, 'record' with the timeline below. */
@@ -53,7 +55,7 @@ const resumeUrl = (profile as Profile).resumeUrl;
           {row.links?.map((link) => (
             <p class="now__link">
               {link.href.startsWith('#')
-                ? <ArrowLink href={link.href} index={link.index} label={link.label} direction="up" />
+                ? <ArrowLink href={link.href} index={link.index} label={link.label} direction={anchorDirection('experience', link.href)} />
                 : <ArrowLink href={link.href} index={link.index} label={link.label} direction="external" dest={link.dest} data-print-url={link.href} />}
             </p>
           ))}

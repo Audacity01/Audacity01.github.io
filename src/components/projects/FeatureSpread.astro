@@ -1,10 +1,10 @@
 ---
 /**
- * FeatureSpread.astro: the flagship, 03.1 MouseBridge (docs/DESIGN_SPEC.md §6.5.1).
+ * FeatureSpread.astro: the flagship, 04.1 MouseBridge (docs/DESIGN_SPEC.md §6.5.1).
  *
  * Order at every width: header (mono kicker, fitted MOUSEBRIDGE h3, then the deck line: project.what, so the spread
  * says what MouseBridge is before the figure asks for interaction, and under it the case-study link when the project
- * has one, so the case study is in reach before the demo) > Fig. 03.1, the playable EdgeCrossing demo (U6),
+ * has one, so the case study is in reach before the demo) > Fig. 04.1, the playable EdgeCrossing demo (U6),
  * preceded by a skip link that appears on focus (JS only: without JS the figure is a static picture, nothing to skip)
  * > text (summary, highlights) > facts > CTAs.
  * Desktop: summary and highlights in cols 1-6, the facts <dl> in cols 8-12, CTAs under the summary.
@@ -15,7 +15,7 @@
  * its first word (the separator stays glued to it) or a parenthetical ('(Apple silicon & Intel)'): derive.itemParts()
  * marks those runs, and the item is nowrap except for the runs between them (<span>s; feature-spread.css).
  * The h3 shares its view-transition name with the case page's h1. If cover.image is set, an image plate
- * (Fig. 03.1b) follows the text.
+ * (Fig. 04.1b) follows the text.
  *
  * Deferred rendering (src/lib/cv.ts, §8): the header, the figure and the text are each a deferred block (placeholders:
  * their measured heights at 412 and 1440 px), so the spread is released in three short tasks rather than one long

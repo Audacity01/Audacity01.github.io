@@ -5,8 +5,9 @@
 import { profile } from '../data/profile.ts';
 import { site, socials } from '../data/site.ts';
 import { tools } from '../data/skills.ts';
+import { workPage } from '../data/work-page.ts';
 import type { CaseStudy, Project } from '../data/types.ts';
-import { latestRelease, visibleTimeline } from './derive.ts';
+import { latestRelease, visibleTimeline, workPageDescription } from './derive.ts';
 
 export type JsonLd = Record<string, unknown>;
 
@@ -30,7 +31,7 @@ export const ogImage = { url: absoluteUrl(site.ogImage), width: 1200, height: 63
 
 /**
  * Home page Person node. worksFor / alumniOf come only from real (non-placeholder) timeline entries; knowsAbout lists
- * the tools the owner uses (daily or used), not the ones he is exploring. jobTitle is the résumé's headline
+ * the tools the owner uses (daily or used, not the ones he is exploring), then the concepts of profile.knowsAbout. jobTitle is the résumé's headline
  * (profile.role, as the page title and the hero), so the employer is an EmployeeRole carrying the record's own title
  * for that job (roleName) and its start: a reader never takes the headline for the title at that employer.
  */
@@ -52,7 +53,7 @@ export function personLd(): JsonLd {
     // City level only (never a street address); the site locale (en_IN) carries the country.
     address: { '@type': 'PostalAddress', addressLocality: profile.locality, addressCountry: site.locale.split('_')[1] },
     sameAs: socials.filter((s) => s.href.startsWith('https:')).map((s) => s.href),
-    knowsAbout: tools.filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.label),
+    knowsAbout: [...tools.filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.label), ...profile.knowsAbout],
     ...(worksFor.length ? { worksFor } : {}),
     ...(alumniOf.length ? { alumniOf } : {}),
   };
@@ -107,6 +108,30 @@ export function softwareApplicationLd(project: Project, caseStudy: CaseStudy): J
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     downloadUrl: caseStudy.software.downloadUrl,
     author: authorLd(),
+  };
+}
+
+/** The /work/platform/ route (src/pages/work/platform.astro, a static route beside [slug].astro). */
+export const WORK_PAGE_PATH = '/work/platform/';
+
+/**
+ * The /work/platform/ TechArticle node: headline = the page's h1, description = derive.workPageDescription() (it names
+ * published case studies only, like the meta description), the main services as `about`, the stack as keywords. No
+ * dates: client-work timing stays at the year in the page's kicker. The page has no Person node, so the author is
+ * typed and named in place (authorLd).
+ */
+export function techArticleLd(): JsonLd {
+  return {
+    '@context': CONTEXT,
+    '@type': 'TechArticle',
+    headline: workPage.title.text.replaceAll('\u2060', ''),
+    description: workPageDescription(),
+    url: canonicalUrl(WORK_PAGE_PATH),
+    inLanguage: site.lang,
+    author: authorLd(),
+    isPartOf: { '@id': WEBSITE_ID },
+    about: ['Azure Functions', 'Azure App Service', 'Azure Service Bus', 'Azure SQL', 'Camunda 8'].map((name) => ({ '@type': 'Thing', name })),
+    keywords: 'C#, .NET 8, ASP.NET Core, Azure Functions, Azure App Service, Azure Service Bus, Azure SQL, Camunda 8, Durable Functions',
   };
 }
 

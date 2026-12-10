@@ -1,7 +1,7 @@
 ---
 /**
- * Skills.astro: §02 "Toolkit" (docs/DESIGN_SPEC.md §6.4). A system is built in layers, so the skills are a
- * languages × layers cross-section (Fig. 02), not bars or levels.
+ * Skills.astro: §03 "Toolkit" (docs/DESIGN_SPEC.md §6.4). A system is built in layers, so the skills are a
+ * languages × layers cross-section (Fig. 03), not bars or levels.
  *
  * Layout (12 / 8 / 4 columns):
  * - Desktop (>= 1024): cols 1-4 hold the legend and the Trace control, sticky under the header; cols 5-12 hold the
@@ -38,7 +38,7 @@ const sampleRef = projects[0].index;
 const exploring = exploringTools().length > 0;
 ---
 
-<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[2820, 1460]}>
+<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3293, 1978]}>
   <div class="skills grid">
     <div class="skills__aside">
       <ul class="legend" role="list" {...cvAttrs([22, 54])}>
@@ -57,9 +57,9 @@ const exploring = exploringTools().length > 0;
           <span class="legend__text">{copy.skills.legend.refs}</span>
         </li>
       </ul>
-      <TraceControl class="skills__trace" {...cvAttrs([120, 225])} />
+      <TraceControl class="skills__trace" {...cvAttrs([120, 145])} />
     </div>
-    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1020, 1150])} />
-    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([2365, 2365])} />
+    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1400, 1666])} />
+    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([2835, 2835])} />
   </div>
 </SectionShell>

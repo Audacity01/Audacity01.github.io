@@ -1,6 +1,6 @@
 ---
 /**
- * TimelineEntry.astro: one row of the §04 Record ledger (docs/DESIGN_SPEC.md §6.7). The caller wraps it in the
+ * TimelineEntry.astro: one row of the §02 Record ledger (docs/DESIGN_SPEC.md §6.7). The caller wraps it in the
  * <li> of an <ol>.
  *
  * Everything comes from the entry: the period and duration through derive.period() / derive.duration() (counted
@@ -30,7 +30,8 @@
  * on it.
  * The tools are a list value, like the other ' · ' lists (r3-12): a <ul role="list"> of nowrap items whose
  * separators are CSS, hung into a clipped start margin, so no line starts or ends with one (timeline-entry.css).
- * The list has no visible heading, so it is named (copy.experience.toolsLabel): 'Tools, list, 13 items'.
+ * The list has no visible heading, so it is named (copy.experience.toolsLabel): 'Tools, list, 16 items'. It is
+ * data-print="hide": on paper the Skills table is the tool inventory, and the CV keeps to 3 A4 pages.
  *
  * Rail geometry comes from .record in Experience.astro (custom properties, with fallbacks here):
  *   --rail-x, --rail-gap, --indent   the rail's x, rail to text, where text starts
@@ -63,9 +64,12 @@ const when = periodParts(entry);
 const length = duration(entry, buildInfo.date);
 const spokenLength = spokenDuration(entry, buildInfo.date);
 const words = copy.experience.spoken;
-/** The data curates (src/data/experience.ts: the strongest four to six per job); this only caps a runaway list. */
-const MAX_HIGHLIGHTS = 6;
+/** The data curates (src/data/experience.ts, outcome first); this only caps a runaway list (check-content errors past
+ *  it). `print` (TimelineEntry) trims the entry on paper (the printed CV's line budget): the first n highlights, and
+ *  the summary unless `print.summary` is false; the rest are data-print="hide". */
+const MAX_HIGHLIGHTS = 10;
 const highlights = (entry.highlights ?? []).slice(0, MAX_HIGHLIGHTS);
+const printed = entry.print?.highlights ?? highlights.length;
 const toolNames = (entry.tools ?? []).flatMap((id) => tools.find((t) => t.id === id)?.label ?? []);
 const tag = copy.experience.tags[entry.kind];
 const hasDetail = highlights.length > 0 || toolNames.length > 0;
@@ -97,16 +101,16 @@ const hasDetail = highlights.length > 0 || toolNames.length > 0;
     ) : <span class="entry__period"><span class="entry__stamp"><span class="entry__stamp-txt">{copy.common.tba}</span></span></span>}
     {length && <span class="entry__duration"><span aria-hidden="true">{length}</span><span class="visually-hidden">{spokenLength}</span></span>}
   </p>
-  {entry.summary && <p class="entry__summary" data-entry-part>{entry.summary}</p>}
+  {entry.summary && <p class="entry__summary" data-entry-part data-print={entry.print?.summary === false ? 'hide' : undefined}>{entry.summary}</p>}
   {hasDetail && (
     <div class="entry__detail" data-entry-part>
       {highlights.length > 0 && (
         <ul class="entry__highlights" role="list">
-          {highlights.map((item) => <li>{item}</li>)}
+          {highlights.map((item, i) => <li data-print={i >= printed ? 'hide' : undefined}>{item}</li>)}
         </ul>
       )}
       {toolNames.length > 0 && (
-        <ul class="entry__tools mono" role="list" aria-label={copy.experience.toolsLabel}>{toolNames.map((name, i) => <>{i > 0 && ' '}<li>{name}</li></>)}</ul>
+        <ul class="entry__tools mono" role="list" aria-label={copy.experience.toolsLabel} data-print="hide">{toolNames.map((name, i) => <>{i > 0 && ' '}<li>{name}</li></>)}</ul>
       )}
     </div>
   )}

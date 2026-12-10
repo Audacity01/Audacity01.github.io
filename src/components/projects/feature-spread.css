@@ -33,7 +33,7 @@
   font-weight: 500;
 }
 
-/* ---- Fig. 03.1 and its skip link (visible on focus, over the stage's top-left corner: no layout shift) ----
+/* ---- Fig. 04.1 and its skip link (visible on focus, over the stage's top-left corner: no layout shift) ----
    Unfocused, the link keeps its real size and is only clipped away (clip-path: inset(50%) paints and hit-tests
    nothing), so focus scrolls the whole box into view, below the fixed header, even at 400% zoom. */
 .feature__demo { position: relative; }

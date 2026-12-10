@@ -62,7 +62,7 @@
  *              external URLs printed, data-print contract, skills table, the project list (every project in
  *              src/data with its URL; a project whose link is withheld, with no repo or releases URL, prints
  *              without one), <= 3 pages; every page's PDF names the owner, e-mail and URL (print colophon), has no
- *              overprinted text, and no 'FIG.' caption split over two pages; on / the Skills caption (FIG. 02)
+ *              overprinted text, and no 'FIG.' caption split over two pages; on / the Skills caption (FIG. 03)
  *              shares its page with the table's first row (text lines read back from the PDF itself)
  *   firefox    Firefox, home at 1440, full motion, ?qa=1: after motion-ready, PageDown through the page, then End
  *              and Home; any console warning or error fails (a scroll-linked positioning effect, for one). Then
@@ -659,7 +659,7 @@ async function crawlOne(page, path) {
 
 /**
  * src/data (erasable TS, imported through Node's type stripping), for the checks the spec states in data terms:
- * "all 7 projects" in print, softwareVersion == releases[0], the case pages in the sitemap, the owner's name and
+ * "every project" in print, softwareVersion == releases[0], the case pages in the sitemap, the owner's name and
  * e-mail in the print colophon. Null when unreadable
  * (the checks then fall back to what the page shows).
  */

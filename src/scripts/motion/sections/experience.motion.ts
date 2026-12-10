@@ -1,5 +1,5 @@
 /**
- * §04 Record motion (docs/DESIGN_SPEC.md §6.7, §4.8). Runs only under the full profile; reduced motion, no JS and
+ * §02 Record motion (docs/DESIGN_SPEC.md §6.7, §4.8). Runs only under the full profile; reduced motion, no JS and
  * print keep the static markup: every row visible, the carriage on the first entry.
  *
  * No visible entries (the v1 production state): there is no [data-record], so this returns before doing anything.

@@ -1,15 +1,18 @@
 ---
 /**
  * MetaStrip.astro: the cover's mono ribbon above the masthead (docs/DESIGN_SPEC.md §6.2.2, row A).
- * PORTFOLIO · <build year> | daily stack | <location> · <clock> <zone> | ● FOCUSED ON <profile.focus>
+ * PORTFOLIO · <build year> | stack | <location> · <clock> <zone> | ● FOCUSED ON <profile.focus>
  * (an availability chip replaces the last cell when profile.availability is set).
  *
- * Mobile: three lines, `PORTFOLIO · GURUGRAM, INDIA 14:32 IST` / the daily stack / `● FOCUSED ON AI APPLICATIONS`.
- * The daily stack is a <ul role="list"> (screen readers get separate items); it wraps only between its items, and no
+ * The stack is derive.stripTools() (profile.stripStack, at most five tools), each by its `short` label: `.NET 8 · APP
+ * SERVICE · FUNCTIONS · SERVICE BUS · CAMUNDA 8`. The hero lead names each of them.
+ *
+ * Mobile: three lines, `PORTFOLIO · GURUGRAM, INDIA 14:32 IST` / the stack / `● FOCUSED ON SERVERLESS RELIABILITY`.
+ * The stack is a <ul role="list"> (screen readers get separate items); it wraps only between its items, and no
  * line of it starts or ends with a separator (below); below 360 px the place is the city alone
  * (`PORTFOLIO · GURUGRAM 14:32 IST`). Tablet: a 2 × 2 block, its place the city alone below 720 px
- * (`GURUGRAM · 14:32 IST`). 1024-1279: one content-sized row, without the year and the country (`PORTFOLIO`,
- * `GURUGRAM · 14:32 IST`) so it fits from 1024. From 1280: four cells on the 12-column grid. Short landscape below
+ * (`GURUGRAM · 14:32 IST`). From 1024: one content-sized row; below 1440 without the year and the country, below
+ * 1280 without the fifth tool, below 1152 without the issue cell, so it fits on one row at every width. Short landscape below
  * 1024: one row without the daily stack and the year (`PORTFOLIO · GURUGRAM, INDIA 14:32 IST  ● FOCUSED ON …`), and
  * below 640 no strip at all, so the hero's CTAs fit a landscape phone's first screen.
  * The visible place and zone are aria-hidden: Clock's sr-only sibling reads "Gurugram, India, IST (UTC+05:30)" once.
@@ -20,7 +23,7 @@ import Clock from '../ui/Clock.astro';
 import { copy } from '../../data/copy';
 import { profile } from '../../data/profile';
 import { buildInfo } from '../../lib/build-info';
-import { dailyTools } from '../../lib/derive';
+import { stripTools } from '../../lib/derive';
 
 interface Props {
   class?: string;
@@ -28,8 +31,8 @@ interface Props {
 }
 
 const { class: className, ...rest } = Astro.props;
-/** Each daily tool never breaks inside: the stack wraps only between items (the separators are CSS, below). */
-const daily = dailyTools().map((t) => t.label);
+/** Each tool never breaks inside: the stack wraps only between items (the separators are CSS, below). */
+const daily = stripTools().map((t) => t.short ?? t.label);
 const availability: string | null | undefined = profile.availability;
 /** The place as city + the rest ("Gurugram" + ", India"): the rest is dropped where the strip is tightest (below). */
 const location: string = profile.location;
@@ -158,7 +161,12 @@ const [city, region] = location.startsWith(locality) ? [locality, location.slice
     .meta__region { display: none; }
   }
 
-  /* ---- 1024-1279: one content-sized row ---- */
+  /* ---- From 1024: one content-sized row, its cells spread edge to edge ----
+     The full row (PORTFOLIO · 2026 | five tools | GURUGRAM, INDIA · 14:32 IST | the status) measures about 1,270 px
+     (2026-12-10, qa/p0-strip-natural.mjs): wider than any four-cell split of the 12-column grid, so the row is
+     content-sized at every desktop width. Where it can't fit, parts drop out in this order, the way they already did
+     below 1280: the year and the country (below 1440), the fifth tool (below 1280; the hero lead names it), then the
+     issue cell (below 1152). Each step keeps at least 15 px of slack at the narrowest width it serves. */
   @media (min-width: 1024px) {
     .meta {
       display: flex;
@@ -168,20 +176,15 @@ const [city, region] = location.startsWith(locality) ? [locality, location.slice
     }
     .meta__cell { white-space: nowrap; }
   }
-  /* The one row fits from 1024 only without the year and the country (`PORTFOLIO`, `GURUGRAM · 14:32 IST`):
-     with both, the status wrapped onto a second row up to about 1150 px. */
-  @media (min-width: 1024px) and (max-width: 1279.98px) {
+  @media (min-width: 1024px) and (max-width: 1439.98px) {
     .meta__year,
     .meta__region { display: none; }
   }
-
-  /* ---- From 1280: four cells on the grid; the place cell lines up with the cover-lines column ---- */
-  @media (min-width: 1280px) {
-    .meta { display: grid; }
-    .meta__cell--issue { grid-column: 1 / span 2; grid-row: 1; }
-    .meta__cell--daily { grid-column: 3 / span 4; grid-row: 1; }
-    .meta__cell--place { grid-column: 7 / span 3; grid-row: 1; }
-    .meta__cell--status { grid-column: 10 / -1; grid-row: 1; justify-self: end; text-align: end; }
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .meta__cell--daily > li:nth-child(n + 5) { display: none; }
+  }
+  @media (min-width: 1024px) and (max-width: 1151.98px) {
+    .meta__cell--issue { display: none; }
   }
 
   /* ---- Short landscape below 1024 (Hero.astro's one-row masthead): one row, PORTFOLIO · GURUGRAM, INDIA 14:32 IST

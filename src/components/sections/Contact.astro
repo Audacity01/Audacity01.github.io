@@ -24,8 +24,10 @@
  *
  * Motion (contact.motion.ts, full motion only): the panel develops bottom-up on entry; the generic runtime does
  * the beam, the title unsqueeze and the headline's line rise. No JS, reduced motion and print: static.
- * Print: the Elsewhere column is data-print="hide": the CV's header (the hero's deck links) already prints both
- * profiles with their URLs, so Based in takes the first column.
+ * Print: the whole panel is data-print="hide" (2026-12-10, the 3-page budget of the longer record): the CV's header
+ * (the hero's deck links) prints GitHub, LinkedIn and the e-mail address, About's spec sheet the place, and the
+ * print colophon (BaseLayout) the name, e-mail and URL on every page, so the panel would only repeat them. Its print
+ * rules (contact.css) stay for a print layout that brings it back; the Elsewhere column is data-print="hide" there.
  *
  * Deferred rendering (src/lib/cv.ts, §8): the panel is one deferred block, and its head (folio, h2, headline, contact
  * line) is a block of its own inside it (placeholder: its measured height at 412 and 1440 px), so the panel is laid
@@ -52,7 +54,7 @@ const elsewhere = socials.filter((s) => s.id !== 'email');
 const resumeUrl: string | undefined = profile.resumeUrl;
 ---
 
-<section id="contact" class="contact on-accent" aria-labelledby="contact-title" data-motion-section="contact" {...cvAttrs([800, 830])}>
+<section id="contact" class="contact on-accent" aria-labelledby="contact-title" data-motion-section="contact" data-print="hide" {...cvAttrs([800, 830])}>
   <div class="contact__inner wrap">
     <Rule trigger="scroll" />
     <div class="contact__head grid" {...cvAttrs([235, 345])}>

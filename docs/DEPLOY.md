@@ -51,6 +51,27 @@ git config core.hooksPath scripts/hooks   # scripts/hooks/pre-push runs the same
 
 The footer's build stamp names the commit, so verify again after the rewrite (`npm run verify`): the SHA changed. `deploy.sh` runs the same check on `HEAD` and `dist/` (and the identity of its gh-pages commit) and refuses to publish while it fails.
 
+## Private terms
+
+The site describes client work without naming the client or its internal systems. The owner keeps a private list of identifying terms (names, internal system and project names, resource and host names, ticket numbers, and vocabulary that would narrow the client down) **outside this repository**, and `scripts/lib/term-guard.mjs` checks that none of them reaches GitHub or the built site.
+
+- **The list never enters the repository.** The script refuses a list whose path resolves inside the repository (it does not even read it). Point to it with the environment variable `TERM_DENYLIST` (or `--denylist <file>`); a Git Bash path such as `/c/Users/...` works too.
+- **What it scans:** every tracked file in the working tree and at `HEAD`, untracked files that are not ignored (what `git add -A` would commit); with `--history`, every commit message and every version of every file reachable from any ref; with `--dist <dir>`, the built site (HTML as markup, and as the text a visitor reads for the copy-only terms).
+- **What it prints:** only where (`file:line`, or the commit for a message) and a masked hint of which term (its first two characters and its length). Never the term, never the line, so the output may be pasted anywhere.
+- **Built-in checks** run with or without the list: reference tags from private working notes and unresolved confirmation markers, in `src/`, `docs/`, `scripts/`, `tests/`, `README.md`, the built site and commit messages.
+- **List syntax** (one term per line, case-insensitive, `#` comments): `term` matches as a substring everywhere; `w:term` as a whole word everywhere; `copy:term` as a whole word in visible copy only (`src/data/**` and the text of built pages), for words that are fine in code but never in copy. Inside a term, a space, `-`, `_` or `.` matches any run of those separators, or none. Invisible characters (word joiners, soft hyphens) are removed before matching.
+
+Where it runs:
+
+| When | Command | Without `TERM_DENYLIST` |
+|---|---|---|
+| By hand, any time | `TERM_DENYLIST=<file> npm run terms:check` (working tree, `HEAD` and history) | a warning; built-in checks only |
+| Every build | `npm run content:check` (the `prebuild` step) runs it on the working tree | the same |
+| Every push | `scripts/hooks/pre-push` (once enabled: `git config core.hooksPath scripts/hooks`) runs it with `--history` | skipped |
+| Every deploy | `deploy.sh` runs it with `--history --dist dist` and refuses to publish on any finding | a warning; built-in checks only |
+
+On a finding: reword the copy so the term is gone (never quote the term in a commit message, comment or issue), commit, and check again. A finding in an old commit needs a history rewrite before anything is pushed, which is the owner's decision (see "Before the first push" for the procedure).
+
 ## One-time setup
 
 From the project root in Git Bash, before the first release, after "Before the first push" above. The project is already a local git repository on `main` with its history committed; it only needs its GitHub repository and remote:
@@ -68,6 +89,7 @@ Nothing else is configured by hand: the first `deploy.sh` run creates `gh-pages`
 ```bash
 git status --porcelain     # must print nothing: commit first
 npm run publish:check      # must print OK (the pre-push hook runs it too, once enabled)
+npm run terms:check        # with TERM_DENYLIST set (see "Private terms"): must print OK
 git push origin main       # the footer's build stamp links to this commit
 npm run verify             # must pass: writes qa/verify.json { sha, dirty: false, distHash, passed: true }
 bash scripts/deploy.sh     # publish, configure Pages, wait for the build, check the live site
@@ -100,6 +122,7 @@ ALLOW_UNREVIEWED=1 bash scripts/deploy.sh    # or: ALLOW_UNREVIEWED=1 npm run de
    - the working tree is dirty (`git status --porcelain` non-empty; the gitignored `qa/` and `dist/` don't count);
    - `qa/verify.json` is missing, or doesn't say `passed: true` and `dirty: false`, or its `sha` isn't `git rev-parse HEAD`, or its `distHash` differs from a fresh hash of `dist/` (sorted relative paths plus the SHA-256 of each file, computed by `node scripts/verify.mjs --print-dist-hash`). So a later `npm run build` or a stray edit can't ship under an old stamp, and neither can an unreviewed case study (`passed` is never true then), unless `ALLOW_UNREVIEWED=1` is set and the stamp says `passedExceptReview: true` (see "Publishing before the review" above; the `dirty`, `sha` and `distHash` checks still apply). The check is `node scripts/lib/verify-stamp.mjs`, which prints each reason for a refusal;
    - an e-mail address other than the contact address (or a GitHub noreply address) in what it would publish: `node scripts/lib/publish-guard.mjs HEAD --dir dist` checks the author, committer and message of every commit reachable from `HEAD`, every text file of every version, every text file in `dist/`, and the identity git will give the gh-pages commit (`git config user.email`; see "Before the first push");
+   - a private term or a private reference tag in what it would publish: `node scripts/lib/term-guard.mjs --history --dist dist`, with the owner's list when `TERM_DENYLIST` is set (then required); without it, the built-in checks only and a warning (see "Private terms");
    - no `origin` remote, `gh` not logged in, or `HEAD` not pushed to the remote.
 2. **Publish:** checks out `gh-pages` (or creates it as an orphan branch the first time) in a temporary worktree, `.deploy-worktree/`, replaces its contents with `dist/` and `.nojekyll`, commits (`deploy: <sha7> <UTC time>`, with the source commit and distHash in the body) and pushes. Line-ending conversion is off for these commits, so the published bytes are exactly `dist/`. If `gh-pages` already holds this exact build, nothing is pushed. The pushed `gh-pages` SHA is recorded, and the worktree is always removed, even on failure.
 
@@ -137,6 +160,7 @@ The plan's first line says which stamp would ship the build: one that passed in 
 
 | Variable | Default | Effect |
 |---|---|---|
+| `TERM_DENYLIST` | | The owner's private term list (a file outside the repository). When set, the term check is required and a finding stops the deploy; unset, only the built-in checks run, with a warning. |
 | `SKIP_VERIFY=1` | | Publish without a matching verify stamp. Prints a loud warning; the clean-tree and pushed-HEAD checks still apply. For emergencies only (for example Lighthouse unreachable): nothing then guarantees the build passed QA. |
 | `ALLOW_UNREVIEWED=1` | | Accept a stamp with `passedExceptReview: true` (verify `--allow-unreviewed`, every other step passed). Prints a loud warning listing the unreviewed items and records them in the gh-pages commit message; `dirty`, `sha` and `distHash` are still checked. Only for an owner's decision to publish before the review (see "Publishing before the review"). No effect on a stamp that passed in full. |
 | `SKIP_LIVE_QA=1` | | Skip the production `qa.mjs` run in step 5 (the stamp and status checks still run). |
@@ -206,6 +230,8 @@ From then on a push to `main` deploys. Don't run `scripts/deploy.sh` or `scripts
 | Symptom | Cause and fix |
 |---|---|
 | `publish-guard: refusing: … e-mail address(es) that must not be published` | The listed address is on a commit (author, committer or message), in some version of a file, in `dist/`, or is your `git config user.email`. See "Before the first push": set a personal identity, rewrite the history (an owner decision), or remove the address from the file and commit. Re-check with `npm run publish:check`. |
+| `term-guard: refusing: … finding(s)` | A term from the private list (or a reference tag or confirmation marker) is in the listed file and line, commit message, or built page; the hint shows its first two characters and length. Reword and commit; a finding in an old commit needs a history rewrite (an owner decision). See "Private terms". |
+| `term-guard: refusing a denylist inside the repository` | The list must live outside the repository: move it, and point `TERM_DENYLIST` at the new place. Never commit it. |
 | `the working tree is dirty` | Commit or stash. A build that regenerated fonts, metrics or fallback CSS means those generated files changed: commit them, then verify again. |
 | verify: `src/data/case-studies/<slug>.ts is not reviewed` | The content gate. Only the owner can clear it: check every line of that case study, confirm or replace each draft it lists (for example `role`), set `reviewed: true`, commit, and verify again. `--allow-unreviewed` lets verify run on; its stamp deploys only through the explicit path, `ALLOW_UNREVIEWED=1` (see "Publishing before the review"). |
 | `the verify stamp does not cover this build` | The listed reason says which field differs. Usually a new commit or a rebuild after verify: run `npm run verify` again. |

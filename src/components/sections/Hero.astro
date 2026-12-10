@@ -26,7 +26,9 @@ import { socials } from '../../data/site';
 import { fill } from '../../lib/derive';
 import { fontMetrics } from '../../lib/metrics';
 
-const deckLinks = socials.filter((s) => s.id === 'github' || s.id === 'linkedin');
+/** GitHub, LinkedIn and Email, in socials order: the e-mail is in the first screen too. Paper prints each one's URL,
+ *  the bare address for the e-mail (not its mailto:). */
+const deckLinks = socials.map((s) => ({ ...s, printUrl: s.id === 'email' ? profile.email : s.href }));
 /** Hyphenated words in the role (e.g. 'Full-Stack') never break at the hyphen. */
 const roleWords = profile.role.split(' ');
 const resumeUrl: string | undefined = profile.resumeUrl;
@@ -43,12 +45,12 @@ const chip = fill(copy.typeSpecs.inspectorChip, { char: '{char}', adv: '{adv}', 
       <p class="deck__role">{roleWords.map((word, i) => <>{i > 0 && ' '}{word.includes('-') ? <span class="deck__nowrap">{word}</span> : word}</>)}</p>
       <p class="deck__tagline">{profile.tagline}</p>
       <div class="deck__ctas" data-print="hide">
-        <Button variant="primary" icon="down" href="#projects">{copy.hero.ctas.primary}</Button>
+        <Button variant="primary" icon="down" href={copy.hero.ctas.primaryHref}>{copy.hero.ctas.primary}</Button>
         <Button variant="secondary" href="#contact">{copy.hero.ctas.secondary}</Button>
       </div>
       <ul class="deck__links" role="list">
         {deckLinks.map((s) => (
-          <li><ArrowLink href={s.href} label={s.label} direction="external" dest={s.dest} data-print-url={s.href} /></li>
+          <li><ArrowLink href={s.href} label={s.label} direction="external" dest={s.dest} data-print-url={s.printUrl} /></li>
         ))}
         {resumeUrl && (
           <li><ArrowLink href={resumeUrl} label={copy.common.resume} direction="down" dest={copy.common.resumeDest} download /></li>

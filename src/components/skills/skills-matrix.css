@@ -24,7 +24,7 @@
   .matrix [data-rise-after] { opacity: 1 !important; }
   .matrix.is-ruling .matrix__table { --rule: var(--line) !important; }
   .matrix [data-matrix-draw] { display: none !important; }
-  /* The FIG. 02 caption prints whole, and (print.css: caption break-after) on the page of the table's start. Paper
+  /* The FIG. 03 caption prints whole, and (print.css: caption break-after) on the page of the table's start. Paper
      needs no 24 px link targets, so refs lines close up and the caption, the legend above it and the header band
      fit together at the foot of page 1. */
   .matrix__caption { break-inside: avoid; }

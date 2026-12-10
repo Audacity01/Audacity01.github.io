@@ -43,7 +43,7 @@ The QA tools drive the installed Google Chrome (`C:/Program Files/Google/Chrome/
 | `npm run build` | `fonts` and `content:check` (`prebuild`), then `astro check` and `astro build` into `dist/`. |
 | `npm run preview` | Serves `dist/` on <http://localhost:4321/> (`npx astro preview --background` keeps the shell; `npx astro preview stop` stops it). |
 | `npm run fonts` | Subsets both fonts (every letter the content uses, in both cases), measures every fitted string, and writes `src/assets/fonts/*`, `src/data/generated/type-metrics.json` and `src/styles/generated/fallback-faces.css`. Deterministic: it only writes when something changed. Fails on arrow characters in sources (use `<Icon>`) or on font budget overruns. |
-| `npm run content:check` | Lists draft copy, placeholders, unreviewed case studies and the owner-only case-study fields still unset (`motivation`, `challenges`) for the owner; fails on broken content rules (dates, slugs, deck tokens, release order, unknown tools, owner-only fields not `verbatim`, a figure caption that repeats the one-liner). |
+| `npm run content:check` | Lists draft copy, placeholders, unreviewed case studies and the owner-only case-study fields still unset (`motivation`, `challenges`) for the owner; fails on broken content rules (dates, slugs, deck tokens, release order, unknown tools, owner-only fields not `verbatim`, a figure caption that repeats the one-liner, the meta strip's five-tool limit, a client case study without its depth section or a page description that names a held case, figure-spec basics) and on any finding of the private term check (`scripts/lib/term-guard.mjs`). Lists held cases and held projects too. |
 | `npm test` | Unit tests (`node --test`, `tests/**/*.test.ts`). |
 | `npm run check` | `astro check` (types and templates). |
 | `npm run qa -- [baseUrl]` | The browser QA matrix against a running server: console, axe, overflow, links, SEO, 404, reduced motion, Motion toggle, coarse pointer, ScrollTrigger and long-task budget, no-JS, keyboard path, fonts in three engines, transfer budgets and print. Narrow it with `--only=375,1440`, `--checks=` or `--skip=`. See [`docs/QA.md`](docs/QA.md). |
@@ -52,6 +52,7 @@ The QA tools drive the installed Google Chrome (`C:/Program Files/Google/Chrome/
 | `npm run verify` | The release gate on a clean tree: the content gate (every case study `reviewed: true`, no draft copy in it), then build, tests, QA, contrast and Lighthouse. Writes `qa/verify.json`, the stamp `deploy` checks. `--allow-unreviewed` runs on past the content gate; the stamp then says `passed: false`, plus `passedExceptReview: true` and the unreviewed items when every other step passed. `deploy` accepts that stamp only with `ALLOW_UNREVIEWED=1`. |
 | `npm run deploy` | `node scripts/deploy.mjs`: runs `scripts/deploy.sh` in Bash from any shell (on Windows always Git for Windows' `bash.exe`, never WSL's), passing `-- --dry-run` and the exit code through. Publishes `dist/` to `gh-pages`, but only with a passing verify stamp for the current commit and `dist/`, and only if the staged tree is exactly `dist/` plus `.nojekyll`. See [`docs/DEPLOY.md`](docs/DEPLOY.md). |
 | `npm run publish:check` | `scripts/lib/publish-guard.mjs`: fails when anything a push would publish holds an e-mail address other than the contact address (and GitHub noreply addresses): every commit's author and committer, every commit message, every version of every file in the history, and `git config user.email` for the next commit. `deploy.sh` runs it on `HEAD` and `dist/`; `scripts/hooks/pre-push` runs it on every push once enabled (`git config core.hooksPath scripts/hooks`). See [`docs/DEPLOY.md`](docs/DEPLOY.md), "Before the first push". |
+| `npm run terms:check` | `scripts/lib/term-guard.mjs --history`: checks the working tree, `HEAD`, every commit message and every version of every file for the terms on the owner's private list (a file **outside** this repository, named by `TERM_DENYLIST`), and for reference tags from private working notes. It prints only `file:line` and a masked hint (two characters and a length), never a term. Without `TERM_DENYLIST` it warns and runs the built-in checks only. `content:check` (every build), the pre-push hook and `deploy.sh` run it too. See [`docs/DEPLOY.md`](docs/DEPLOY.md), "Private terms". |
 | `npm run og` / `npm run icons` | Regenerate the Open Graph image and the favicon/app-icon set into `public/` (commit the files). |
 
 `qa/` (reports, screenshots, PDFs) and `dist/` are gitignored.
@@ -72,7 +73,7 @@ src/
                  SectionShell, Rule, EditionToggle, MotionToggle, CopyButton, LiveRegion, SkipLink, Clock
     seo/         Head, JsonLd, HeadScript (the inline head script)
     layout/      Header, Logotype, MobileIndex, Footer, SwatchBar
-    sections/    Hero, About, Skills, Projects, Experience, Contact, in page order
+    sections/    Hero, About, Experience, Skills, Projects, Contact, in page order (nav order, src/data/site.ts)
     hero/ about/ skills/ projects/ demo/ experience/ contact/ case/   section parts
                  (a component that renders only below the hero keeps its styles in a kebab-case .css file beside
                  it, imported by styles/deferred/home.css; every other component has a <style is:global> block)
@@ -80,10 +81,12 @@ src/
                  modules/* (interaction code, one lazy chunk per [data-module]; header, mobile-index and hero
                  are bundled into the tier-1 chunk),
                  motion/* (tier 2: GSAP runtime, shared reveal observer, generic hooks, per-section motion)
-  pages/         index.astro, 404.astro, work/[slug].astro (one case study per project that has one)
+  pages/         index.astro, 404.astro, work/[slug].astro (one case study per project that has one);
+                 work/platform/ (the client case studies in depth) is reserved for src/data/work-page.ts
   assets/        fonts/ (generated subsets); put a portrait and project cover images here
-scripts/         build-fonts, check-content, qa, contrast-sample, lighthouse, verify, deploy, pages-config, og, icons
-tests/           unit tests for derive.ts, the demo physics and the JSON-LD (seo.ts)
+scripts/         build-fonts, check-content, qa, contrast-sample, lighthouse, verify, deploy, pages-config, og, icons;
+                 lib/ publish-guard (e-mail addresses) and term-guard (private terms) for push and deploy
+tests/           unit tests for derive.ts, the demo physics, the JSON-LD (seo.ts) and the two guards
 public/          .nojekyll, robots.txt, site.webmanifest, grain.png, favicons, app icons, og.png
 deploy/          github-pages.yml, a parked CI workflow (see docs/DEPLOY.md)
 docs/            DESIGN_SPEC.md, CONTRACTS.md, QA.md, DEPLOY.md
@@ -95,16 +98,17 @@ Components never hard-code copy, links, facts or dates. Owner facts live in the 
 
 | I want to... | Edit |
 |---|---|
-| Change name, role, tagline, e-mail, location, lead, About text, spec-sheet facts (`specFacts`), current focus (`focus`), contact lines | `src/data/profile.ts` (the e-mail link in `site.ts` follows `profile.email`). After changing the name or e-mail, run `npm run fonts`; after the name or role, also `npm run og` and `npm run icons`. |
+| Change name, role, tagline, e-mail, location, lead, About text, spec-sheet facts (`specFacts`), current focus (`focus`), contact lines, the hero meta strip's stack (`stripStack`: at most five tool ids, shown by each tool's `short` label; the lead must name each of them) or the JSON-LD concepts (`knowsAbout`) | `src/data/profile.ts` (the e-mail link in `site.ts` follows `profile.email`). After changing the name or e-mail, run `npm run fonts`; after the name or role, also `npm run og` and `npm run icons`. |
 | Change nav labels, section folios and decks | `src/data/site.ts`, then `npm run fonts` (section titles are measured). In the projects deck, keep `{count}`. |
 | Change social links | `socials` in `src/data/site.ts` |
 | Reword any button, caption, heading, help text, announcement or 404 text | `src/data/copy.ts` (one namespace per section) |
-| Add or edit projects, stack, links, cover images | `src/data/projects.ts` |
+| Add or edit projects, stack, links, cover images | `src/data/projects.ts` (side projects only, §04; `heldProjects` holds the ones not shown) |
+| Edit the client-work case studies (titles, summaries, chips, `uses`, the platform's shape in `signalPath`) | `src/data/work.ts`. A case with `hold` (a neutral note for me) renders nowhere; delete the field to publish it. Their in-depth page, `/work/platform/`, reads `src/data/work-page.ts` (`reviewed: false` and its draft decision records keep `npm run verify` failing until I check every line). Never add the client's name, internal names, volumes or month-level dates. |
 | Approve a project's derived wording | `pendingApproval` on the project in `src/data/projects.ts` lists the fields derived from its public repository or my own lines (`name`, `what`, `summary`, `stack`, `highlights`); the build lists each with its text. Delete an entry once the wording is approved (or rewrite the field first). |
-| Restore a project link that is held back | A project with `linkWithheld` (a note for me, never shown on the site) renders its card without a link and prints without a URL; the build lists the note. Put the URL back in `links.repo`, then delete `linkWithheld`. |
-| Edit skills, layers or what is "daily" and "exploring" | `src/data/skills.ts` |
-| Edit the "Now" ledger (WORK, FOCUS, BUILDING, PRACTICE rows) and practice links | `now.rows`, `practice` and `historyFallback` in `src/data/experience.ts`; row labels in `copy.experience.nowRows` |
-| Add or edit jobs and education | `timeline` in `src/data/experience.ts` (filled from the résumé) |
+| Restore a project that is held back | A project in `heldProjects` (`src/data/projects.ts`) is not rendered anywhere; its `linkWithheld` note (never shown) is listed by the build. Put the URL back in `links.repo`, delete `linkWithheld`, give it an index and move it into `projects`. |
+| Edit skills, layers or what is "daily" and "exploring" | `src/data/skills.ts` (daily tools first: their order is the About spec sheet's Daily stack row; `short` is the meta-strip label) |
+| Edit the "Now" ledger (WORK, FOCUS, BUILDING rows) | `now.rows` and `historyFallback` in `src/data/experience.ts`; row labels in `copy.experience.nowRows`. An in-page link's arrow (up or down) is derived from the section order. |
+| Add or edit jobs and education | `timeline` in `src/data/experience.ts` (filled from the résumé and my cleared work facts) |
 | Edit the MouseBridge case study or add another | `src/data/case-studies/*.ts`, plus `caseStudy: '<slug>'` on the project |
 | Confirm my role on a case study | `role` in `src/data/case-studies/<slug>.ts` (MouseBridge: "Sole developer", derived from its README): rewrite it if needed and set its status to `'verbatim'`. The Role row in the case-study header stays hidden while the status is `'draft'`. |
 | Say why I built a project and what was hard | `motivation` and `challenges` in `src/data/case-studies/<slug>.ts`: lists of `{ text, status: 'verbatim' }` paragraphs in my own words. They appear in the case study's Overview, after its paragraphs and before the spec table; unset, nothing shows. |
@@ -112,11 +116,11 @@ Components never hard-code copy, links, facts or dates. Owner facts live in the 
 | Ship a new MouseBridge release | Add it at the **top** of `releases` in `src/data/case-studies/mousebridge.ts`. The home page's "Latest release" fact and the JSON-LD version follow automatically. |
 | Change the physical displays in the demo | `src/data/displays.ts` (every millimetre label is derived from it) |
 
-Every `Copy` value has a status: `verbatim` (the owner's words), `derived` (rephrased from owner facts) or `draft` (placeholder copy the owner must approve). The build lists every draft item, every placeholder, every unreviewed case study and every unset `motivation` / `challenges` as warnings. `npm run verify` goes further for case studies: it fails while any case study has `reviewed: false` or contains a draft.
+Every `Copy` value has a status: `verbatim` (the owner's words), `derived` (rephrased from owner facts) or `draft` (placeholder copy the owner must approve). The build lists every draft item, every placeholder, every unreviewed case study and every unset `motivation` / `challenges` as warnings. `npm run verify` goes further for case studies and `src/data/work-page.ts`: it fails while any of them has `reviewed: false` or contains a draft.
 
 Two more rules fail `content:check` (and so the build):
 
-- A tool from `skills.ts` named in a project's `what`, `summary` or `highlights` must be in its `uses`, which drives the Skills cross-references and Trace (".NET" inside "ASP.NET Core" counts once; "Git" never matches "GitHub").
+- A tool from `skills.ts` named in a project's `what`, `summary` or `highlights` (or a client case study's `title` or `summary`) must be in its `uses`, which drives the Skills cross-references and Trace (".NET" inside "ASP.NET Core" counts once; "Git" never matches "GitHub").
 - A hyphenated compound in visible copy ("Wi-Fi", "cross-platform") carries a word joiner after each hyphen, so it never breaks across lines: write `'Wi-\u2060Fi'` in the source (Mona Sans has no non-breaking hyphen). Exempt: `site.title`, `site.description`, `site.ogImageAlt` and `profile.name` / `role` / `handle` (they feed the page title, meta tags, JSON-LD and the OG image), URLs, slugs and ids.
 
 ### Adding the résumé
@@ -128,7 +132,7 @@ Two more rules fail `content:check` (and so the build):
 
 The `timeline` in `src/data/experience.ts` holds the résumé: two jobs and the degree.
 
-1. Each entry has `kind` (`'work'` or `'education'`), `role`, `org`, optional `orgUrl` (only a verified official address), `location`, `summary` (first person), `highlights` (at most six full sentences, strongest first; `content:check` fails on a seventh) and `tools` (tool ids from `skills.ts`), and `start`/`end` as `'YYYY-MM'` (`end` may be `'present'`).
+1. Each entry has `kind` (`'work'` or `'education'`), `role`, `org`, optional `orgUrl` (only a verified official address), `location`, `summary` (first person), `highlights` (at most ten full sentences, strongest first; `content:check` fails on an eleventh), `tools` (tool ids from `skills.ts`; on screen only, the printed Skills table is the inventory on paper) and an optional `print` trim for the 3-page printed CV (`{ summary: false }`, `{ highlights: n }`), and `start`/`end` as `'YYYY-MM'` (`end` may be `'present'`).
 2. A not-yet-real entry can carry `placeholder: true`: it never renders in production builds, and `content:check` fails if a non-placeholder entry still contains placeholder text. To preview placeholders in a production build, build with `PUBLIC_SHOW_PLACEHOLDERS=1`.
 3. The timeline, its rail and the computed durations render automatically. The Now ledger's WORK row links the work history on LinkedIn only while the timeline has no real entry.
 
@@ -139,13 +143,13 @@ The `timeline` in `src/data/experience.ts` holds the résumé: two jobs and the 
 
 ### Adding a project
 
-1. Add an entry to `projects` in `src/data/projects.ts`, in page order: `slug` (lowercase-kebab), `index` (`'03.8'`), `name`, `what`, `stack` (display labels), `uses` (tool ids from `skills.ts`, which drive the Skills cross-references and Trace), `links` (`repo` and/or `releases`), `tier` (`'spread'` or `'brief'`; there is one `'feature'`) and `cover.motif` (`seam`, `bids`, `ledger`, `pipe`, `pegboard`, `flow` or `tree`).
+1. Add an entry to `projects` in `src/data/projects.ts`, in page order: `slug` (lowercase-kebab), `index` (`'04.5'`), `name`, `what`, `stack` (display labels), `uses` (tool ids from `skills.ts`, which drive the Skills cross-references and Trace), `links` (`repo` and/or `releases`), `tier` (`'spread'` or `'brief'`; there is one `'feature'`) and `cover.motif` (`seam`, `bids`, `ledger`, `pipe`, `pegboard`, `flow` or `tree`).
 2. Optional cover image: put it under `src/assets/projects/` and set `cover.image: 'projects/<file>.webp'` and `cover.imageAlt`.
 3. Optional case study: add `src/data/case-studies/<slug>.ts` (same shape as `mousebridge.ts`), register it in `case-studies/index.ts` and set `caseStudy: '<slug>'` on the project. `/work/<slug>/` is built automatically.
 
 ### Before the first release (owner checklist)
 
-1. Approve or replace every `draft` item in the build warning list.
+1. Approve or replace every `draft` item in the build warning list (the client-work decision records in `src/data/work-page.ts` among them).
 2. Check the experience timeline and the About spec sheet against the résumé, add the résumé PDF (above), and a photo if wanted.
 3. In `src/data/case-studies/mousebridge.ts`: confirm or rewrite `role`, add `motivation` and `challenges` in your own words if you want them, check every other line, then set `reviewed: true` (`npm run verify` fails until then).
 4. Commit, run `npm run verify`, then deploy (below).

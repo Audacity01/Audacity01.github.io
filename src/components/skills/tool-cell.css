@@ -88,13 +88,22 @@
 }
 
 /* Print: a CV table, so the DAILY chip and the project numbers follow the name on its line instead of under it
-   (one line less in every row that has them; skills-matrix.css sets the print sizes). */
+   (one line less in every row that has them; skills-matrix.css sets the print sizes), and a language cell runs its
+   tools side by side like a shared cell, wrapping where its column is full ('EF Core  xUnit' on one line): the
+   3-page budget. */
 @media print {
+  .cell__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
   .tool {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: var(--sp-xs);
   }
-  .tool__meta { margin-block-start: 0; }
+  /* The chip and the project numbers wrap one by one after the name ('.NET DAILY' on a line, its numbers under
+     it in a narrow column), not as one block that drops below the name whole. */
+  .tool__meta { display: contents; }
 }

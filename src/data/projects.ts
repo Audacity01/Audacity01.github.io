@@ -17,7 +17,7 @@ const inches = (d: { diagonalIn: number }) => `${d.diagonalIn}-\u2060inch`;
  */
 export const projects = [
   {
-    slug: 'mousebridge', index: '03.1', name: 'MouseBridge', tier: 'feature', status: 'shipped', year: '2026',
+    slug: 'mousebridge', index: '04.1', name: 'MouseBridge', tier: 'feature', status: 'shipped', year: '2026',
     // The one pitch: the hero's cover line is built from it (derive.coverLines()); the case study's oneLiner adds
     // the physical-size clause. Derived from the owner's one-liner and the first sentence of his summary, which also
     // names the clipboard.
@@ -41,39 +41,39 @@ export const projects = [
       // 'Latest release' is NOT stored here: derive.projectFacts() appends it from caseStudies.mousebridge.releases[0].
     ],
   },
-  { slug: 'indian-banquet-tracker', index: '03.2', name: 'Indian Banquet Tracker', tier: 'spread',
+  // A brief: its one-liner, stack and repository (BriefRow). Derived from the public README
+  // (github.com/Audacity01/indian-banquet-tracker, read 2026-12-09).
+  { slug: 'indian-banquet-tracker', index: '04.2', name: 'Indian Banquet Tracker', tier: 'brief',
     what: 'Full-\u2060stack banquet bidding tracker', stack: ['React', 'FastAPI', 'SQL Server'],
-    // Derived from the public README (github.com/Audacity01/indian-banquet-tracker, read 2026-12-09). Owner to approve.
-    summary: 'Manages Indian banquet events such as weddings: vendors, their bids and costs, with charts that compare the bids. A React front end talks to a FastAPI and SQLAlchemy back end on SQL Server.',
-    pendingApproval: ['summary'],
     uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'],
     links: { repo: 'https://github.com/Audacity01/indian-banquet-tracker' }, cover: { motif: 'bids' } },
-  { slug: 'expense-tracker', index: '03.3', name: 'Expense Tracker', tier: 'spread',
+  // The brief names are read from each repository's name (its slug, shown under the name in BriefRow), and each
+  // `what` from its README and file tree (read 2026-12-09). Owner to approve.
+  { slug: 'cli-tools-dotnet', index: '04.3', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
+    what: 'A JSON formatter, a CSV and JSON converter, a Base64 encoder and a text replacer', stack: ['.NET'], uses: ['csharp', 'dotnet'],
+    links: { repo: 'https://github.com/Audacity01/cli-tools-dotnet' }, cover: { motif: 'pipe' } },
+  { slug: 'dotnet-toolbox', index: '04.4', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
+    what: 'Reusable .NET utility classes and extension methods', stack: ['C#'], uses: ['csharp', 'dotnet'],
+    links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' }, cover: { motif: 'pegboard' } },
+] as const satisfies readonly Project[];
+
+/**
+ * Projects held back from the page: not rendered anywhere (no row, no Skills ref, no print entry); check-content
+ * lists each for the owner. To restore one, give it an index, move it into `projects` above, and delete the note.
+ */
+export const heldProjects = [
+  { slug: 'expense-tracker', index: '', name: 'Expense Tracker', tier: 'brief',
     // Derived from the public repository (its description, file tree, project file, models, controllers and views;
     // read 2026-12-09). Owner to approve. The display stack adds SQL Server, which the summary names.
     what: 'Transactions filed under income and expense categories', stack: ['ASP.NET Core', 'SQL Server'],
     summary: 'An ASP.NET Core MVC app on .NET 8 that stores its data in SQL Server through Entity Framework Core. It models transactions (an amount, a note and a date) under expense and income categories, and its screens list, add and edit the categories.',
     pendingApproval: ['what', 'summary', 'stack'],
     // Its project file targets net8.0 and references Microsoft.EntityFrameworkCore(.SqlServer): .NET, EF Core and
-    // SQL Server are real uses, so the Skills matrix cites 03.3 in those cells too.
+    // SQL Server are real uses.
     uses: ['csharp', 'dotnet', 'aspnetcore', 'efcore', 'sqlserver'],
-    // links.repo (https://github.com/Audacity01/Expense-Tracker) is held back for now: the card renders without a
-    // link, and check-content lists the note below for the owner.
+    // links.repo (https://github.com/Audacity01/Expense-Tracker) is held back for now, and with it the project:
+    // check-content lists the note below for the owner. It returns as a brief once the link is restored.
     links: {},
     linkWithheld: 'Repository link withheld until the owner fixes an issue in that repository (audit r3-1). Restore links.repo, then delete this field.',
     cover: { motif: 'ledger' } },
-  // The brief names are read from each repository's name (its slug, shown under the name in BriefRow), and each
-  // `what` from its README and file tree (read 2026-12-09). Owner to approve.
-  { slug: 'cli-tools-dotnet', index: '03.4', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
-    what: 'A JSON formatter, a CSV and JSON converter, a Base64 encoder and a text replacer', stack: ['.NET'], uses: ['csharp', 'dotnet'],
-    links: { repo: 'https://github.com/Audacity01/cli-tools-dotnet' }, cover: { motif: 'pipe' } },
-  { slug: 'dotnet-toolbox', index: '03.5', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
-    what: 'Reusable .NET utility classes and extension methods', stack: ['C#'], uses: ['csharp', 'dotnet'],
-    links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' }, cover: { motif: 'pegboard' } },
-  { slug: 'python-scripts', index: '03.6', name: 'Python Scripts', tier: 'brief', pendingApproval: ['name', 'what'],
-    what: 'Standalone scripts, from a file organizer to a port scanner', stack: ['Python'], uses: ['python', 'scripting'],
-    links: { repo: 'https://github.com/Audacity01/python-scripts' }, cover: { motif: 'flow' } },
-  { slug: 'leetcode-csharp-python', index: '03.7', name: 'LeetCode Solutions', tier: 'brief', pendingApproval: ['name', 'what'],
-    what: 'Problems solved in both C# and Python, organized by topic and difficulty', stack: ['C#', 'Python'], uses: ['csharp', 'python'],
-    links: { repo: 'https://github.com/Audacity01/leetcode-csharp-python' }, cover: { motif: 'tree' } },
 ] as const satisfies readonly Project[];

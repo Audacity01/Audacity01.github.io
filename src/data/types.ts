@@ -4,12 +4,18 @@
  */
 export type ToolId =
   | 'csharp' | 'python' | 'javascript'
-  | 'dotnet' | 'efcore' | 'aspnetcore' | 'camunda' | 'avalonia' | 'react' | 'fastapi' | 'nodejs' | 'scripting'
-  | 'sqlserver' | 'cosmosdb' | 'ai-search' | 'databricks' | 'mongodb'
-  | 'azure' | 'azure-functions' | 'app-service' | 'cicd' | 'docker' | 'github-actions' | 'git'
-  | 'ai-foundry' | 'mcp' | 'llms';
+  | 'dotnet' | 'aspnetcore' | 'efcore' | 'xunit' | 'fastapi' | 'pydantic' | 'pyspark'
+  | 'app-service' | 'azure-functions' | 'durable-functions' | 'apim'
+  | 'service-bus' | 'camunda' | 'bpmn'
+  | 'sqlserver' | 'cosmosdb' | 'ai-search' | 'redis' | 'databricks' | 'mongodb'
+  | 'app-insights' | 'opentelemetry' | 'app-config' | 'entra-id' | 'key-vault' | 'azure-devops' | 'cicd' | 'docker'
+  | 'github-actions'
+  | 'ai-foundry' | 'mcp' | 'llms'
+  | 'avalonia' | 'react';
 export type LanguageId = 'csharp' | 'python' | 'javascript';
-export type Layer = 'interface' | 'services' | 'runtime' | 'data' | 'delivery' | 'ai';
+/** Rows of the Skills matrix, in the order of skills.ts `layers`: where a tool sits in a system. 'services' and
+ *  'interface' are per language; the others are shared (one cell spanning every language column). */
+export type Layer = 'services' | 'compute' | 'messaging' | 'data' | 'platform' | 'ai' | 'interface';
 /** 'exploring' (a dashed box and its legend entry) is for a tool the owner is only trying out; no tool is today. */
 export type ToolStatus = 'daily' | 'used' | 'exploring';
 
@@ -42,6 +48,11 @@ export interface Profile {
   contactHeadline: Copy; contactLine: Copy;
   /** The current focus as a short phrase: the hero meta strip's status cell (copy.hero.meta.focusPrefix, then this). */
   focus: Copy;
+  /** The hero meta strip's stack cell: at most five skills.ts ids, shown by their `short` label (derive.stripTools();
+   *  check-content enforces the count and the ids). The hero lead names every one of them (tests/derive.test.ts). */
+  stripStack: readonly ToolId[];
+  /** Concepts for the Person JSON-LD's knowsAbout, after the tool labels (seo.ts). Head-only: never rendered. */
+  knowsAbout: readonly string[];
   photo?: { src: string; alt: string };  // file under src/assets/, e.g. 'portrait.jpg'
   resumeUrl?: string;                    // e.g. '/resume.pdf' (put the PDF in public/)
   availability?: string | null;          // e.g. 'Open to new roles'; null/undefined hides it
@@ -49,6 +60,8 @@ export interface Profile {
 
 export interface Tool {
   id: ToolId; label: string;
+  /** A compact label for the hero meta strip (profile.stripStack); falls back to `label`. */
+  short?: string;
   layer?: Layer;                         // omitted for the three languages (they are column headers)
   language: LanguageId | 'shared';
   status: ToolStatus;
@@ -57,7 +70,7 @@ export interface Tool {
 export type PlateMotif = 'seam' | 'bids' | 'ledger' | 'pipe' | 'pegboard' | 'flow' | 'tree';
 export interface Project {
   slug: string;                          // kebab-case, used for #project-<slug> and /work/<slug>/
-  index: string;                         // '03.1' (display order = array order)
+  index: string;                         // '04.1' (display order = array order)
   name: string;
   short?: string;                        // compact label for Trace buttons/chips; falls back to `name`
   what: string;                          // one-liner: the owner's words, or derived and listed in pendingApproval
@@ -92,17 +105,20 @@ export interface TimelineEntry {
   end: string;                           // 'YYYY-MM' or 'present'
   summary?: string;
   highlights?: readonly string[];
+  /** The printed CV's cut of this entry (its 3-page budget): `summary: false` leaves the summary off paper, and
+   *  `highlights: n` keeps the first n highlights (the rest are data-print="hide"). Unset: everything prints. */
+  print?: { summary?: false; highlights?: number };
   tools?: readonly ToolId[];
   placeholder?: boolean;                 // true = not real yet; hidden in production builds
 }
-/** A link in a Now row. `index` is an optional mono prefix (e.g. '03.1'); in-page links (#...) point up (the Now panel
- *  sits in §04, below its targets). */
+/** A link in a Now row. `index` is an optional mono prefix (e.g. '04.1'). An in-page link's arrow is derived
+ *  (derive.anchorDirection(): up or down, from the nav order of the Now panel's section and of the target's). */
 export interface NowLink { label: string; href: string; dest?: string; index?: string }
 /**
- * One row of the Now ledger (§04). The row label is copy.experience.nowRows[id]; the content is `text` (a phrase or
- * a sentence) and/or links. NowPanel adds the résumé to the WORK row when profile.resumeUrl is set.
+ * One row of the Now ledger (§02 Experience). The row label is copy.experience.nowRows[id]; the content is `text` (a
+ * phrase or a sentence) and/or links. NowPanel adds the résumé to the WORK row when profile.resumeUrl is set.
  */
-export interface NowRow { id: 'work' | 'focus' | 'building' | 'practice'; text?: Copy; links?: readonly NowLink[] }
+export interface NowRow { id: 'work' | 'focus' | 'building'; text?: Copy; links?: readonly NowLink[] }
 export interface NowBlock { heading: string; rows: readonly NowRow[] }
 
 /** deck.text may contain tokens resolved by derive.deckText(): only `{count}` (= numberWord(projects.length)). */
@@ -137,4 +153,87 @@ export interface CaseStudy {
   sources: readonly string[];            // public URLs every fact was taken from
   /** Feeds the SoftwareApplication JSON-LD; softwareVersion is derived from releases[0]. */
   software: { operatingSystem: string; applicationCategory: string; downloadUrl: string };
+}
+
+// ---- Client work: the case studies (src/data/work.ts) and their depth page (src/data/work-page.ts) -----------------
+
+/**
+ * Fig. 02 on home (the Case studies block) and Fig. W-0 on /work/platform/: the platform's shape as an ordered row of
+ * labelled nodes, in reading order. Nodes are stored in normal case (CSS uppercases them, so screen readers don't
+ * spell them out as acronyms) and carry no digits. `accent` is the zero-based index of the one accent node.
+ */
+export interface SignalPathSpec { nodes: readonly string[]; accent: number; caption: Copy }
+
+/**
+ * One case study from the owner's client work. `slug` gives the anchors: #work-<slug> (its row on home) and
+ * /work/platform/#<slug> (its section on the depth page). `index` is its number in §02 ('02.1'). `name` names it in
+ * Skills refs ('{name}, case study {index}'); `short` labels its Trace button. `chips` are display labels; `uses`
+ * drives the Skills refs and Trace, as a project's does. A case with `hold` renders nowhere (rows, cover lines,
+ * Skills refs, Trace, the depth page), and check-content lists the note for the owner; the note is neutral text.
+ */
+export interface WorkCase {
+  slug: string; index: string;
+  name: string; short: string;
+  title: Copy; cover: Copy; summary: Copy;
+  chips: readonly string[]; uses: readonly ToolId[];
+  hold?: string;
+}
+
+/**
+ * A box of an architecture figure on /work/platform/, on a 4-column x 3-row cell grid. Ids are one lower-case word.
+ * Labels are upper case and carry no digits. `own`: the ownership marker (none = the platform's, or another system).
+ */
+export interface ArchNode {
+  id: string; label: string; sub?: string;
+  col: 1 | 2 | 3 | 4; row: 1 | 2 | 3; colSpan?: number; rowSpan?: number; half?: 'top' | 'bottom';
+  /** Offset copies behind the box: only for an exact count stated in the facts. */
+  stack?: number;
+  own?: 'mine' | 'contributed';
+  /** A frame around the cells it spans (its children's cells); the label sits inside its top left. */
+  group?: boolean;
+  /** A labelled band across the columns it spans, with no edges. */
+  band?: boolean;
+}
+/** An edge between two nodes, by id: call = solid, message = dashed (Service Bus), trace = dotted. */
+export interface ArchEdge { from: string; to: string; kind: 'call' | 'message' | 'trace'; label?: string }
+export interface ArchSpec {
+  id: string; nodes: readonly ArchNode[]; edges: readonly ArchEdge[];
+  /** The one accent element: a node by id, or an edge by its index in `edges`. */
+  accent: { node: string } | { edge: number };
+  accentLabel: string;
+  /** The mono stack label under the figure (HTML: versions are allowed there, never in the SVG). */
+  stackLabel: string;
+}
+/** A case study in depth: one h2 section of /work/platform/, with the same slug as its WorkCase. */
+export interface WorkCaseDetail {
+  slug: string; kicker: string; role: Copy;
+  problem: readonly Copy[]; built: readonly Copy[];
+  /** An optional h4 sub-block after "What I built". */
+  sub?: { heading: string; body: Copy };
+  /** The figure: its visible caption, the always-visible flow list ("The figure, step by step") and the drawing. */
+  figure: { caption: Copy; flow: readonly Copy[]; spec: ArchSpec };
+  decisions: readonly { id: string; title: string; context: Copy; decision: Copy; consequences: Copy }[];
+  result: readonly Copy[];
+  /** Display labels, verbatim (' · ' joins them on the page). */
+  stack: readonly string[];
+}
+/** /work/platform/, the case studies in depth (src/data/work-page.ts). */
+export interface WorkPage {
+  /** false = build warning "owner to review", and `npm run verify` fails (the content gate) until the owner sets true. */
+  reviewed: boolean;
+  kicker: string; title: Copy; lead: Copy;
+  /** The meta description (and the TechArticle's), naming published cases only: `all` when no case is held,
+   *  otherwise `held` (derive.workPageDescription()). Head-only. */
+  metaDescription: { all: string; held: string };
+  facts: readonly { label: string; value: string }[];
+  platform: readonly Copy[];
+  details: readonly WorkCaseDetail[];
+  also: readonly { label: string; text: Copy }[];
+  /** The owner's own output, rounded. Unset until he clears personal metrics for publication. */
+  record?: readonly { label: string; value: string }[];
+  leftOut: Copy;
+  /** Owner only, in his own words (status 'verbatim'; check-content fails on any other status). Unset by default. */
+  ownerNote?: Copy;
+  /** The Links section, in order. `dest` marks an external link (its sr-only destination). */
+  links: readonly { label: string; href: string; dest?: string }[];
 }

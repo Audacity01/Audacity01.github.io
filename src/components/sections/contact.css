@@ -3,7 +3,7 @@
    The hero's "Get in touch" and the nav's "05 Contact" land here (scroll-padding sets the panel's top edge 24 px
    under the header), and the e-mail with its CopyButton must then be on screen without more scrolling, down to a
    1024 x 600 laptop (short screens, below), and the e-mail alone on a landscape phone. The accent edge already
-   separates the panel from §04, so its top is a short --sp-2xl instead of --section-y, and the head gap is
+   separates the panel from §04 Projects, so its top is a short --sp-2xl instead of --section-y, and the head gap is
    --sp-xl; the foot keeps --section-y above the footer. */
 .contact {
   padding-block: var(--sp-2xl) var(--section-y);

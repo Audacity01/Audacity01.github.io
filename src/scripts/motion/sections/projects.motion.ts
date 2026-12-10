@@ -1,5 +1,5 @@
 /**
- * §03 Projects section motion (docs/DESIGN_SPEC.md §6.5, §4.8). One-shots only, through the shared observer:
+ * §04 Projects section motion (docs/DESIGN_SPEC.md §6.5, §4.8). One-shots only, through the shared observer:
  * this file creates no ScrollTriggers (plate parallax is the generic data-parallax hook, plates develop through
  * data-reveal="develop", spread text through data-reveal-group).
  *
