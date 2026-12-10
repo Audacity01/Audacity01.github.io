@@ -1,0 +1,1 @@
+var e=e=>{let t=e.querySelector(`[data-path]`);if(!t)return;let n=location.pathname,r=n;try{r=decodeURIComponent(n)}catch{}t.textContent=r};export{e as default};

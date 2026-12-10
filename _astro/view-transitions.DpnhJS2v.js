@@ -1,0 +1,1 @@
+function e(){`onpageswap`in window&&addEventListener(`pageswap`,e=>{if(!e.viewTransition)return;let t=e.activation?.navigationType===`traverse`;for(let e of document.querySelectorAll(`[data-vt]`)){let n=t?null:e.getBoundingClientRect(),r=n!==null&&n.bottom>0&&n.top<innerHeight;e.style.viewTransitionName=r&&e.dataset.vt?e.dataset.vt:`none`}})}export{e as initViewTransitions};

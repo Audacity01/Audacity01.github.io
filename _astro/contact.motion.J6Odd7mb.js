@@ -1,0 +1,1 @@
+var e=(e,t)=>{if(!t.isBelowFold(e))return;let n=t.hold([e],[{clipPath:`inset(100% 0% 0% 0%)`},{clipPath:`inset(0% 0% 0% 0%)`}],{duration:.9,ease:t.ease.settle});t.onEnter(e,e=>{n(e)})};export{e as default};
