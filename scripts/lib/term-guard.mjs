@@ -5,7 +5,7 @@
  * looks for them and reports only where (file:line) and a masked hint of which term (its first two characters and
  * its length): never the term, never the line. The output may be pasted anywhere.
  *
- * Usage:  node scripts/lib/term-guard.mjs [--denylist <file>] [--history] [--dist <dir>]...
+ * Usage:  node scripts/lib/term-guard.mjs [--denylist <file>] [--history] [--dist <dir>]... [--repos <owner>]
  *
  *   --denylist <file>  the term list; default $TERM_DENYLIST. It must resolve outside this repository (the script
  *                      refuses a path inside it, and never reads it). With neither, the term scan is skipped with a
@@ -14,6 +14,12 @@
  *   --dist <dir>       also scan the text files under <dir> (the built site); HTML is scanned as markup and, for
  *                      the copy-only terms, as the text a visitor reads (tags stripped, alt/title/aria-label/content
  *                      values and JSON-LD kept)
+ *   --repos <owner>    also scan the commit metadata (author and committer name and e-mail, and the message) of every
+ *                      public repository of GitHub account <owner> (what its profile lists) and every repository of
+ *                      <owner> a page under --dist links to, on every branch, through GitHub's public REST API
+ *                      (read-only GET requests; GITHUB_TOKEN or GH_TOKEN, if set, only raises the rate limit). A
+ *                      linked repository is published with the site in all but name: its history is one click away.
+ *                      Needs the denylist; a network or API error is a setup error (exit 2).
  *
  * Always scanned: every tracked file in the working tree and at HEAD, plus untracked files that are not ignored
  * (what `git add -A` would commit). Binary files (a NUL byte in the first 8000 bytes) are skipped, and so are the
@@ -202,19 +208,91 @@ export function isInside(root, path) {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
+// ---- Other repositories: commit metadata (--repos) -------------------------------------------------------------------
+
+/** The names of `owner`'s repositories that `html` links to (https://github.com/<owner>/<repo>), in order, once each. */
+export function linkedRepos(html, owner) {
+  const re = new RegExp(`https?://github\\.com/${owner.replace(ESCAPE, '\\$&')}/([A-Za-z0-9._-]+)`, 'gi');
+  const names = [];
+  for (const m of html.matchAll(re)) {
+    const name = m[1].replace(/\.git$/i, '');
+    if (!names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  return names;
+}
+
+/**
+ * Private terms in commit metadata. `commits`: [{ repo, sha, author: { name, email }, committer: { name, email },
+ * message }]. Returns [{ where, hint }] ('repo <name> commit <sha7> author', masked hint), never the text.
+ */
+export function commitHits(commits, compiled) {
+  const out = [];
+  for (const c of commits) {
+    const fields = [
+      ['author', `${c.author?.name ?? ''} <${c.author?.email ?? ''}>`],
+      ['committer', `${c.committer?.name ?? ''} <${c.committer?.email ?? ''}>`],
+      ['message', c.message ?? ''],
+    ];
+    for (const [field, text] of fields) {
+      for (const h of termHits(text, compiled)) out.push({ where: `repo ${c.repo} commit ${String(c.sha).slice(0, 7)} ${field}`, hint: h.hint });
+    }
+  }
+  return out;
+}
+
+const API = 'https://api.github.com';
+/** Every page of a GitHub REST list (100 a page). Read-only. */
+async function githubList(path, token) {
+  const items = [];
+  for (let page = 1; page <= 50; page++) {
+    const sep = path.includes('?') ? '&' : '?';
+    const res = await fetch(`${API}${path}${sep}per_page=100&page=${page}`, {
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'term-guard', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    });
+    if (!res.ok) throw new Error(`GitHub API ${res.status} ${res.statusText} for ${path}`);
+    const batch = await res.json();
+    items.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return items;
+}
+
+/** The commits of every branch of `owner`'s public repositories and of `linked` (names), each commit once per repo. */
+async function repoCommits(owner, linked, token) {
+  const names = [...linked];
+  for (const r of await githubList(`/users/${encodeURIComponent(owner)}/repos?type=owner`, token)) {
+    if (!r.private && !names.some((n) => n.toLowerCase() === String(r.name).toLowerCase())) names.push(r.name);
+  }
+  const commits = [];
+  for (const repo of names) {
+    const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    const seen = new Set();
+    for (const branch of await githubList(`${base}/branches`, token)) {
+      for (const c of await githubList(`${base}/commits?sha=${encodeURIComponent(branch.name)}`, token)) {
+        if (seen.has(c.sha)) continue;
+        seen.add(c.sha);
+        commits.push({ repo, sha: c.sha, author: c.commit?.author, committer: c.commit?.committer, message: c.commit?.message });
+      }
+    }
+  }
+  return { repos: names.length, commits };
+}
+
 // ---- Main --------------------------------------------------------------------------------------------------------------
 
 export async function main(argv, env = process.env) {
   let denylist = '';
   let history = false;
+  let reposOwner = '';
   const dists = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--denylist') denylist = argv[++i] ?? '';
     else if (a === '--history') history = true;
     else if (a === '--dist') dists.push(argv[++i] ?? '');
+    else if (a === '--repos') reposOwner = argv[++i] ?? '';
     else if (a === '-h' || a === '--help') {
-      console.log('Usage: node scripts/lib/term-guard.mjs [--denylist <file outside the repo>] [--history] [--dist <dir>]...');
+      console.log('Usage: node scripts/lib/term-guard.mjs [--denylist <file outside the repo>] [--history] [--dist <dir>]... [--repos <owner>]');
       return 0;
     } else {
       console.error(`term-guard: unknown argument: ${a}`);
@@ -222,6 +300,14 @@ export async function main(argv, env = process.env) {
     }
   }
   denylist = fromMsys(denylist || env.TERM_DENYLIST || '');
+  if (reposOwner !== '' && !/^[A-Za-z0-9-]+$/.test(reposOwner)) {
+    console.error('term-guard: --repos needs a GitHub account name');
+    return 2;
+  }
+  if (reposOwner && !denylist) {
+    console.error('term-guard: --repos needs the denylist (--denylist or TERM_DENYLIST)');
+    return 2;
+  }
 
   let compiled = { all: null, copy: null };
   let termCount = 0;
@@ -259,7 +345,8 @@ export async function main(argv, env = process.env) {
     if (builtinScope(path)) note(where, builtinHits(text));
     return true;
   };
-  const counts = { tree: 0, head: 0, blobs: 0, messages: 0, dist: 0 };
+  const counts = { tree: 0, head: 0, blobs: 0, messages: 0, dist: 0, repos: 0, repoCommits: 0 };
+  const linked = [];
 
   try {
     git(['rev-parse', '--is-inside-work-tree']);
@@ -336,6 +423,20 @@ export async function main(argv, env = process.env) {
       note(where, termHits(text, compiled.all));
       if (/\.html?$/i.test(file)) note(`${where} (visible text)`, termHits(visibleText(text), compiled.copy));
       note(where, builtinHits(text));
+      if (reposOwner && /\.html?$/i.test(file)) for (const name of linkedRepos(text, reposOwner)) if (!linked.includes(name)) linked.push(name);
+    }
+  }
+
+  // 5. Other repositories: the commit metadata of the owner's public repositories and of the ones the site links to.
+  if (reposOwner) {
+    try {
+      const { repos, commits } = await repoCommits(reposOwner, linked, env.GITHUB_TOKEN || env.GH_TOKEN || '');
+      counts.repos = repos;
+      counts.repoCommits = commits.length;
+      for (const f of commitHits(commits, compiled.all)) findings.push(`${f.where}  ${f.hint}`);
+    } catch (error) {
+      console.error(`term-guard: --repos ${reposOwner}: ${error instanceof Error ? error.message : error}`);
+      return 2;
     }
   }
 
@@ -344,6 +445,7 @@ export async function main(argv, env = process.env) {
     hasHead && !history ? `${counts.head} other HEAD blob(s)` : '',
     history ? `${counts.blobs} other history blob(s), ${counts.messages} commit message(s)` : '',
     dists.length ? `${counts.dist} file(s) in ${dists.join(', ')}` : '',
+    reposOwner ? `${counts.repoCommits} commit(s) in ${counts.repos} repositor${counts.repos === 1 ? 'y' : 'ies'} of ${reposOwner}` : '',
   ].filter(Boolean).join(', ');
   if (findings.length === 0) {
     console.log(`term-guard: OK (${termCount ? `${termCount} private term(s)` : 'built-in checks only'}; ${scanned})`);
@@ -355,6 +457,8 @@ export async function main(argv, env = process.env) {
   console.error([
     'Fix: reword the copy so the term is gone (never quote the term in a commit message, comment or issue), commit,',
     'and check again. A hit in history needs a history rewrite before anything is pushed: an owner decision.',
+    'A hit in another repository\'s commits (repo ... commit ...) needs that repository\'s history rewritten, or the',
+    'repository made private, and GitHub Support asked to purge the old commits: an owner decision (docs/DEPLOY.md).',
   ].join('\n'));
   return 1;
 }

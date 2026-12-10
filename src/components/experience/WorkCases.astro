@@ -10,10 +10,11 @@
  * WorkCaseRow (one h4 row per published case; a case with `hold` renders nowhere) and the print-only list.
  *
  * Layout (work-cases.css): Desktop (>= 1024) the h3 in cols 1-2 on the kicker's baseline, kicker and intro in cols
- * 3-9 (the split of the Now ledger above), Fig. 02 in cols 3-12, the ledger across cols 1-12. Tablet and mobile: the
+ * 3-9 (the split of the Now ledger above), Fig. 02 and the ledger across cols 1-12. Tablet and mobile: the
  * kicker, h3 and intro stacked, Fig. 02 as a column of boxes, then the ledger.
  * Print: the kicker, intro, figure and rows are screen-only. The CV prints the h3 (kept with what follows it) and
- * one line per published case: its index and title, then the URL of its section on the depth page.
+ * one line per published case: its index and title, ' · ', then the URL of its section on the depth page without
+ * the scheme ('audacity01.github.io/work/platform/#care-plan'), so each fits one line.
  * Motion: the shared staggered lifts (data-reveal-group) on the figure's boxes and on the rows, below the fold only;
  * static under reduced motion and without JS. No ScrollTrigger.
  * Deferred rendering: the block is a deferred block of its own (cvAttrs, measured at 412 and 1440 px), inside the
@@ -46,7 +47,7 @@ const pageHref = (slug: string) => `${WORK_PAGE_PATH}#${slug}`;
 ---
 
 {cases.length > 0 && (
-  <div id="work" class:list={['work', 'grid', className]} data-focus="work-title" {...cvAttrs([1874, 1043])} {...rest}>
+  <div id="work" class:list={['work', 'grid', className]} data-focus="work-title" {...cvAttrs([1851, 1150])} {...rest}>
     <p class="work__kicker mono-label" data-print="hide">{listItems(t.kicker).map((item, i) => (
       <>{i > 0 && <><span class="visually-hidden">,</span> </>}<span class="work__kicker-item">{item}</span></>
     ))}</p>
@@ -57,9 +58,7 @@ const pageHref = (slug: string) => `${WORK_PAGE_PATH}#${slug}`;
       {cases.map((c) => <WorkCaseRow item={c} href={pageHref(c.slug)} data-reveal-item />)}
     </ol>
     <ul class="work__print" data-print="only">
-      {cases.map((c) => {
-        return <li>{c.index} {c.title.text} <span class="work__url">{absoluteUrl(pageHref(c.slug))}</span></li>;
-      })}
+      {cases.map((c) => <li>{c.index} {c.title.text} · <span class="work__url">{absoluteUrl(pageHref(c.slug)).replace(/^https?:\/\//, '')}</span></li>)}
     </ul>
   </div>
 )}

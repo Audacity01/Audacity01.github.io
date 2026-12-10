@@ -115,9 +115,13 @@ const chip = fill(copy.typeSpecs.inspectorChip, { char: '{char}', adv: '{adv}', 
     margin-block-start: var(--sp-m);
   }
   /* Phones: one row of two equal buttons (stacked they pushed GitHub, LinkedIn and Email below a 375 x 667 first
-     screen); a screen too narrow for both labels wraps them onto two rows. */
+     screen). A label never wraps inside its button: each button is at least as wide as its one-line label, so a
+     screen too narrow for both (below about 360 px) wraps the row instead, and each button then fills its own. */
   @media (max-width: 639.98px) {
-    .deck__ctas > * { flex: 1 1 0; }
+    .deck__ctas > * {
+      flex: 1 1 0;
+      min-inline-size: max-content;
+    }
   }
   .deck__links {
     display: flex;

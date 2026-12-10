@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { builtinHits, compile, isInside, main, mask, parseDenylist, termHits, visibleText } from '../scripts/lib/term-guard.mjs';
+import { builtinHits, commitHits, compile, isInside, linkedRepos, main, mask, parseDenylist, termHits, visibleText } from '../scripts/lib/term-guard.mjs';
 
 const LIST = [
   '# a comment',
@@ -89,6 +89,30 @@ describe('isInside()', () => {
     assert.ok(isInside('/repo', '/repo'));
     assert.ok(!isInside('/repo', '/repo-private/list.txt'));
     assert.ok(!isInside('/repo', '/elsewhere/list.txt'));
+  });
+});
+
+describe('linkedRepos() and commitHits() (--repos)', () => {
+  test('finds the owner’s repositories a page links to, once each', () => {
+    const html = '<a href="https://github.com/Someone/alpha">a</a> https://github.com/someone/Alpha.git '
+      + 'https://github.com/Someone?tab=repositories https://github.com/other/beta https://github.com/Someone/beta-2/releases';
+    assert.deepEqual(linkedRepos(html, 'Someone'), ['alpha', 'beta-2']);
+  });
+  test('masks a term in an author, a committer or a message, and says where', () => {
+    const hits = commitHits([{
+      repo: 'alpha', sha: 'abcdef1234',
+      author: { name: 'A', email: 'a@zorblax.example' },
+      committer: { name: 'A', email: 'a@users.noreply.github.com' },
+      message: 'fix the vex-mod path',
+    }], compiled.all);
+    assert.deepEqual(hits, [
+      { where: 'repo alpha commit abcdef1 author', hint: mask('zorblax') },
+      { where: 'repo alpha commit abcdef1 message', hint: mask('vex mod') },
+    ]);
+  });
+  test('--repos needs an account name and the denylist (exit 2, before any request)', async () => {
+    assert.equal(await main(['--repos', 'bad/name'], {}), 2);
+    assert.equal(await main(['--repos', 'Someone'], {}), 2);
   });
 });
 

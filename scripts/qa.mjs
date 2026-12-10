@@ -19,7 +19,8 @@
  *   viewports  console/requests, clipped content, hidden-after-scroll and screenshots at 320-1920; full-page
  *              snapshots of every page in both editions at 375 and 1440 (qa/screenshots/, for human review);
  *              short landscape phones (568x320, 667x320, 812x330, 844x340, touch): at scroll 0 the hero's primary
- *              CTA is wholly visible below the fixed header
+ *              CTA is wholly visible below the fixed header; at 1366x768, 1920x1080 and 2560x1440 (whatever
+ *              --only says) the centre of every cover line hits its own link (the masthead glyphs never cover it)
  *   figures    /work/platform/ at 375, 768, 1024 and 1440: one figure.arch per published case study in its
  *              section#<slug> (none for a held case), each with exactly one accent; from 1024 the drawing
  *              (aria-hidden, no id, no filter) and the legend show; below 1024 they don't; at every width the
@@ -41,7 +42,8 @@
  *              frame pastes: its Copy, then 'Cross to Mac', shows .xing__paste
  *   toggle     ?qa=1: the Motion toggle reverts everything mid-page (no GSAP inline state, no held Web Animation),
  *              top-then-scroll leaves no GSAP state, the setting persists, a press while Lenis loads leaves no
- *              html.lenis, rapid toggling keeps one run
+ *              html.lenis, rapid toggling keeps one run, and Reduce, Full, Reduce with pauses (GSAP's ticker asleep in
+ *              between) throws nothing and leaves no Lenis or live run
  *   coarse     375x667 touch, full motion: a below-fold [data-reveal], scrolled to just below the viewport (where
  *              kit.hold arms it), has its from-state, and reveals once scrolled into view
  *   budget     ?qa=1: ScrollTrigger.getAll().length <= 8 after a full scroll at 1440 (fine) and 375 (touch);
@@ -69,7 +71,7 @@
  *              external URLs printed, data-print contract, skills table, the project list (every project in
  *              src/data with its URL; a project whose link is withheld, with no repo or releases URL, prints
  *              without one), the case-study list (one line per published case study, with the URL of its section
- *              on /work/platform/), <= 3 pages; /work/platform/ in both editions at 1440 and 375: drawings,
+ *              on /work/platform/ without its scheme), <= 3 pages; /work/platform/ in both editions at 1440 and 375: drawings,
  *              legends, Fig. W-0 and running heads not printed, captions and step lists printed, <= 6 pages; every
  *              page's PDF names the owner, e-mail and URL (print colophon), has no overprinted text, no 'FIG.'
  *              caption split over two pages and no section head ([data-print="keep"]) at the foot of a page; on /
@@ -852,6 +854,28 @@ const CHECKS = {
         await ctx.close();
       }
     }
+    // The cover lines are links on top of the masthead's overflowing glyphs: at common desktop sizes (whatever
+    // --only says) the centre of every cover line, scrolled into view, must hit that line's own link.
+    for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440]]) {
+      const label = `[cover lines ${width}x${height}]`;
+      const { ctx, page, bucket } = await open(browser, { width, height, touch: false });
+      try {
+        await page.goto(BASE, { waitUntil: 'networkidle' });
+        await motionSettled(page);
+        const missed = await page.evaluate(() => [...document.querySelectorAll('#top .cover__item > a')].flatMap((a) => {
+          a.scrollIntoView({ block: 'center', behavior: 'instant' });
+          const r = a.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return hit?.closest('a') === a ? [] : [`"${a.textContent?.trim().replace(/\s+/g, ' ').slice(0, 30)}" is covered by ${hit ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).split(' ')[0] : '') : 'nothing'}`];
+        }));
+        for (const m of missed) fail(`${label} cover line ${m}`);
+        judge(bucket, label);
+      } catch (e) {
+        fail(`${label} ${firstLine(e)}`);
+      } finally {
+        await ctx.close();
+      }
+    }
     // Full-page snapshots of every page in both editions, for human review (§9.1 "Visual snapshots").
     for (const width of pick([375, 1440])) {
       for (const edition of EDITIONS) {
@@ -1342,7 +1366,34 @@ const CHECKS = {
       }
     }
 
-    // C. Press while the Lenis chunk is still downloading: no html.lenis afterwards.
+    // C. Reduce, Full, Reduce, each press long enough after the last for GSAP's ticker to fall asleep (no tween for
+    //    about two seconds): the next run's sections then wake it, and it ticks synchronously while they mount. No
+    //    page error, and nothing of the run (Lenis, motion-ready, a live run) survives the third press.
+    {
+      const label = '[toggle reduce-full-reduce]';
+      const { ctx, page, bucket } = await open(browser, { width: 1440, touch: false });
+      try {
+        await page.goto(qaUrl, { waitUntil: 'networkidle' });
+        await ready(page).catch(() => { throw new Error('motion runtime never reached motion-ready (or window.__qa is missing)'); });
+        await page.evaluate(() => window.scrollTo({ top: document.querySelector('#experience')?.getBoundingClientRect().top ?? 0, behavior: 'instant' }));
+        await page.waitForTimeout(1500);
+        for (let i = 0; i < 3; i++) {
+          await pressMotionToggle(page);
+          await page.waitForTimeout(2600);
+        }
+        const s = await state(page);
+        if (s.motion !== 'reduce') fail(`${label} html[data-motion] is "${s.motion}" after three presses (expected reduce)`);
+        if (s.lenis || s.ready) fail(`${label} the run survived the third press (lenis ${s.lenis}, motion-ready ${s.ready})`);
+        if (s.runs !== 0) fail(`${label} ${s.runs} live run(s) after the third press`);
+        judge(bucket, label);
+      } catch (e) {
+        fail(`${label} ${firstLine(e)}`);
+      } finally {
+        await ctx.close();
+      }
+    }
+
+    // D. Press while the Lenis chunk is still downloading: no html.lenis afterwards.
     {
       const label = '[toggle during Lenis load]';
       const { ctx, page, bucket } = await open(browser, { width: 1440, touch: false });
@@ -2489,7 +2540,9 @@ function printAudit({ palette, projects, cases }) {
     const lines = [...document.querySelectorAll('#work [data-print="only"] li')].filter(shown).map(textOf);
     out.cases.expected = cases.length;
     out.cases.items = lines.length;
-    out.cases.missing = cases.filter((c) => !lines.some((t) => t.startsWith(`${c.index} `) && t.includes(c.url))).map((c) => `${c.index} ${c.url}`);
+    // The URL prints without its scheme ('audacity01.github.io/work/platform/#care-plan'), so each line fits.
+    const bare = (url) => url.replace(/^https?:\/\//, '');
+    out.cases.missing = cases.filter((c) => !lines.some((t) => t.startsWith(`${c.index} `) && t.includes(bare(c.url)))).map((c) => `${c.index} ${bare(c.url)}`);
   }
   return out;
 }

@@ -128,13 +128,14 @@
   display: grid;
   row-gap: var(--sp-s);
 }
+/* The highlights are set at the summary's body step: they are what a reader scans (print sets them a step down,
+   below, for the CV's three pages). */
 .entry__highlights {
   display: grid;
-  row-gap: var(--sp-2xs);
+  row-gap: var(--sp-xs);
   padding: 0;
   list-style: none;
-  font-size: var(--step--1);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .entry__highlights > li {
   position: relative;
@@ -237,6 +238,19 @@
     justify-self: end;
   }
 }
+/* 1024-1279: the highlight column (cols 7-11) would be under 400 px, a long narrow list beside a short title block;
+   the entry runs as on a tablet instead: head, summary and highlights one under another across cols 3-11 (each
+   capped at the measure), the tag in col 12. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .entry { grid-template-rows: auto auto auto; }
+  .entry__head,
+  .entry__summary { grid-column: 3 / span 9; }
+  .entry__detail {
+    grid-row: 3;
+    grid-column: 3 / span 9;
+    margin-block-start: var(--sp-m);
+  }
+}
 
 @media (forced-colors: active) {
   .entry__tick { forced-color-adjust: none; border-block-start-color: CanvasText; }
@@ -250,5 +264,10 @@
   .entry { break-inside: auto; }
   .entry__when,
   .entry__head { break-after: avoid; }
+  .entry__highlights {
+    row-gap: var(--sp-2xs);
+    font-size: var(--step--1);
+    line-height: 1.5;
+  }
   .entry__highlights > li { padding-inline-start: 1em; }
 }

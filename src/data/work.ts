@@ -16,15 +16,17 @@ export const workCases = [
     uses: ['csharp', 'dotnet', 'aspnetcore', 'efcore', 'azure-functions', 'service-bus', 'sqlserver', 'app-config', 'app-insights', 'entra-id'],
   },
   {
-    slug: 'exactly-once', index: '02.2', name: 'Exactly-\u2060once effects', short: 'Exactly-\u2060once',
-    title: { status: 'derived', text: 'Exactly-\u2060once effects on at-\u2060least-\u2060once delivery' },
+    slug: 'exactly-once', index: '02.2', name: 'Idempotent messaging', short: 'Idempotency',
+    // The title names the whole case (the exactly-once effects, and the routing, hosting and tracing around them);
+    // the cover line keeps the hook.
+    title: { status: 'derived', text: 'Idempotent messaging and workflows' },
     cover: { status: 'derived', text: 'Exactly-\u2060once effects on at-\u2060least-\u2060once delivery' },
     summary: { status: 'derived', text: 'Service Bus and Camunda 8 both deliver at least once, so a handler or a job worker can run twice. An atomic Redis claim in front of the handlers, and replay-\u2060safe checks before 37 job workers write, keep a redelivery from creating a second record, upload or notification.' },
     chips: ['Service Bus', 'Camunda 8', 'Azure Functions', 'Redis', 'OpenTelemetry'],
     uses: ['csharp', 'dotnet', 'azure-functions', 'service-bus', 'camunda', 'bpmn', 'redis', 'efcore', 'sqlserver', 'opentelemetry', 'app-insights', 'azure-devops', 'xunit'],
   },
   {
-    slug: 'migration', index: '02.3', name: 'Backfill and rollback', short: 'Rollback',
+    slug: 'migration', index: '02.3', name: 'Backfill and rollback', short: 'Backfill & rollback',
     title: { status: 'derived', text: 'A re-\u2060runnable backfill and a safe rollback' },
     cover: { status: 'derived', text: 'A re-\u2060runnable backfill and a safe rollback' },
     summary: { status: 'derived', text: 'Two tools for moving data safely. A Durable Functions backfill replays contract-\u2060identical domain events into Cosmos DB at a controlled rate, with a rollback ledger for safe re-\u2060runs. A cross-\u2060database rollback spans 6 Azure SQL databases, workflow-\u2060engine instances, Cosmos DB events and search indexes; it passed 58 of 58 test scenarios.' },

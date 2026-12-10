@@ -116,9 +116,12 @@ describe('numberWord()', () => {
 
 describe('deckText()', () => {
   test('resolves {count} to the number of projects in words', () => {
+    assert.equal(projects.length, 1);
+    assert.equal(deckText('{count} of them.'), 'One of them.');
+  });
+  test('the Projects deck names the flagship and the More on GitHub line, with no count', () => {
     const deck = nav.find((n) => n.id === 'projects')!.deck.text;
-    assert.equal(projects.length, 3);
-    assert.equal(deckText(deck), 'Three side projects of my own, from a cross-\u2060platform input bridge to .NET command-\u2060line tools.');
+    assert.equal(deckText(deck), 'A cross-\u2060platform input bridge I build in my own time, and more of my code on GitHub.');
   });
   test('leaves decks without tokens unchanged', () => {
     const deck = nav.find((n) => n.id === 'about')!.deck.text;
@@ -159,6 +162,11 @@ describe('traceSummary() and traceTargets()', () => {
     // The name leads and no verb agrees with it, so a plural name reads right ('Exactly-once effects: …').
     for (const item of workItems()) assert.doesNotMatch(traceSummary(item), /\b(uses|is written)\b/, item.slug);
   });
+  test('a label with its own parenthetical takes the layer inside it, never a second pair', () => {
+    const idem = workItems().find((i) => i.slug === 'exactly-once')!;
+    assert.match(traceSummary(idem), /Camunda 8 \(Zeebe; Messaging & workflow\)/);
+    for (const item of workItems()) assert.doesNotMatch(traceSummary(item), /\) \(/, item.slug);
+  });
   test('a case study traces its layered tools like a project', () => {
     const care = workItems().find((i) => i.slug === 'care-plan')!;
     assert.match(traceSummary(care), /^Care-\u2060plan service: \.NET \(Services & runtime, C#\), ASP\.NET Core \(Services & runtime, C#\), /);
@@ -169,7 +177,8 @@ describe('traceSummary() and traceTargets()', () => {
 
 describe('Skills refs and Trace over workItems()', () => {
   test('refs are the published case studies, then the projects, that use a tool', () => {
-    assert.deepEqual(toolRefs('dotnet').map((i) => i.index), ['02.1', '02.2', '02.3', '04.1', '04.2', '04.3']);
+    // The briefs are collapsed into the More on GitHub line (held): they cite nothing.
+    assert.deepEqual(toolRefs('dotnet').map((i) => i.index), ['02.1', '02.2', '02.3', '04.1']);
     assert.deepEqual(toolRefs('service-bus').map((i) => i.href), ['#work-care-plan', '#work-exactly-once']);
     // A held project cites nothing: React and Python have no rendered project or case study today.
     assert.deepEqual(toolRefs('react'), []);
@@ -189,7 +198,7 @@ describe('Skills refs and Trace over workItems()', () => {
     assert.equal(refName(workItems().find((i) => i.slug === 'mousebridge')!), 'MouseBridge, project 04.1');
   });
   test('Trace: one button per published case study, then per project, in page order', () => {
-    assert.deepEqual(workItems().map((i) => i.short), ['Care plans', 'Exactly-\u2060once', 'Rollback', 'MouseBridge', 'CLI Tools', '.NET Toolbox']);
+    assert.deepEqual(workItems().map((i) => i.short), ['Care plans', 'Idempotency', 'Backfill & rollback', 'MouseBridge']);
   });
   test('case-study refs point up from §03, project refs down', () => {
     for (const item of workItems()) assert.equal(anchorDirection('skills', item.href), item.kind === 'work' ? 'up' : 'down', item.slug);
@@ -369,7 +378,7 @@ describe('matrix()', () => {
   });
   test('refs are the case studies and projects that use each tool', () => {
     const dotnet = matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === 'dotnet')!;
-    assert.deepEqual(dotnet.refs.map((p) => p.index), ['02.1', '02.2', '02.3', '04.1', '04.2', '04.3']);
+    assert.deepEqual(dotnet.refs.map((p) => p.index), ['02.1', '02.2', '02.3', '04.1']);
     const refs = (id: string) => matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === id)!.refs.map((p) => p.index);
     assert.deepEqual(refs('efcore'), ['02.1', '02.2']);
     assert.deepEqual(refs('sqlserver'), ['02.1', '02.2', '02.3']);

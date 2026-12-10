@@ -17,39 +17,21 @@ The site is a GitHub Pages **user site**: repository `Audacity01/Audacity01.gith
 | `curl` | live checks |
 | Google Chrome, plus `npx playwright-core install webkit firefox` once | the verify gate (see [`QA.md`](QA.md)) |
 
-## Before the first push
+## The commit identity
 
-The repository is public, and the footer's build stamp links straight into its commits. Git publishes more than the site: every commit's author and committer e-mail, every commit message, and every version of every file. Two things in the local history must never reach GitHub (found by the merge audit, round 1, 2026-12-10):
+The repository is public, and the footer's build stamp links straight into its commits. Git publishes more than the site: every commit's author and committer e-mail, every commit message, and every version of every file.
 
-- **The commit identity.** Every commit so far is authored and committed as the work address in the global `~/.gitconfig` (a corporate domain, which likely names the healthcare client the site never names), and `deploy.sh`'s gh-pages commits would use it too.
-- **The old e-mail address.** `HEAD` and `dist/` are clean, but the early commits (from the scaffold up to the résumé integration) hold the old address in `src/data/profile.ts`, `src/data/site.ts`, `docs/DESIGN_SPEC.md`, `tests/derive.test.ts` and `src/data/generated/type-metrics.json`.
-
-`npm run publish:check` (`scripts/lib/publish-guard.mjs`) finds both: it lists every e-mail address other than the contact address (and GitHub noreply addresses) in the commits reachable from `HEAD` (author, committer, message, every text file of every version) and in the identity git will give the next commit, and exits 1. It prints addresses only, never file content. Rewriting history is the owner's decision; nothing in this repository does it for you. Once, before `gh repo create`:
+- **This repository commits as the GitHub noreply address** (`git config user.email`, set for this repository only), and `deploy.sh`'s gh-pages commits use the same identity.
+- **`npm run publish:check`** (`scripts/lib/publish-guard.mjs`) refuses any other address: it lists every e-mail address other than the contact address and GitHub noreply addresses in the commits reachable from `HEAD` (author, committer, message, every text file of every version) and in the identity git will give the next commit, and exits 1. It prints addresses only, never file content.
+- **History:** if it ever fails on a commit that is already in the history, rewriting that history is the owner's decision; nothing in this repository does it for you (for example `git filter-repo --mailmap <file>`, then a force-push; old commits stay reachable on GitHub by their SHA until GitHub Support purges them).
 
 ```bash
-# 1. A personal identity for this repository (the contact address, or GitHub's noreply address:
-#    https://github.com/settings/emails shows <id>+Audacity01@users.noreply.github.com).
-git config user.email vaibhav.joshi224152@gmail.com
-git config user.name "Vaibhav Joshi"
-
-# 2. Rewrite main so no old commit is published. Simplest: one fresh root commit holding today's tree.
-git switch --orphan clean-main
-git checkout main -- .             # the current tree, nothing of the history
-git -c core.autocrlf=false commit -m "Portfolio: initial public commit"
-git branch -M clean-main main      # main is now the single clean commit
-#    (or keep the history: git filter-repo --mailmap <file> --replace-text <file>, mapping the work identity to
-#    the personal one and the old address to [redacted]; filter-repo is not installed by default.)
-
-# 3. Delete local branches and worktrees that still hold the old commits, so no `git push --all` can publish them.
-git worktree list                  # remove each .claude/worktrees/* worktree you no longer need: git worktree remove <path>
-git branch -D worktree-wf_411e047c-24b-1
-
-# 4. Check, and keep checking on every push.
-npm run publish:check              # must print OK
+git config user.email                     # must print the GitHub noreply address (<id>+Audacity01@users.noreply.github.com)
+npm run publish:check                     # must print OK
 git config core.hooksPath scripts/hooks   # scripts/hooks/pre-push runs the same check on what each push adds
 ```
 
-The footer's build stamp names the commit, so verify again after the rewrite (`npm run verify`): the SHA changed. `deploy.sh` runs the same check on `HEAD` and `dist/` (and the identity of its gh-pages commit) and refuses to publish while it fails.
+The footer's build stamp names the commit, so verify again after any rewrite (`npm run verify`): the SHA changed. `deploy.sh` runs the same check on `HEAD` and `dist/` (and the identity of its gh-pages commit) and refuses to publish while it fails.
 
 ## Private terms
 
@@ -69,12 +51,20 @@ Where it runs:
 | Every build | `npm run content:check` (the `prebuild` step) runs it on the working tree | the same |
 | Every push | `scripts/hooks/pre-push` (once enabled: `git config core.hooksPath scripts/hooks`) runs it with `--history` | skipped |
 | Every deploy | `deploy.sh` runs it with `--history --dist dist` and refuses to publish on any finding | a warning; built-in checks only |
+| Every deploy, and by hand | `deploy.sh` (and `TERM_DENYLIST=<file> npm run terms:repos`) runs it with `--repos Audacity01`: see "Linked repositories" | skipped |
 
-On a finding: reword the copy so the term is gone (never quote the term in a commit message, comment or issue), commit, and check again. A finding in an old commit needs a history rewrite before anything is pushed, which is the owner's decision (see "Before the first push" for the procedure).
+On a finding: reword the copy so the term is gone (never quote the term in a commit message, comment or issue), commit, and check again. A finding in an old commit needs a history rewrite before anything is pushed, which is the owner's decision (see "The commit identity").
+
+## Linked repositories
+
+A repository the site links to, or that the GitHub profile lists, is published with the site in all but name: its commit history (author and committer e-mail, messages) is one click away, and this repository's guards never see it. So `term-guard.mjs --repos <owner>` reads the commit metadata of every public repository of that account, and of every one of its repositories a built page links to, on every branch (GitHub's public REST API, read-only requests; set `GITHUB_TOKEN` or `GH_TOKEN` only to raise the rate limit), and checks author, committer and message against the private list. It prints `repo <name> commit <sha> author|committer|message` and the masked hint, never the text.
+
+- `deploy.sh` runs it whenever `TERM_DENYLIST` is set and refuses to publish on a finding, or when the check can't run (no network, an API error). `SKIP_LINKED_REPOS=1` publishes anyway, with a loud warning: for a deploy that removes a link while the owner fixes that repository.
+- A finding is fixed in that repository, not here, and only by the owner (it needs a GitHub write): rewrite its history to the noreply or personal identity (`git filter-repo --mailmap`, then a force-push), or make it private, or delete and recreate it; then ask GitHub Support to purge the cached commits, because old SHAs and their `.patch` URLs stay reachable after a force-push. Until then, keep the site from linking it: a held project's repository link is withheld (`projects.ts` `linkWithheld`), so it can't return by accident.
 
 ## One-time setup
 
-From the project root in Git Bash, before the first release, after "Before the first push" above. The project is already a local git repository on `main` with its history committed; it only needs its GitHub repository and remote:
+From the project root in Git Bash, before the first release, after "The commit identity" above. The project is already a local git repository on `main` with its history committed; it only needs its GitHub repository and remote:
 
 ```bash
 git status --porcelain     # must print nothing
@@ -121,7 +111,7 @@ ALLOW_UNREVIEWED=1 bash scripts/deploy.sh    # or: ALLOW_UNREVIEWED=1 npm run de
 1. **Gates (refuses on any):**
    - the working tree is dirty (`git status --porcelain` non-empty; the gitignored `qa/` and `dist/` don't count);
    - `qa/verify.json` is missing, or doesn't say `passed: true` and `dirty: false`, or its `sha` isn't `git rev-parse HEAD`, or its `distHash` differs from a fresh hash of `dist/` (sorted relative paths plus the SHA-256 of each file, computed by `node scripts/verify.mjs --print-dist-hash`). So a later `npm run build` or a stray edit can't ship under an old stamp, and neither can an unreviewed case study (`passed` is never true then), unless `ALLOW_UNREVIEWED=1` is set and the stamp says `passedExceptReview: true` (see "Publishing before the review" above; the `dirty`, `sha` and `distHash` checks still apply). The check is `node scripts/lib/verify-stamp.mjs`, which prints each reason for a refusal;
-   - an e-mail address other than the contact address (or a GitHub noreply address) in what it would publish: `node scripts/lib/publish-guard.mjs HEAD --dir dist` checks the author, committer and message of every commit reachable from `HEAD`, every text file of every version, every text file in `dist/`, and the identity git will give the gh-pages commit (`git config user.email`; see "Before the first push");
+   - an e-mail address other than the contact address (or a GitHub noreply address) in what it would publish: `node scripts/lib/publish-guard.mjs HEAD --dir dist` checks the author, committer and message of every commit reachable from `HEAD`, every text file of every version, every text file in `dist/`, and the identity git will give the gh-pages commit (`git config user.email`; see "The commit identity");
    - a private term or a private reference tag in what it would publish: `node scripts/lib/term-guard.mjs --history --dist dist`, with the owner's list when `TERM_DENYLIST` is set (then required); without it, the built-in checks only and a warning (see "Private terms");
    - no `origin` remote, `gh` not logged in, or `HEAD` not pushed to the remote.
 2. **Publish:** checks out `gh-pages` (or creates it as an orphan branch the first time) in a temporary worktree, `.deploy-worktree/`, replaces its contents with `dist/` and `.nojekyll`, commits (`deploy: <sha7> <UTC time>`, with the source commit and distHash in the body) and pushes. Line-ending conversion is off for these commits, so the published bytes are exactly `dist/`. If `gh-pages` already holds this exact build, nothing is pushed. The pushed `gh-pages` SHA is recorded, and the worktree is always removed, even on failure.
@@ -229,7 +219,7 @@ From then on a push to `main` deploys. Don't run `scripts/deploy.sh` or `scripts
 
 | Symptom | Cause and fix |
 |---|---|
-| `publish-guard: refusing: … e-mail address(es) that must not be published` | The listed address is on a commit (author, committer or message), in some version of a file, in `dist/`, or is your `git config user.email`. See "Before the first push": set a personal identity, rewrite the history (an owner decision), or remove the address from the file and commit. Re-check with `npm run publish:check`. |
+| `publish-guard: refusing: … e-mail address(es) that must not be published` | The listed address is on a commit (author, committer or message), in some version of a file, in `dist/`, or is your `git config user.email`. See "The commit identity": set the noreply identity, rewrite the history (an owner decision), or remove the address from the file and commit. Re-check with `npm run publish:check`. |
 | `term-guard: refusing: … finding(s)` | A term from the private list (or a reference tag or confirmation marker) is in the listed file and line, commit message, or built page; the hint shows its first two characters and length. Reword and commit; a finding in an old commit needs a history rewrite (an owner decision). See "Private terms". |
 | `term-guard: refusing a denylist inside the repository` | The list must live outside the repository: move it, and point `TERM_DENYLIST` at the new place. Never commit it. |
 | `the working tree is dirty` | Commit or stash. A build that regenerated fonts, metrics or fallback CSS means those generated files changed: commit them, then verify again. |

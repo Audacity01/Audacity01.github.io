@@ -30,7 +30,7 @@ export const nav = [
   // Describes Fig. 03 (src/data/skills.ts and the `uses` of the case studies and projects). True at every width:
   // phones list their names, wider screens their numbers.
   { id: 'skills',     index: '03', label: 'Skills',     folio: 'Toolkit',        deck: { status: 'derived', text: 'Where each tool sits in a system, and which case studies and side projects use it.' } },
-  { id: 'projects',   index: '04', label: 'Projects',   folio: 'Side projects',  deck: { status: 'derived', text: '{count} side projects of my own, from a cross-\u2060platform input bridge to .NET command-\u2060line tools.' } },
+  { id: 'projects',   index: '04', label: 'Projects',   folio: 'Side projects',  deck: { status: 'derived', text: 'A cross-\u2060platform input bridge I build in my own time, and more of my code on GitHub.' } },
   // Not rendered (Contact has no SectionShell deck): it mirrors profile.contactLine.
   { id: 'contact',    index: '05', label: 'Contact',    folio: 'Correspondence', deck: { status: 'draft', text: 'Write to me about a backend role, or a system on Azure that has to stay reliable.' } },
 ] as const satisfies readonly NavItem[];

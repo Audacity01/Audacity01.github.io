@@ -126,8 +126,9 @@ export function traceSummary(project: Traced): string {
   if (targets.tools.length > 0) {
     const items = targets.tools.map((id) => {
       const tool = toolById.get(id)!;
-      const where = [layerLabel.get(tool.layer!), tool.language === 'shared' ? undefined : languageLabel.get(tool.language)];
-      return `${tool.label} (${where.filter(Boolean).join(', ')})`;
+      const where = [layerLabel.get(tool.layer!), tool.language === 'shared' ? undefined : languageLabel.get(tool.language)].filter(Boolean).join(', ');
+      // A label that ends in its own parenthetical takes the layer inside it: 'Camunda 8 (Zeebe; Messaging & workflow)'.
+      return tool.label.endsWith(')') ? `${tool.label.slice(0, -1)}; ${where})` : `${tool.label} (${where})`;
     });
     return fill(copy.skills.traceUses, { name: project.name, list: list.format(items) });
   }

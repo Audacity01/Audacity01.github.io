@@ -190,9 +190,12 @@ for (const step of CHIP_STEPS) {
      A lone glyph has no letter or word spacing to give (the boxes set the spacing); an override would only add a
      trailing space that decentres it and pushes V and I past the line edges, so both stay 0, even against
      !important. */
+  /* The glyph is drawing, never a hit target: its ink overflows the .ch box (and at wide sizes reaches the cover
+     lines' first link), so it takes no pointer events. The .ch box keeps them (hero.ts, inspector.ts). */
   .ch > i {
     position: absolute;
     inset-inline-start: 50%;
+    pointer-events: none;
     font-style: normal;
     letter-spacing: 0 !important;
     word-spacing: 0 !important;

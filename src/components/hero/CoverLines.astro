@@ -127,12 +127,13 @@ const lines = coverLines();
   .hero.is-scrolled .cover__cue::after { opacity: 0; }
   @keyframes cover-cue { from { transform: scaleX(0); } to { transform: none; } }
 
-  /* ---- Tablet: the list runs 2-up ---- */
+  /* ---- Tablet: the list runs 2-up; an odd last line spans both columns, so the block ends on one even rule ---- */
   @media (min-width: 640px) and (max-width: 1023px) {
     .cover__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: var(--gutter);
     }
     .cover__item:nth-child(2) { border-block-start: var(--hairline); }
+    .cover__item:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
 </style>

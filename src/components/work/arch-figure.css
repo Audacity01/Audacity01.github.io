@@ -11,9 +11,12 @@
    grid's full width at 1440), so labels stay at most about 18 px beside the 13 px legend and the frame, legend and
    caption fit a 1080 px screen together. Wider screens set it at the end of the row, under the content column
    (cols 4-12 measure about 1312 px from 1920). */
-.wp-sec__wide > .arch {
-  max-inline-size: 1312px;
-  margin-inline-start: auto;
+@media (min-width: 1024px) {
+  .wp-part--arch > .arch {
+    inline-size: 100%;
+    max-inline-size: 1312px;
+    margin-inline-start: auto;
+  }
 }
 
 /* ---- The drawing: from 1024 px only (below, the step-by-step list is the figure) ---- */

@@ -210,6 +210,9 @@ export interface ArchSpec {
 export interface WorkCaseDetail {
   slug: string; kicker: string; role: Copy;
   problem: readonly Copy[]; built: readonly Copy[];
+  /** A case whose work has two parts: "What I built" and "Result" then list `built` and `result` under the heading
+   *  `first` (h4), and this part's own `built` and `result` under `heading` (h4), in that order. */
+  around?: { first: string; heading: string; built: readonly Copy[]; result: readonly Copy[] };
   /** An optional h4 sub-block after "What I built". */
   sub?: { heading: string; body: Copy };
   /** The figure: its visible caption, the always-visible flow list ("Step by step") and the drawing. The caption

@@ -24,6 +24,7 @@
     "deploy": "node scripts/deploy.mjs",
     "publish:check": "node scripts/lib/publish-guard.mjs",
     "terms:check": "node scripts/lib/term-guard.mjs --history",
+    "terms:repos": "node scripts/lib/term-guard.mjs --dist dist --repos Audacity01",
     "astro": "astro"
   },
   "dependencies": {

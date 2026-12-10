@@ -37,6 +37,27 @@
   padding-inline-start: 1.1em;
 }
 .projects__url { white-space: nowrap; }
+/* The More on GitHub line (the collapsed briefs, projects.ts `moreOnGitHub`): one link under the flagship, in the
+   briefs' place; on paper it follows the list, its URL printed. */
+.projects__more {
+  padding-block-start: var(--sp-m);
+  border-block-start: var(--hairline);
+  color: var(--text-2);
+  font-size: var(--step-1);
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.projects__more .arrow-link { color: var(--text); }
+@media print {
+  .projects__more {
+    margin-block-start: var(--sp-2xs);
+    padding: 0 0 0 1.1em;
+    border: 0;
+    font-size: var(--step-0);
+    font-weight: 400;
+  }
+}
 /* The spreads and briefs are data-print="hide": drop their wrapper too, so the list is the first block under the
    section head and the head's keep (data-print="keep") can't be met by a page break after an empty box. */
 @media print {

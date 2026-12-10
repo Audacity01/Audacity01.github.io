@@ -16,19 +16,24 @@ import { workCases } from './work.ts';
 export const timeline = [
   { id: 'codebia', kind: 'work', role: 'Software Engineer', org: 'Codebia Pvt Ltd', location: 'Remote',
     start: '2024-04', end: 'present',
-    summary: 'I build and run .NET 8 microservices for a US-\u2060based healthcare client: an event-\u2060driven care-\u2060coordination platform on Azure. I started offshore as a Software Development Engineer on its .NET and Azure services and was promoted to the onshore team, where I now work as a Data Integrations / Backend Engineer.',
+    // The hero lead names the client; the record refers back to it ('the healthcare client'), so the first screens
+    // don't repeat the same positioning sentence.
+    summary: 'I build .NET 8 microservices for the healthcare client’s event-\u2060driven care-\u2060coordination platform on Azure. I started offshore as a Software Development Engineer on its .NET and Azure services and was promoted to the onshore team, where I now work as a Data Integrations / Backend Engineer.',
+    // Scope and ownership first, then the recognition (said only here), then the rest of the work.
     highlights: [
       'Primary engineer for more than two years on a production .NET 8 care-\u2060plan service (ASP.NET Core Web API and Azure Functions): added optimistic concurrency so concurrent clinician edits are caught, not overwritten, and a Skedulo visit-\u2060booking integration that checks for existing bookings first.',
+      // The résumé's own claim, in its words.
+      'Recognized as Best Performer and MVP, and received director-\u2060level appreciation within three months of joining the onshore team.',
+      'Led a platform-\u2060wide resilience standard (central HTTP timeouts and Service Bus retry in a shared NuGet library, EF Core SQL retries, abandon-\u2060with-\u2060backoff before dead-\u2060lettering) across about 150 workflow workers and about 40 Service Bus consumers.',
       'Made Service Bus handlers and 37 Camunda 8 job workers safe to run twice, so redelivery doesn’t duplicate records, uploads or notifications.',
       'Re-\u2060architected a serverless workflow host of about 200 functions into five domain-\u2060aligned Azure Function apps, and replaced about 60 duplicated event-\u2060to-\u2060workflow handlers with one declarative relay engine.',
-      'Took ownership of the shared library that runs Camunda 8 job workers inside Azure Functions for about a dozen services, and shipped 6 releases that fixed the defects behind duplicate job runs and lost workflow variables.',
+      // The résumé's Camunda BPM claim in its words, then the library that runs those workers.
+      'Designed and implemented business workflows in Camunda BPM, integrated with .NET workers, and took ownership of the shared library that runs Camunda 8 job workers inside Azure Functions for about a dozen services: its 6 releases fixed the defects behind duplicate job runs and lost workflow variables.',
       // The résumé's own claims, in its words.
-      'Designed and implemented business workflows in Camunda BPM, integrated with .NET workers.',
       'Led the data migration from Azure Cosmos DB to SQL Server, improving data consistency, query efficiency and maintainability.',
       'Brought search response times below 250\u00A0ms by implementing Azure AI Search.',
       'Led the root-\u2060cause analysis and a same-\u2060day production hotfix for a silent failure in an event-\u2060driven pipeline on Azure Functions and Service Bus, then rebuilt the affected messages from Application Insights telemetry and replayed them idempotently, with zero duplicates.',
       'Built Python Azure Functions integrations with athenahealth and Skedulo, a production Azure Databricks job that reconciles EHR document records, and an agentic AI assistant on Azure AI Foundry that plans read-\u2060only calls across about a dozen Model Context Protocol (MCP) tool servers.',
-      'Recognized as Best Performer and MVP, and received director-\u2060level appreciation within three months of joining the onshore team.',
     ],
     tools: ['dotnet', 'aspnetcore', 'app-service', 'azure-functions', 'service-bus', 'sqlserver', 'efcore', 'camunda', 'redis', 'cosmosdb', 'ai-search', 'app-insights', 'python', 'databricks', 'ai-foundry', 'mcp'] },
   { id: 'fincart', kind: 'work', role: 'Junior Software Engineer', org: 'Fincart Financial Planners', location: 'Noida',
@@ -73,7 +78,7 @@ const caseStudies: readonly NowLink[] = (workCases as readonly WorkCase[]).some(
 export const now = {
   heading: 'Now',
   rows: [
-    { id: 'work', text: { status: 'derived', text: 'Backend and cloud engineering at Codebia Pvt Ltd, on the onshore team for a US-\u2060based healthcare client.' },
+    { id: 'work', text: { status: 'derived', text: 'Backend and cloud engineering at Codebia Pvt Ltd, on the onshore team.' },
       links: [...(hasRecord ? [] : [historyFallback]), ...caseStudies] },
     // MCP is spelled out here and in the record's highlight: the Now ledger doesn't print, the highlight does.
     { id: 'focus', text: { status: 'derived', text: 'Reliability for workflow-\u2060heavy serverless systems, and agentic AI tooling on Azure AI Foundry with the Model Context Protocol (MCP).' } },

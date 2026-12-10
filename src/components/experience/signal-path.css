@@ -1,8 +1,9 @@
 /* SignalPath.astro styles (Fig. 02 / W-0). Home: in the deferred stylesheet (src/styles/deferred/home.css,
    docs/DESIGN_SPEC.md §8); another page imports this file.
-   Geometry, per node: --bw (border width: 1 px, the accent 2 px) and --pad (border edge to text, the same for every
-   node, so the accent's thicker border never moves its text). Connectors are the entering node's ::before (the line,
-   across the gap before it) and ::after (the chevron at its edge), in --line-strong; --conn is the gap. */
+   Geometry, per node: --bw (the border: 1 px), --bt (the top border: 1 px; the accent's is a 3 px --signal bar, a
+   mark no focus ring looks like) and --pad (border edge to text, the same for every node, so the accent's bar never
+   moves its text). Connectors are the entering node's ::before (the line, across the gap before it) and ::after (the
+   chevron at its edge), in --line-strong; --conn is the gap. */
 .path {
   --conn: var(--sp-m);
   --pad: calc(var(--sp-xs) + 1px);
@@ -34,27 +35,31 @@
 }
 .path__node {
   --bw: 1px;
+  --bt: var(--bw);
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px var(--sp-s);
   min-inline-size: 0;
-  padding: calc(var(--pad) - var(--bw)) calc(var(--pad-x) - var(--bw));
+  padding: calc(var(--pad) - var(--bt)) calc(var(--pad-x) - var(--bw)) calc(var(--pad) - var(--bw));
   border: var(--bw) solid var(--line-strong);
+  border-block-start-width: var(--bt);
   font-family: var(--font-mono);
   font-size: var(--step--2);
   line-height: 1.4;
   text-transform: uppercase;
 }
 .path__node--accent {
-  --bw: 2px;
-  border-color: var(--signal);
+  --bt: 3px;
+  border-block-start-color: var(--signal);
 }
+/* A product name never splits ('API / MANAGEMENT'): the boxes are sized for the longest one. */
 .path__name {
   color: var(--text);
   font-weight: 500;
   letter-spacing: .08em;
+  white-space: nowrap;
 }
 /* Qualifiers: a list value (as the timeline's tools, r3-12). Each item is a nowrap inline-block; a decorative '·'
    hangs just before it in a box two advances wide that the space between items is widened by (word-spacing), so
@@ -90,14 +95,14 @@
   pointer-events: none;
 }
 .path__node + .path__node::before {
-  inset-block-end: calc(100% + var(--bw));
+  inset-block-end: calc(100% + var(--bt));
   inset-inline-start: calc(var(--sp-m) - var(--bw));
   block-size: var(--conn);
   border-inline-start: 1px solid var(--line-strong);
 }
 /* The chevron: a 7 px square's two borders, turned 45 degrees, its corner on the box's edge. */
 .path__node + .path__node::after {
-  inset-block-end: calc(100% + var(--bw) + 1.5px);
+  inset-block-end: calc(100% + var(--bt) + 1.5px);
   inset-inline-start: calc(var(--sp-m) - var(--bw) - 3px);
   inline-size: 7px;
   block-size: 7px;
@@ -141,7 +146,7 @@
   }
   .path__item::before { content: none; }
   .path__node + .path__node::before {
-    inset-block: calc(var(--axis) - var(--bw) - .5px) auto;
+    inset-block: calc(var(--axis) - var(--bt) - .5px) auto;
     inset-inline: auto calc(100% + var(--bw));
     inline-size: var(--conn);
     block-size: 0;
@@ -149,7 +154,7 @@
     border-block-start: 1px solid var(--line-strong);
   }
   .path__node + .path__node::after {
-    inset-block: calc(var(--axis) - var(--bw) - 3.5px) auto;
+    inset-block: calc(var(--axis) - var(--bt) - 3.5px) auto;
     inset-inline: auto calc(100% + var(--bw) + 1.5px);
     border-block-end: 0;
     border-block-start: 1px solid var(--line-strong);
@@ -161,5 +166,5 @@
 }
 
 @media (forced-colors: active) {
-  .path__node--accent { border-color: Highlight; }
+  .path__node--accent { border-block-start-color: Highlight; }
 }

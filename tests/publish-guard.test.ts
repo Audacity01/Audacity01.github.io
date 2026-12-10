@@ -1,6 +1,6 @@
 /**
  * Unit tests for scripts/lib/publish-guard.mjs: which e-mail addresses may be published with the repository and the
- * site (docs/DEPLOY.md, "Before the first push"). Run with `npm test`.
+ * site (docs/DEPLOY.md, "The commit identity"). Run with `npm test`.
  *
  * This file is published too, so it holds no address the guard refuses: every refused one is assembled at run time
  * (`mail()`), and the literal ones are allowed (the contact address, noreply, reserved example domains).

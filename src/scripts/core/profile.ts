@@ -43,7 +43,16 @@ export function initProfile(): ProfileStore {
     if (next === current) return;
     current = next;
     html.setAttribute('data-motion', next);
-    for (const fn of [...listeners]) fn(next);
+    // Each subscriber on its own: one that throws (reported, not swallowed) must not keep the others from applying
+    // the visitor's choice (motion/index.ts, the hero, the demo).
+    for (const fn of [...listeners]) {
+      try {
+        fn(next);
+      } catch (error) {
+        if (typeof reportError === 'function') reportError(error);
+        else setTimeout(() => { throw error; });
+      }
+    }
   };
   os.addEventListener('change', update);
 

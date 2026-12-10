@@ -67,19 +67,20 @@ const order: readonly string[] = [
 /** Mono folio over each h2: §01, §02, … in page order. */
 const folio = (id: string) => `§${String(order.indexOf(id) + 1).padStart(2, '0')}`;
 
-/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-10; re-measured after the audit fixes). The record's is an estimate:
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-10; re-measured after the round-2 audit fixes). The record's is an estimate:
  *  that section renders only once the owner clears his own numbers for publication; measure it then. */
 const CV: Record<'platform' | 'also' | 'leftOut' | 'links' | 'record', CvSize> & { cases: Record<string, CvSize> } = {
-  platform: [1077, 629],
-  cases: { 'care-plan': [3878, 3414], 'exactly-once': [5269, 4432], migration: [3292, 3008] },
+  platform: [1029, 596],
+  cases: { 'care-plan': [3931, 3465], 'exactly-once': [5526, 4701], migration: [2624, 2582] },
   also: [2756, 1808],
   record: [400, 300],
   leftOut: [237, 119],
   links: [539, 378],
 };
-/** Each figure gets the figures' average (only its caption differs), each decision record the records' average. */
-const CV_FIGURE: CvSize = [148, 942];
-const CV_RECORD: CvSize = [370, 224];
+/** Each figure row (its Architecture label and the figure) gets the rows' average (only the caption differs), each
+ *  decision record the records' average. */
+const CV_FIGURE: CvSize = [191, 1011];
+const CV_RECORD: CvSize = [395, 249];
 
 /** The document title: the h1's first clause (no word joiners in a title) and the page kicker, 'Event-driven .NET on
  *  Azure · Case studies', so the tab reads '… — Vaibhav Joshi' (57 characters). */
@@ -112,10 +113,11 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
       </div>
       <div class="wp-sec__body">
         <div class="wp-prose">
-          <p class="wp-scale mono-label">{t.scaleLabel}</p>
           {page.platform.map((p) => <p>{p.text}</p>)}
         </div>
-        <SignalPath index="W-0" class="wp-path" data-print="hide" />
+      </div>
+      <div class="wp-sec__wide wp-sec__wide--path" data-print="hide">
+        <SignalPath index="W-0" class="wp-path" />
       </div>
     </section>
 
@@ -138,7 +140,14 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
           <div class="wp-part">
             <h3 class="wp-part__h mono-label">{h.built}</h3>
             <div class="wp-part__c">
+              {d.around && <h4 class="wp-sub__h wp-group">{d.around.first}</h4>}
               <ul class="wp-list" role="list">{d.built.map((b) => <li>{b.text}</li>)}</ul>
+              {d.around && (
+                <>
+                  <h4 class="wp-sub__h wp-group wp-group--next">{d.around.heading}</h4>
+                  <ul class="wp-list" role="list">{d.around.built.map((b) => <li>{b.text}</li>)}</ul>
+                </>
+              )}
               {d.sub && (
                 <div class="wp-sub">
                   <h4 class="wp-sub__h">{d.sub.heading}</h4>
@@ -147,12 +156,12 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
               )}
             </div>
           </div>
-          <div class="wp-part wp-part--head" data-print="hide">
-            <h3 class="wp-part__h mono-label">{h.architecture}</h3>
-          </div>
         </div>
-        <div class="wp-sec__wide" {...cvAttrs(CV_FIGURE)}>
-          <ArchFigure spec={d.figure.spec} caption={d.figure.caption} aria-describedby={`${slug}-flow`} />
+        <div class="wp-sec__wide wp-sec__wide--arch" {...cvAttrs(CV_FIGURE)}>
+          <div class="wp-part wp-part--arch">
+            <h3 class="wp-part__h mono-label" data-print="hide">{h.architecture}</h3>
+            <ArchFigure class="wp-part__c" spec={d.figure.spec} caption={d.figure.caption} aria-describedby={`${slug}-flow`} />
+          </div>
         </div>
         <div class="wp-sec__run" aria-hidden="true" data-print="hide">
           <div class="wp-sec__sticky">
@@ -174,7 +183,16 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
           </div>
           <div class="wp-part">
             <h3 class="wp-part__h mono-label">{h.result}</h3>
-            <ul class="wp-part__c wp-list wp-list--result" role="list">{d.result.map((r) => <li>{r.text}</li>)}</ul>
+            {d.around ? (
+              <div class="wp-part__c">
+                <h4 class="wp-sub__h wp-group">{d.around.first}</h4>
+                <ul class="wp-list wp-list--result" role="list">{d.result.map((r) => <li>{r.text}</li>)}</ul>
+                <h4 class="wp-sub__h wp-group wp-group--next">{d.around.heading}</h4>
+                <ul class="wp-list wp-list--result" role="list">{d.around.result.map((r) => <li>{r.text}</li>)}</ul>
+              </div>
+            ) : (
+              <ul class="wp-part__c wp-list wp-list--result" role="list">{d.result.map((r) => <li>{r.text}</li>)}</ul>
+            )}
           </div>
           <div class="wp-part">
             <h3 class="wp-part__h mono-label">{h.stack}</h3>
@@ -284,7 +302,9 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
   .wp-sec__label { margin-block-start: var(--sp-l); }
   .wp-sec__body { margin-block-start: var(--sp-m); }
   .wp-sec__wide { margin-block-start: var(--sp-l); }
-  .wp-sec__body--after { margin-block-start: var(--sp-xl); }
+  /* The Architecture row is a part (its own hairline), and the steps follow it as the next part. */
+  .wp-sec__wide--arch,
+  .wp-sec__body--after { margin-block-start: 0; }
   .wp-sec__run { display: none; }
   /* Deferred blocks are paint-contained until released: crop marks just outside a figure still show. */
   .wp-sec__wide,
@@ -321,8 +341,6 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
     color: var(--text-2);
     text-wrap: pretty;
   }
-  .wp-scale { color: var(--text-3); }
-  .wp-path { margin-block-start: var(--sp-xl); }
 
   /* ---- A case study's parts: each a row, its h3 a mono label ---- */
   .wp-part {
@@ -333,7 +351,6 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
   }
   .wp-part__h { color: var(--text); }
   .wp-part__c { min-inline-size: 0; }
-  .wp-part--head { padding-block-end: 0; }
 
   /* Lists: 4 px squares drawn with borders (they survive print and forced colours), as the record's highlights.
      What I built in --line-strong; the results, the outcome, in the signal colour. */
@@ -401,6 +418,9 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
     font-weight: 600;
     line-height: 1.4;
   }
+  /* A case in two parts (work-page.ts `around`): each list under its own h4, the second a block further down. */
+  .wp-group { margin-block-end: var(--sp-xs); }
+  .wp-group--next { margin-block-start: var(--sp-l); }
 
   /* The decision records draw their own rules; the first sits on the part's. */
   .wp-records > .adr:first-child { border-block-start: 0; padding-block-start: var(--sp-xs); }
@@ -525,6 +545,24 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
       margin-block-start: var(--sp-l);
     }
     .wp-sec__wide { grid-row: 3; margin-block-start: var(--sp-xl); }
+    /* The Architecture row: its label on the content column (a hairline over cols 4-12, as the parts above), the
+       drawing across the grid under it. Below 1024 it is a part like the others (label, then the caption). */
+    .wp-part--arch {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      row-gap: 0;
+      padding: 0;
+      border-block-start: 0;
+    }
+    .wp-part--arch > .wp-part__h {
+      grid-column: 4 / -1;
+      padding-block: var(--sp-m) 0;
+      border-block-start: var(--hairline);
+    }
+    .wp-part--arch > .wp-part__c {
+      grid-column: 1 / -1;
+      margin-block-start: var(--sp-xl);
+    }
+    .wp-sec__wide--arch { margin-block-start: 0; }
     .wp-sec__run {
       display: block;
       grid-column: 1 / span 3;

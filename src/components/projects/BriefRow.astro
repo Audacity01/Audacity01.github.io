@@ -13,7 +13,8 @@
  * the h4 that the link points to with aria-describedby. The hairline above each row is the li's ::before, so
  * projects.motion.ts can draw it (a Web Animation on its transform) without extra markup.
  *
- * Styles: ./brief-row.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ * Styles: ./brief-row.css. While no brief renders (the briefs are collapsed into projects.ts `moreOnGitHub`) it is
+ * left out of the home page's deferred stylesheet: import it again in styles/deferred/home.css with the first brief.
  */
 import Icon from '../ui/Icon.astro';
 import Plate from './Plate.astro';

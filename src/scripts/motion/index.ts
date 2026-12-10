@@ -118,12 +118,24 @@ export async function startMotion(o: { profile: ProfileStore; capability: Capabi
   let ScrollTrigger: ScrollTriggerType | null = null;
   let gen = 0;                                             // generation counter: a superseded run() stops after any await
   let mm: gsap.MatchMedia | null = null;
+  /** The live run's own teardown (its cleanups: Lenis, observers, held reveals). Its revert runs it; stop() runs it
+   *  too if that revert throws, so a broken revert never leaves smooth scrolling on under 'reduce'. Idempotent. */
+  let teardown: (() => void) | null = null;
   let failed = false;
   const tasks = createQueue((error) => fail(error));
 
   const stop = () => {
     gen++;
-    mm?.revert();
+    try {
+      mm?.revert();
+    } catch (error) {
+      // The run's GSAP state is not trustworthy any more: tear it down by hand and stop motion for this page view.
+      failed = true;
+      html.classList.add('motion-failed');
+      devWarn('[motion] revert failed; reverting to static content:', error);
+    }
+    teardown?.();
+    teardown = null;
     mm = null;
     tasks.clear();
     clearInlineStates();
@@ -194,9 +206,20 @@ export async function startMotion(o: { profile: ProfileStore; capability: Capabi
         }
         tasks.add(safe(() => { splitsReady = initSplits(kit); }));
         tasks.add(safe(() => { sectionsReady = initSections(kit, tasks.add, roots); }));
-        return () => {
+        let down = false;
+        const tear = () => {
+          if (down) return;
+          down = true;
           alive = false;
-          cleanups.forEach((cleanup) => cleanup());
+          // Each cleanup on its own: one that throws must not keep the others (Lenis among them) from running.
+          for (const cleanup of cleanups) {
+            try { cleanup(); } catch (error) { devWarn('[motion] cleanup failed:', error); }
+          }
+        };
+        teardown = tear;
+        return () => {
+          tear();
+          if (teardown === tear) teardown = null;
         };
       });
       await tasks.drain();

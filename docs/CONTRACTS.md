@@ -796,3 +796,36 @@ DESIGN_SPEC Appendix H, "Audit fixes, round 1" (ra-1 to ra-17). These override t
 **Build.** `scripts/lib/compounds.mjs` (`wrapText`, `wrapCompounds`, `wrapCompoundsInDir`), run by the `site:compounds` integration in `astro.config.mjs` (`astro:build:done`): in every built page's text that prints, a compound written with U+2060 becomes `<span class="nw">` around the plain compound; tags (attribute values included), comments, `script`, `style`, `textarea`, `title` and `svg` content, and the text inside a `data-print="hide"` element, are untouched (the tokenizer keeps a stack of open elements; void elements and `/>` tags push nothing). `base.css`: `.nw { white-space: nowrap }`. A flex or grid container must not hold bare text beside a compound (wrap the text in one element).
 
 **QA and tests.** `qa.mjs axe`: every run also fails on a `.nw` span that is a flex or grid item beside bare text (`inPageCompoundItems()`). New `tests/compounds.test.ts`; tests/derive.test.ts covers `shownLanguages()`, `shownTools()`, the matrix's two columns, the Trace sentences and the spec sheet without Recognition; tests/seo.test.ts covers `knowsAbout` (no hidden-language tools, MCP spelled out); tests/term-guard.test.ts uses synthetic tags only.
+
+## Changes made by the audit fixes, round 2
+
+DESIGN_SPEC Appendix H, "Audit fixes, round 2" (rb-1 to rb-18). These override the text above.
+
+**Data (src/data).**
+- `types.ts`: `WorkCaseDetail.around?: { first: string; heading: string; built: readonly Copy[]; result: readonly Copy[] }` (a case in two parts: "What I built" and "Result" list `built`/`result` under the h4 `first`, then `around.built`/`around.result` under the h4 `heading`).
+- `work.ts`:
+
+| slug | index | name / short | title | cover (unchanged) |
+|---|---|---|---|---|
+| exactly-once | 02.2 | 'Idempotent messaging' / 'Idempotency' | 'Idempotent messaging and workflows' | 'Exactly-once effects on at-least-once delivery' |
+| migration | 02.3 | 'Backfill and rollback' / 'Backfill & rollback' | unchanged | unchanged |
+
+- `work-page.ts`: decision ids `ADR-01` to `ADR-09` across the page (records' heading ids `adr-01-title` …). Fig. W-1: new node `booking` (`VISIT BOOKING` / `CHECKS FIRST`, col 3 row 1, `own: 'mine'`), edges `service → booking` (call) and `booking → skedulo` (call, `BOOK`) in place of `service → skedulo`; the accent stays edge 1. Fig. W-2: `tracing` band `own: 'contributed'`. Fig. W-3: `ledger` sub `SAFE TO RUN AGAIN`. 02.2 has `around` ('Exactly-once effects' / 'Routing, hosting and tracing') and one top-level result; 02.3 has four steps, two records and one result. `metaDescription.all` names 'idempotent messaging and workflows'.
+- `projects.ts`: `projects` is MouseBridge only; `cli-tools-dotnet` and `dotnet-toolbox` move to `heldProjects` (`index: ''`); `indian-banquet-tracker` has `links: {}` and a neutral `linkWithheld`; the Expense Tracker's note is neutral too. New `moreOnGitHub = { label, href: 'https://github.com/Audacity01?tab=repositories', dest: '(GitHub)' }`.
+- `site.ts`: the Projects deck has no `{count}` ('A cross-platform input bridge I build in my own time, and more of my code on GitHub.').
+- `experience.ts`: Codebia summary, highlights (order and the resilience standard; still ten) and the Now WORK row; `profile.ts`: the first About paragraph. `copy.ts`: `workPage.scaleLabel` removed.
+
+**Derive.** `traceSummary()`: a tool label that ends in ')' takes the layer inside its parenthetical (`'Camunda 8 (Zeebe; Messaging & workflow)'`).
+
+**Components and pages.**
+- Hero.astro (below 640): `.deck__ctas > *` adds `min-inline-size: max-content`. CoverLines (640-1023): `.cover__item:last-child:nth-child(odd)` spans both columns. Masthead: `.ch > i { pointer-events: none }`.
+- signal-path.css: `--bt` (top border; the accent's is 3 px in `--signal`), connectors offset by `--bt`; `.path__name` nowrap. work-cases.css: `.work__path` cols 1-12 from 1024; `.case__summary` keeps the body step; from 1280 summary cols 6-10, chips 11-12; `.work__print` square markers (`li::before`). WorkCases: print line `'<index> <title> · <URL without scheme>'`.
+- timeline-entry.css: `.entry__highlights` at the body step on screen (`--step--1` in print); 1024-1279: head, summary and detail across cols 3-11, one under another.
+- platform.astro: Fig. W-0 in `div.wp-sec__wide.wp-sec__wide--path` (grid row 3 from 1024); the Architecture h3 moves into `div.wp-sec__wide.wp-sec__wide--arch > div.wp-part.wp-part--arch` with the figure as its `.wp-part__c` (`.wp-part--head` and `.wp-scale` are gone); `h4.wp-sub__h.wp-group` (+ `--next`) label the two parts of an `around` case. arch-figure.css: the 1312 px cap applies to `.wp-part--arch > .arch` from 1024.
+- Projects.astro: the project-activate root renders only with a spread or brief; `p.projects__more > ArrowLink` (external, `data-print-url`) after the print list while no brief renders. styles/deferred/home.css no longer imports brief-row.css.
+
+**Motion.** experience.motion.ts and hero.motion.ts add a ticker callback that calls the plain frame function until it is added, the `kit.safe` wrapper after. motion/index.ts: `stop()` catches a throwing `mm.revert()` (then sets `motion-failed`) and runs the run's teardown by hand (idempotent); run cleanups run one by one in try/catch. core/profile.ts: each subscriber in try/catch (`reportError`).
+
+**Scripts.** `term-guard.mjs --repos <owner>` (exports `linkedRepos()`, `commitHits()`); `npm run terms:repos`; `deploy.sh` runs it with `TERM_DENYLIST` set (`SKIP_LINKED_REPOS=1` to override). `qa.mjs viewports`: cover-line hit test at 1366×768, 1920×1080, 2560×1440 (whatever `--only`); `qa.mjs toggle`: Reduce, Full, Reduce with pauses; `qa.mjs print`: case-study lines match the URL without its scheme.
+
+**Tests.** tests/derive.test.ts: Trace buttons and refs without the briefs, the deck, the parenthetical rule; tests/term-guard.test.ts: `linkedRepos()`, `commitHits()`, `--repos` argument errors.

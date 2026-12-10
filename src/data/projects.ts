@@ -41,21 +41,33 @@ export const projects = [
       // 'Latest release' is NOT stored here: derive.projectFacts() appends it from caseStudies.mousebridge.releases[0].
     ],
   },
-  // The brief names are read from each repository's name (its slug, shown under the name in BriefRow), and each
-  // `what` from its README and file tree (read 2026-12-09). Owner to approve.
-  { slug: 'cli-tools-dotnet', index: '04.2', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
-    what: 'A JSON formatter, a CSV and JSON converter, a Base64 encoder and a text replacer', stack: ['.NET'], uses: ['csharp', 'dotnet'],
-    links: { repo: 'https://github.com/Audacity01/cli-tools-dotnet' }, cover: { motif: 'pipe' } },
-  { slug: 'dotnet-toolbox', index: '04.3', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
-    what: 'Reusable .NET utility classes and extension methods', stack: ['C#'], uses: ['csharp', 'dotnet'],
-    links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' }, cover: { motif: 'pegboard' } },
 ] as const satisfies readonly Project[];
+
+/**
+ * The briefs, collapsed into one line after the flagship (§04 on screen and on paper): step 3 of the home page's
+ * byte-budget cut order (DESIGN_SPEC Appendix H, round 2), while CLI Tools and .NET Toolbox are held below. The line
+ * links the repository list, and paper prints that URL. Projects.astro renders it only while no brief renders.
+ */
+export const moreOnGitHub = {
+  label: 'More on GitHub: command-\u2060line tools and a .NET utility library.',
+  href: 'https://github.com/Audacity01?tab=repositories',
+  dest: '(GitHub)',
+} as const;
 
 /**
  * Projects held back from the page: not rendered anywhere (no row, no Skills ref, no print entry); check-content
  * lists each for the owner. To restore one, give it an index, move it into `projects` above, and delete the note.
  */
 export const heldProjects = [
+  // The two briefs, collapsed into `moreOnGitHub` above (the byte-budget cut order, step 3). The names are read from
+  // each repository's name, and each `what` from its README and file tree (read 2026-12-09). Owner to approve. To
+  // restore them: indexes 04.2 and 04.3, back into `projects`, and the More on GitHub line goes by itself.
+  { slug: 'cli-tools-dotnet', index: '', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
+    what: 'A JSON formatter, a CSV and JSON converter, a Base64 encoder and a text replacer', stack: ['.NET'], uses: ['csharp', 'dotnet'],
+    links: { repo: 'https://github.com/Audacity01/cli-tools-dotnet' }, cover: { motif: 'pipe' } },
+  { slug: 'dotnet-toolbox', index: '', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
+    what: 'Reusable .NET utility classes and extension methods', stack: ['C#'], uses: ['csharp', 'dotnet'],
+    links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' }, cover: { motif: 'pegboard' } },
   { slug: 'expense-tracker', index: '', name: 'Expense Tracker', tier: 'brief',
     // Derived from the public repository (its description, file tree, project file, models, controllers and views;
     // read 2026-12-09). Owner to approve. The display stack adds SQL Server, which the summary names.
@@ -68,14 +80,15 @@ export const heldProjects = [
     // links.repo (https://github.com/Audacity01/Expense-Tracker) is held back for now, and with it the project:
     // check-content lists the note below for the owner. It returns as a brief once the link is restored.
     links: {},
-    linkWithheld: 'Repository link withheld until the owner fixes an issue in that repository (audit r3-1). Restore links.repo, then delete this field.',
+    linkWithheld: 'Repository link withheld for now. The owner restores links.repo, then deletes this field.',
     cover: { motif: 'ledger' } },
-  // A brief: its one-liner, stack and repository (BriefRow). Derived from the public README
-  // (github.com/Audacity01/indian-banquet-tracker, read 2026-12-09). Held back for the home page's byte budget: the
-  // case studies took the settled transfer past its gate, and this brief is the second step of the agreed cut order
-  // (DESIGN_SPEC Appendix H rc-9). It returns as 04.4 (after CLI Tools and .NET Toolbox) when there is room.
+  // A brief: its one-liner and stack (BriefRow). Derived from its public README (read 2026-12-09). Held back, first
+  // for the home page's byte budget (DESIGN_SPEC Appendix H rc-9), and with its repository link withheld: it stays
+  // held until the owner restores the link (check-content lists the note below).
   { slug: 'indian-banquet-tracker', index: '', name: 'Indian Banquet Tracker', tier: 'brief',
     what: 'Full-\u2060stack banquet bidding tracker', stack: ['React', 'FastAPI', 'SQL Server'],
     uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'],
-    links: { repo: 'https://github.com/Audacity01/indian-banquet-tracker' }, cover: { motif: 'bids' } },
+    links: {},
+    linkWithheld: 'Repository link withheld for now. The owner restores links.repo, then deletes this field.',
+    cover: { motif: 'bids' } },
 ] as const satisfies readonly Project[];

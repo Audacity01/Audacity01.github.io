@@ -178,7 +178,6 @@ export const copy = {
     tocLabel: 'On this page',
     factsCaption: 'Case studies at a glance',
     recordCaption: 'My own output, rounded (not the team’s)',
-    scaleLabel: 'Platform scale, team-\u2060wide',
     legend: {
       call: 'Call (HTTP, SQL, job)', message: 'Service Bus message', mine: 'Designed, built or owned by me',
       contributed: 'Contributed to', none: 'No mark: the platform’s, or another system',

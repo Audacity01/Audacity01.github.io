@@ -3,7 +3,10 @@
  * Projects.astro: §04 "Side projects" (docs/DESIGN_SPEC.md §6.5, Appendix H). Tiers come from src/data/projects.ts:
  * the feature spread (MouseBridge, with the EdgeCrossing demo), the spreads (none today: a spread's styles,
  * project-spread.css, are then left out of the deferred stylesheet; import it again in styles/deferred/home.css
- * before adding one) and the briefs ledger (04.2-04.3). The deck comes from SectionShell.
+ * before adding one) and the briefs ledger (none today: the briefs are collapsed into the More on GitHub line,
+ * projects.ts `moreOnGitHub`, which shows while no brief renders; brief-row.css is then left out of the deferred
+ * stylesheet too). The deck comes from SectionShell.
+ * The project-activate module root wraps the spreads and briefs, and renders only while one does.
  *
  * Screen tiers are data-print="hide"; the printed CV gets the plain list at the end instead (data-print="only":
  * every project with its stack and its URL as visible text; a project whose link is withheld prints without one).
@@ -21,10 +24,11 @@
 import BriefRow from '../projects/BriefRow.astro';
 import FeatureSpread from '../projects/FeatureSpread.astro';
 import ProjectSpread from '../projects/ProjectSpread.astro';
+import ArrowLink from '../ui/ArrowLink.astro';
 import SectionShell from '../ui/SectionShell.astro';
 import { cvAttrs } from '../../lib/cv';
 import { copy } from '../../data/copy';
-import { projects } from '../../data/projects';
+import { moreOnGitHub, projects } from '../../data/projects';
 import type { Project } from '../../data/types';
 
 const all: readonly Project[] = projects;
@@ -34,25 +38,33 @@ const briefs = all.filter((p) => p.tier === 'brief');
 const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? '';
 ---
 
-<SectionShell id="projects" motion="projects" cv={[3709, 2603]}>
+<SectionShell id="projects" motion="projects" cv={[2737, 2153]}>
   <div class="projects">
     {features.map((p) => <FeatureSpread project={p} />)}
 
-    <div class="projects__cards" data-module="project-activate">
-      {spreads.map((p, i) => <ProjectSpread project={p} mirror={i % 2 === 1} />)}
+    {spreads.length + briefs.length > 0 && (
+      <div class="projects__cards" data-module="project-activate">
+        {spreads.map((p, i) => <ProjectSpread project={p} mirror={i % 2 === 1} />)}
 
-      {briefs.length > 0 && (
-        <div class="briefs grid" data-print="hide" {...cvAttrs([1049, 474])}>
-          <h3 id="projects-briefs-title" class="briefs__title" data-reveal="lift">{copy.projects.briefsHeading}</h3>
-          <ul class="briefs__list" role="list" aria-labelledby="projects-briefs-title" data-briefs>
-            {briefs.map((p) => <BriefRow project={p} />)}
-          </ul>
-        </div>
-      )}
-    </div>
+        {briefs.length > 0 && (
+          <div class="briefs grid" data-print="hide" {...cvAttrs([1049, 474])}>
+            <h3 id="projects-briefs-title" class="briefs__title" data-reveal="lift">{copy.projects.briefsHeading}</h3>
+            <ul class="briefs__list" role="list" aria-labelledby="projects-briefs-title" data-briefs>
+              {briefs.map((p) => <BriefRow project={p} />)}
+            </ul>
+          </div>
+        )}
+      </div>
+    )}
 
     <ul class="projects__print" data-print="only">
       {all.map((p) => <li>{p.index} {p.name}: {p.what} ({p.stack.join(' · ')}){url(p) && <> <span class="projects__url">{url(p)}</span></>}</li>)}
     </ul>
+
+    {briefs.length === 0 && (
+      <p class="projects__more">
+        <ArrowLink href={moreOnGitHub.href} label={moreOnGitHub.label} direction="external" dest={moreOnGitHub.dest} data-print-url={moreOnGitHub.href} />
+      </p>
+    )}
   </div>
 </SectionShell>

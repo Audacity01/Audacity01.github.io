@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * scripts/lib/publish-guard.mjs: nothing a push or a deploy publishes may carry an e-mail address other than the
- * allowed ones (docs/DEPLOY.md, "Before the first push"; DESIGN_SPEC.md §9.3). The site publishes one contact
+ * allowed ones (docs/DEPLOY.md, "The commit identity"; DESIGN_SPEC.md §9.3). The site publishes one contact
  * address; git publishes more than the site: every commit's author and committer, every commit message, and every
  * version of every file in the history, all browsable on GitHub (the footer's build stamp links straight to them).
  *
@@ -176,7 +176,7 @@ async function main(argv) {
   process.stderr.write(`publish-guard: refusing: ${found.size} e-mail address(es) that must not be published (${where}):\n`);
   for (const [address, places] of found) process.stderr.write(`  ${address}\n    ${places.join('\n    ')}\n`);
   process.stderr.write([
-    'Fix (docs/DEPLOY.md, "Before the first push"):',
+    'Fix (docs/DEPLOY.md, "The commit identity"):',
     '  - identity: git config user.email <the contact address, or <id>+Audacity01@users.noreply.github.com>',
     '  - history:  rewrite it before anything is pushed (an orphan squash of the current tree, or git filter-repo',
     '              --mailmap / --replace-text), then delete local branches that still hold the old commits',

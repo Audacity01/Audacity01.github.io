@@ -14,7 +14,10 @@
  * Never invoke a kit.safe wrapper synchronously from the section function itself: the wrapper is the matchMedia
  * run's contextSafe, so calling it inside the section's own gsap.context nests the run's context in the section's
  * (a cycle: getTweens() or revert() then overflows the stack). Call the plain function for the synchronous first run
- * and pass the kit.safe wrapper only to deferred callers (listeners, timers, observers).
+ * and pass the kit.safe wrapper only to deferred callers (listeners, timers, observers). Some callers look deferred
+ * but are not: gsap.ticker.add() ticks synchronously when the ticker was asleep (no tween for about two seconds), and
+ * ScrollTrigger.create() may refresh and update at once. Give those a function that calls the plain one until the
+ * section has added it, and the kit.safe wrapper after (experience.motion.ts, hero.motion.ts).
  */
 import type { gsap as Gsap } from 'gsap';
 import type { ScrollTrigger as ScrollTriggerClass } from 'gsap/ScrollTrigger';

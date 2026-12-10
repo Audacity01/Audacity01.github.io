@@ -44,7 +44,7 @@ export const profile = {
   /** Where I work and what I own, then how the work goes. Hidden in print: the record says the same things. The side
    *  projects are §04's deck; the employers' details and the current focus are §02's (the Now ledger and the record). */
   aboutParagraphs: [
-    { status: 'derived', text: 'Since April 2024 I have worked at Codebia on an event-\u2060driven care-\u2060coordination platform on Azure for a US-\u2060based healthcare client. I have been the primary engineer on its production care-\u2060plan service for more than two years, and I own reliability for its workflow-\u2060heavy serverless parts.' },
+    { status: 'derived', text: 'At Codebia since April 2024, I have been the primary engineer on a production care-\u2060plan service for more than two years, and I own reliability for the workflow-\u2060heavy serverless parts of the event-\u2060driven platform around it.' },
     { status: 'derived', text: 'Most of that work is making distributed parts agree: handlers that are safe to run twice on at-\u2060least-\u2060once delivery, retries with backoff before anything dead-\u2060letters, and distributed tracing that follows a request across Service Bus, HTTP and SQL. C# and .NET 8 come first for me, Python second; I also build Python integrations with an EHR and a field-\u2060scheduling platform.' },
   ],
   /** Recruiter-facing rows of the About spec sheet, after Headline (role, above), Based in and Daily stack. The

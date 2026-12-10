@@ -15,8 +15,9 @@
  *
  * Layout (signal-path.css): one row of five equal boxes from 1024 px, the connectors horizontal on the name line's
  * axis; below 1024 a column of boxes, the connectors vertical, each box's name and qualifiers on one line where they
- * fit. Connectors and chevrons are aria-hidden pseudo-elements in --line-strong (no glyphs); the accent box has a
- * 2 px --signal border. Forced colours: borders CanvasText, the accent Highlight.
+ * fit; a product name never splits. Connectors and chevrons are aria-hidden pseudo-elements in --line-strong (no
+ * glyphs); the accent box carries a 3 px --signal bar along its top edge (not an outline, which would read as the
+ * keyboard focus ring). Forced colours: borders CanvasText, the accent's bar Highlight.
  * Motion: the shared staggered lift (data-reveal-group), below the fold only; static under reduced motion and
  * without JS.
  *

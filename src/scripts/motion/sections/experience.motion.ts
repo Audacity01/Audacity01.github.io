@@ -149,13 +149,21 @@ const experience: SectionMotion = (root, kit) => {
       // A refresh re-measures the offsets (start()), so the same progress may need a new position.
       onRefresh: (self) => { progress = self.progress; applied = Number.NaN; },
     });
-    const tick = kit.safe(() => {
+    const write = () => {
       if (progress === applied) return;
       applied = progress;
       setY(offset(0) + progress * (offset(offsets.length - 1) - offset(0)));
       setCurrent(nearest(progress));
-    });
+    };
+    // gsap.ticker.add() ticks at once, synchronously, when the ticker was asleep (no tween ran for about two
+    // seconds: a Motion toggle pressed Reduce, then Full again). That first call runs inside this section's own
+    // context, where a kit.safe wrapper must never run (registry.ts: it nests the run's context in the section's,
+    // and the next revert overflows the stack). So the ticker calls the plain function until this mount returns.
+    const safeWrite = kit.safe(write);
+    let mounted = false;
+    const tick = () => { (mounted ? safeWrite : write)(); };
     gsap.ticker.add(tick);                                   // the first write lands in the next frame, before it paints
+    mounted = true;
     // Inline styles only, as generic/parallax.ts: GSAP's cache keeps the last y, which the next run's first write
     // replaces (clearProps would re-read the computed transform mid-transition under reduced motion).
     return () => {

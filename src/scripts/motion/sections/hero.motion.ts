@@ -102,7 +102,7 @@ const heroMotion: SectionMotion = (root, kit) => {
         measured = true;
       },
     });
-    const tick = kit.safe(() => {
+    const frame = () => {
       if (suspended) return;
       if (Number.isNaN(sent)) {                    // the first frame shows the scroll position at once, as a scrub
         sent = state.p = target;                   // does at startup (a page reloaded halfway down)
@@ -118,8 +118,15 @@ const heroMotion: SectionMotion = (root, kit) => {
       if (target === sent) return;
       sent = target;
       glide(target, state.p);
-    });
+    };
+    // gsap.ticker.add() ticks at once, synchronously, when the ticker was asleep, and scrub() may run inside this
+    // section's own context (start() below), where a kit.safe wrapper must never run (registry.ts). So the ticker
+    // calls the plain function until it has been added (as experience.motion.ts).
+    const safeFrame = kit.safe(frame);
+    let added = false;
+    const tick = () => { (added ? safeFrame : frame)(); };
     gsap.ticker.add(tick);                         // the first write lands in the next frame, before it paints
+    added = true;
     cleanups.push(() => {
       gsap.ticker.remove(tick);
       // Inline styles only, as generic/parallax.ts: GSAP's cache keeps the last x, which the next run's first write
