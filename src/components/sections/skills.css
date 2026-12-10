@@ -1,8 +1,11 @@
 /* Skills.astro styles, loaded with the page's deferred stylesheet (src/styles/deferred/, docs/DESIGN_SPEC.md §8). */
 .skills {
+  position: relative;                 /* the skip link */
   row-gap: var(--sp-xl);
   align-items: start;
 }
+/* .skills__skip (Skip to Projects) shares the demo's skip-link rule in feature-spread.css: off-screen in place until
+   focused, then a bordered label over the section's top left. */
 .skills__aside,
 .skills__matrix,
 .skills__lists { grid-column: 1 / -1; }

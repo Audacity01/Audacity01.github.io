@@ -20,7 +20,7 @@ export type LanguageInfo = (typeof languages)[number];
 export type LayerInfo = (typeof layers)[number];
 /** A tool plus the published case studies and projects whose `uses` include it (Skills cross-references). */
 export type ToolWithRefs = Tool & { refs: readonly WorkItem[] };
-/** `language: 'shared'` marks the single colspan=3 cell of a shared layer. */
+/** `language: 'shared'` marks the single cell of a shared layer, spanning every language column. */
 export interface MatrixCell { language: LanguageId | 'shared'; tools: readonly ToolWithRefs[] }
 export interface MatrixRow { layer: LayerInfo; cells: readonly MatrixCell[] }
 export interface Matrix { columns: readonly LanguageInfo[]; rows: readonly MatrixRow[] }
@@ -67,12 +67,30 @@ export function refName(item: Pick<WorkItem, 'kind' | 'name' | 'index'>): string
 }
 
 /**
- * The Skills matrix (§6.4): languages as columns, layers as rows. A layer whose tools are all `shared`
- * becomes one colspan=3 cell; any other layer gets one cell per language (possibly empty).
+ * The languages the page shows (the Skills matrix's columns, the phone lists, knowsAbout): one used every day, or one
+ * that a published case study or project uses, itself or through one of its tools. A language with no such evidence
+ * (JavaScript while the only project written in it is held) leaves with its tools, and returns with the project.
+ */
+export function shownLanguages(): readonly LanguageInfo[] {
+  return languages.filter((l) => toolById.get(l.id)?.status === 'daily'
+    || allTools.some((t) => t.language === l.id && toolRefs(t.id).length > 0));
+}
+
+/** Every tool the page shows: all but the tools of a hidden language (shownLanguages()), in data order. */
+export function shownTools(): readonly Tool[] {
+  const shown = new Set<string>(shownLanguages().map((l) => l.id));
+  return allTools.filter((t) => t.language === 'shared' || shown.has(t.language));
+}
+
+/**
+ * The Skills matrix (§6.4): the shown languages as columns, layers as rows. A layer whose tools are all `shared`
+ * becomes one cell spanning every column; any other layer gets one cell per language (possibly empty).
  */
 export function matrix(): Matrix {
+  const columns = shownLanguages();
+  const visible = shownTools();
   const rows = layers.map((layer): MatrixRow => {
-    const inLayer = allTools.filter((t) => t.layer === layer.id);
+    const inLayer = visible.filter((t) => t.layer === layer.id);
     const shared = inLayer.filter((t) => t.language === 'shared');
     if (shared.length > 0 && shared.length !== inLayer.length) {
       throw new Error(`derive.matrix(): layer "${layer.id}" mixes shared and language-specific tools (src/data/skills.ts).`);
@@ -80,10 +98,10 @@ export function matrix(): Matrix {
     const withRefs = (t: Tool): ToolWithRefs => ({ ...t, refs: toolRefs(t.id) });
     const cells: MatrixCell[] = shared.length > 0
       ? [{ language: 'shared', tools: shared.map(withRefs) }]
-      : languages.map((l) => ({ language: l.id, tools: inLayer.filter((t) => t.language === l.id).map(withRefs) }));
+      : columns.map((l) => ({ language: l.id, tools: inLayer.filter((t) => t.language === l.id).map(withRefs) }));
     return { layer, cells };
   });
-  return { columns: languages, rows };
+  return { columns, rows };
 }
 
 /** A Trace target: a WorkItem (a published case study or a project), or a project itself. */
@@ -220,7 +238,7 @@ export function exploringTools(): readonly Tool[] {
 
 /**
  * About SpecSheet rows (§6.3): Headline · Based in · Daily stack, then each profile.specFacts row (Azure platform,
- * Workflow, Reliability, Healthcare, Recognition). Where I work and how are About's paragraphs; the employers and the
+ * Workflow, Reliability, Healthcare). Where I work and how are About's paragraphs; the employers and the
  * current focus are §02's Now ledger and record.
  */
 export function specSheet(): readonly Fact[] {

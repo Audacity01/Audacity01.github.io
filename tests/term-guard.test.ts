@@ -58,14 +58,15 @@ describe('parseDenylist() and compile()', () => {
 });
 
 describe('builtinHits()', () => {
-  const tag = ['P', '18'].join('');
-  const marker = ['{', 'confirm Q9}'].join('');
+  // Synthetic values: the patterns' shapes, matching no real note.
+  const tag = ['R', '00'].join('');
+  const marker = ['{', 'confirm', ' X}'].join('');
   test('finds reference tags from private notes and confirmation markers', () => {
     const hits = builtinHits(`a line\nsee ${tag} here\nand ${marker}`);
     assert.deepEqual(hits.map((h: { line: number }) => h.line), [2, 3]);
   });
   test('ignores a tag inside a longer word, lower case, and SVG path data', () => {
-    assert.deepEqual(builtinHits(`X${tag} ${tag.toLowerCase()} <path d="M0 0 ${['Q', '12'].join('')} 4 8"/>`), []);
+    assert.deepEqual(builtinHits(`X${tag} ${tag.toLowerCase()} <path d="M0 0 ${['Q', '00'].join('')} 4 8"/>`), []);
   });
 });
 

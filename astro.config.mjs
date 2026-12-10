@@ -1,6 +1,8 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { fileURLToPath } from 'node:url';
+import { wrapCompoundsInDir } from './scripts/lib/compounds.mjs';
 
 /**
  * Dependency preloads of lazy chunks (Vite's dynamic-import helper), client build only.
@@ -37,12 +39,28 @@ const lazyPreloads = {
  */
 const CSS_TARGETS = ['safari17.5', 'ios17.5'];
 
+/**
+ * Hyphenated compounds in the built pages: the source's word joiner after each hyphen ('event-\u2060driven') becomes
+ * a no-wrap span around the plain compound in text that prints, so the printed CV's PDF reads 'event-driven'
+ * (scripts/lib/compounds.mjs). Build only: the dev server serves the source text, which looks the same.
+ * @type {import('astro').AstroIntegration}
+ */
+const compounds = {
+  name: 'site:compounds',
+  hooks: {
+    'astro:build:done': async ({ dir, logger }) => {
+      const changed = await wrapCompoundsInDir(fileURLToPath(dir));
+      logger.info(`compounds: ${changed} page(s) rewritten`);
+    },
+  },
+};
+
 export default defineConfig({
   site: 'https://audacity01.github.io',            // user site: NO `base`
   trailingSlash: 'always',
   build: { format: 'directory', inlineStylesheets: 'always' }, // no render-blocking CSS request
   compressHTML: true,                                // Astro 7 default 'jsx' glues words [B]
-  integrations: [sitemap()],                         // 404 excluded automatically [B]
+  integrations: [sitemap(), compounds],              // sitemap: 404 excluded automatically [B]; compounds: above
   image: { layout: 'constrained', responsiveStyles: true },
   vite: {
     plugins: [lazyPreloads],                         // see lazyPreloads above

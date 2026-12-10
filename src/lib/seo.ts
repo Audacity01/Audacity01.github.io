@@ -4,10 +4,9 @@
  */
 import { profile } from '../data/profile.ts';
 import { site, socials } from '../data/site.ts';
-import { tools } from '../data/skills.ts';
 import { workPage } from '../data/work-page.ts';
 import type { CaseStudy, Project } from '../data/types.ts';
-import { latestRelease, visibleTimeline, workPageDescription } from './derive.ts';
+import { latestRelease, shownTools, visibleTimeline, workPageDescription } from './derive.ts';
 
 export type JsonLd = Record<string, unknown>;
 
@@ -31,7 +30,8 @@ export const ogImage = { url: absoluteUrl(site.ogImage), width: 1200, height: 63
 
 /**
  * Home page Person node. worksFor / alumniOf come only from real (non-placeholder) timeline entries; knowsAbout lists
- * the tools the owner uses (daily or used, not the ones he is exploring), then the concepts of profile.knowsAbout. jobTitle is the résumé's headline
+ * the tools the page shows that the owner uses (derive.shownTools(): daily or used, not the ones he is exploring; each
+ * by its jsonLdLabel where it has one, so 'MCP' is spelled out), then the concepts of profile.knowsAbout. jobTitle is the résumé's headline
  * (profile.role, as the page title and the hero), so the employer is an EmployeeRole carrying the record's own title
  * for that job (roleName) and its start: a reader never takes the headline for the title at that employer.
  */
@@ -53,7 +53,7 @@ export function personLd(): JsonLd {
     // City level only (never a street address); the site locale (en_IN) carries the country.
     address: { '@type': 'PostalAddress', addressLocality: profile.locality, addressCountry: site.locale.split('_')[1] },
     sameAs: socials.filter((s) => s.href.startsWith('https:')).map((s) => s.href),
-    knowsAbout: [...tools.filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.label), ...profile.knowsAbout],
+    knowsAbout: [...shownTools().filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.jsonLdLabel ?? t.label), ...profile.knowsAbout],
     ...(worksFor.length ? { worksFor } : {}),
     ...(alumniOf.length ? { alumniOf } : {}),
   };

@@ -107,7 +107,9 @@
 }
 
 /* ---- From 1024: one row of five equal boxes, the name over its qualifiers; connectors on the name line's axis
-        (--axis: the name line's centre below the box's top edge, the same in every box). ---- */
+        (--axis: the name line's centre below the box's top edge, the same in every box). The list has two rows,
+        names and qualifiers, and each box spans both as a subgrid: where one name wraps ('API / MANAGEMENT'), every
+        box's qualifiers still start on the same line. ---- */
 @media (min-width: 1024px) {
   .path {
     --pad-x: calc(var(--sp-xs) + 1px);
@@ -115,21 +117,28 @@
   }
   .path__nodes {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    column-gap: var(--conn);
+    grid-template-rows: auto auto;
+    gap: 2px var(--conn);
   }
   .path__node {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: start;
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    align-content: start;
   }
   /* A box is narrow here: its qualifiers stack, one per line, like the rows of a part list (no separators); a
-     qualifier wider than its box wraps at its own spaces. */
+     qualifier wider than its box wraps at its own spaces, its second line indented by one advance, and qualifiers
+     sit a little further apart than the lines of one, so a wrapped qualifier never reads as two. */
   .path__sub {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--sp-3xs);
   }
-  .path__item { white-space: normal; }
+  .path__item {
+    padding-inline-start: 1ch;
+    text-indent: -1ch;
+    white-space: normal;
+  }
   .path__item::before { content: none; }
   .path__node + .path__node::before {
     inset-block: calc(var(--axis) - var(--bw) - .5px) auto;

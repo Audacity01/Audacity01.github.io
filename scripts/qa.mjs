@@ -25,7 +25,8 @@
  *              (aria-hidden, no id, no filter) and the legend show; below 1024 they don't; at every width the
  *              caption and the step list the figure names in aria-describedby show
  *   axe        axe-core (wcag2a/aa, 21a/aa, 22aa, best-practice) on every page x 8 widths x Ink/Paper x full/reduced
- *              motion, after a scroll-through and a 1.5 s settle; console, overflow and visibility on every run
+ *              motion, after a scroll-through and a 1.5 s settle; console, overflow and visibility on every run, and
+ *              no compound's no-wrap span (scripts/lib/compounds.mjs) a flex or grid item beside bare text
  *   overflow   no horizontal overflow at 320-2560, at 200% (640 @ DPR 2) and 400% zoom (320 @ DPR 4), every page
  *   links      every internal anchor resolves on every page; internal URLs answer 200 with a trailing slash;
  *              same-tab links; no duplicate ids; external links with --external
@@ -362,6 +363,24 @@ function inPageHidden() {
     }
     if (hidden) out.push(`${el.tagName.toLowerCase()}: "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)}"`);
     if (out.length > 20) break;
+  }
+  return out;
+}
+
+/**
+ * A compound's no-wrap span (the build's, scripts/lib/compounds.mjs) whose parent is a flex or grid container and
+ * also holds bare text: the parent then lays out each text run as an item of its own, so the line splits around the
+ * compound. The component must wrap that text in one element.
+ */
+function inPageCompoundItems() {
+  const d = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/s+/).slice(0, 2).join('.')}` : ''}`;
+  const out = [];
+  for (const span of document.querySelectorAll('.nw')) {
+    const parent = span.parentElement;
+    if (!parent || !/flex|grid/.test(getComputedStyle(parent).display)) continue;
+    if (![...parent.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim())) continue;
+    out.push(`${d(parent)}: "${span.textContent}"`);
+    if (out.length >= 8) break;
   }
   return out;
 }
@@ -929,6 +948,7 @@ const CHECKS = {
         const overflow = await page.evaluate(inPageOverflow);
         if (overflow.scrollWidth > overflow.clientWidth || overflow.offenders.length) fail(`${label} horizontal overflow (scrollWidth ${overflow.scrollWidth}/${overflow.clientWidth}): ${overflow.offenders.join(', ')}`);
         for (const h of await page.evaluate(inPageHidden)) fail(`${label} content hidden after scroll + settle: ${h}`);
+        for (const c of await page.evaluate(inPageCompoundItems)) failOnce(`compound item ${path} ${c}`, `${label} a compound is a flex or grid item beside bare text (wrap the text in one element): ${c}`);
         judge(bucket, label);
         summary.push({ path, width, edition, motion, violations: violations.length });
       } catch (e) {

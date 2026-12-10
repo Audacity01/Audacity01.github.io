@@ -37,7 +37,9 @@
    Unfocused, the link keeps its real size and is only clipped away (clip-path: inset(50%) paints and hit-tests
    nothing), so focus scrolls the whole box into view, below the fixed header, even at 400% zoom. */
 .feature__demo { position: relative; }
-.feature__skip {
+/* The skip links: the demo's, and Skills' 'Skip to Projects' (skills.css), visible only while focused. */
+.feature__skip,
+.skills__skip {
   position: absolute;
   inset-block-start: var(--sp-2xs);
   inset-inline-start: var(--sp-2xs);
@@ -49,7 +51,8 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.feature__skip:not(:focus) { clip-path: inset(50%); }
+.feature__skip:not(:focus),
+.skills__skip:not(:focus) { clip-path: inset(50%); }
 
 /* ---- Text, facts, CTAs ---- */
 .feature__text { row-gap: var(--sp-xl); }
@@ -133,7 +136,7 @@
   inset-inline-end: 100%;
   inline-size: var(--sep);
 }
-.feature__list span { white-space: normal; }
+.feature__list span:not(.nw) { white-space: normal; }   /* a compound (.nw, the build's span) stays whole */
 .feature__fact dd.mono { font-size: var(--step--1); line-height: 1.6; }
 
 .feature__ctas {

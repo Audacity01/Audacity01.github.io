@@ -55,7 +55,11 @@ export const copy = {
      *  {kind} is refKinds[WorkItem.kind]. */
     refName: '{name}, {kind} {index}',
     refKinds: { work: 'case study', project: 'project' },
-    traceUses: '{name} uses {list}.', traceWritten: '{name} is written in {languages}.',
+    /** Trace's readout and announcement. The name leads and the verb stays out of it, so a plural name ('Exactly-once
+     *  effects') reads as well as a singular one. */
+    traceUses: '{name}: {list}.', traceWritten: '{name}: written in {languages}.',
+    /** A link before the table and the lists that skips their many refs, to §04 (visible on focus only). */
+    skip: 'Skip to Projects', skipHref: '#projects',
   },
   projects: {
     flagshipTag: 'Flagship', briefsHeading: 'Also in the workshop', skipDemo: 'Skip interactive demo',
@@ -164,15 +168,19 @@ export const copy = {
     kicker: 'Case studies', back: 'Back to Experience', backHref: '/#work',
     headings: {
       platform: 'The platform', problem: 'Problem', built: 'What I built', architecture: 'Architecture',
-      decisions: 'Decisions', result: 'Result', stack: 'Stack', also: 'Also on the platform', record: 'My record, rounded',
-      leftOut: 'What I leave out', links: 'Links',
+      decisions: 'Decisions', result: 'Result', stack: 'Stack', also: 'More of my work on the platform', record: 'My record, rounded',
+      // A no-break space ties 'I' to 'leave', so a narrow label column never ends a line on 'I'.
+      leftOut: 'What I\u00A0leave out', links: 'Links',
     },
-    flowHeading: 'The figure, step by step',
+    /** The heading of each figure's step list: the list stands without the drawing (phones, print, screen readers). */
+    flowHeading: 'Step by step',
+    /** The header's in-page index of the case studies: its visible mono label, which names the nav landmark. */
+    tocLabel: 'On this page',
     factsCaption: 'Case studies at a glance',
     recordCaption: 'My own output, rounded (not the team’s)',
     scaleLabel: 'Platform scale, team-\u2060wide',
     legend: {
-      call: 'Call (HTTP, SQL, job)', message: 'Service Bus message', mine: 'Built or owned by me',
+      call: 'Call (HTTP, SQL, job)', message: 'Service Bus message', mine: 'Designed, built or owned by me',
       contributed: 'Contributed to', none: 'No mark: the platform’s, or another system',
     },
   },

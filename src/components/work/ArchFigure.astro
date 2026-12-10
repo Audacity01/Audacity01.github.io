@@ -7,13 +7,15 @@
  * frame layer (24-unit grid, inset frame; plates/frame.ts) and the figure layer, both aria-hidden, the mono FIG. label
  * (top left) and the stack label (bottom left, where versions may appear) as HTML, crop marks, and an HTML legend
  * under it (aria-hidden too) that explains only what this figure draws: its edge kinds, its ownership marks, the
- * unmarked boxes, and its one accent. The drawing is decoration for screen readers: the page's "The figure, step by
- * step" list, which follows the figure at every width, is its text equivalent, and the only rendering below 1024 px
- * (the drawing is display: none there, so the figure is its caption alone).
+ * unmarked boxes, and its one accent. The drawing is decoration for screen readers: the page's "Step by step" list,
+ * which follows the figure at every width, is its text equivalent, and the only rendering below 1024 px (the drawing
+ * is display: none there, so the figure is its caption alone). So the caption never points at the drawing's marks.
  *
  * Motion: the frame develops with the shared reveal (data-reveal="develop"; the drawing is its data-develop-art), as
  * a case plate does; nothing else moves. Static without JS and under reduced motion.
  * Print: the drawing and the legend are hidden (data-print="hide"); the caption prints.
+ * A legend key is a flex row of its sample (::before) and its text, so the text sits in one <span> (bare text would
+ * split around a compound's no-wrap span, scripts/lib/compounds.mjs).
  * Forced colours: lines, boxes, marks and text CanvasText, the accent Highlight (arch-figure.css).
  * Styles: ./arch-figure.css, imported by the page (inlined there).
  */
@@ -50,11 +52,11 @@ const kinds = legend.kinds.map((kind) => ({ kind, text: kind === 'call' ? t.call
     <CropMarks />
   </div>
   <ul class="arch__legend mono-label" aria-hidden="true" data-print="hide">
-    {kinds.map((k) => <li class:list={['arch__key', `arch__key--${k.kind}`]}>{k.text}</li>)}
-    {legend.mine && <li class="arch__key arch__key--mine">{t.mine}</li>}
-    {legend.contributed && <li class="arch__key arch__key--contributed">{t.contributed}</li>}
-    {legend.unmarked && (legend.mine || legend.contributed) && <li class="arch__key arch__key--none">{t.none}</li>}
-    <li class:list={['arch__key', `arch__key--accent-${legend.accent}`]}>{spec.accentLabel}</li>
+    {kinds.map((k) => <li class:list={['arch__key', `arch__key--${k.kind}`]}><span>{k.text}</span></li>)}
+    {legend.mine && <li class="arch__key arch__key--mine"><span>{t.mine}</span></li>}
+    {legend.contributed && <li class="arch__key arch__key--contributed"><span>{t.contributed}</span></li>}
+    {legend.unmarked && (legend.mine || legend.contributed) && <li class="arch__key arch__key--none"><span>{t.none}</span></li>}
+    <li class:list={['arch__key', `arch__key--accent-${legend.accent}`]}><span>{spec.accentLabel}</span></li>
   </ul>
   <figcaption class="arch__cap"><span class="arch__fig">FIG. {spec.id} —</span> {caption.text}</figcaption>
 </figure>

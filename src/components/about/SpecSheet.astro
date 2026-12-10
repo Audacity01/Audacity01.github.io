@@ -12,7 +12,9 @@
  * second paragraph's axis). Below 640 px each label stacks above its value. A list value ('C# · .NET · …', split
  * by derive.listItems()) is a <ul role="list">, so screen readers get separate items. It wraps only between items,
  * and no line starts or ends with a separator: a decorative '·' (CSS) hangs just outside each item's start, and the
- * list clips it at the start of a line (spec-sheet.css).
+ * list clips it at the start of a line (spec-sheet.css). An item wider than a whole line ('incident response and
+ * root-cause analysis' in a narrow column) wraps inside itself, as the flagship's facts do: never inside its first
+ * word (the separator stays glued to it) or a parenthetical (derive.itemParts() marks those runs).
  *
  * Rules: every row draws its top hairline as ::before (the last row also draws the closing one as ::after), scaled
  * by --draw (unset = 1, the drawn line: the static and print state). about.motion.ts draws each line by animating
@@ -21,7 +23,7 @@
  *
  * Styles: ./spec-sheet.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
  */
-import { listItems, specSheet } from '../../lib/derive';
+import { itemParts, listItems, specSheet } from '../../lib/derive';
 
 interface Props {
   class?: string;
@@ -38,7 +40,9 @@ const rows = specSheet().map((row) => ({ ...row, items: listItems(row.value) }))
     <div class="spec__row" data-spec-row data-print={row.print === false ? 'hide' : undefined}>
       <dt class="spec__label mono-label">{row.label}</dt>
       {row.items.length > 1 ? (
-        <dd class="spec__value"><ul class="spec__list" role="list">{row.items.map((item, i) => <>{i > 0 && ' '}<li>{item}</li></>)}</ul></dd>
+        <dd class="spec__value"><ul class="spec__list" role="list">{row.items.map((item, i) => (
+          <>{i > 0 && ' '}<li>{itemParts(item).map((p) => (p.nowrap ? p.text : <span>{p.text}</span>))}</li></>
+        ))}</ul></dd>
       ) : (
         <dd class="spec__value">{row.value}</dd>
       )}

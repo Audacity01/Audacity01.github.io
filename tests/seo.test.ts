@@ -15,7 +15,7 @@ import {
   absoluteUrl, authorLd, canonicalUrl, caseStudyUrl, PERSON_ID, personLd, serializeJsonLd, softwareApplicationLd,
   techArticleLd, WEBSITE_ID, websiteLd, WORK_PAGE_PATH,
 } from '../src/lib/seo.ts';
-import { workPageDescription } from '../src/lib/derive.ts';
+import { shownTools, workPageDescription } from '../src/lib/derive.ts';
 
 const all: readonly Project[] = projects;
 const flagship = all.find((p) => p.slug === 'mousebridge');
@@ -63,10 +63,15 @@ describe('personLd()', () => {
     assert.deepEqual(node.address, { '@type': 'PostalAddress', addressLocality: 'Gurugram', addressCountry: 'IN' });
     assert.doesNotMatch(serializeJsonLd(node), /streetAddress|postalCode|telephone/);
   });
-  test('knowsAbout lists the tools used daily or at all (never the ones being explored), then the profile concepts', () => {
+  test('knowsAbout lists the shown tools used daily or at all (never the ones being explored), then the profile concepts', () => {
     const known = node.knowsAbout as readonly string[];
     const allTools: readonly Tool[] = tools;   // widened: no tool is 'exploring' today, so the literal type would say never
-    assert.deepEqual(known, [...allTools.filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.label), ...profile.knowsAbout]);
+    assert.deepEqual(known, [...shownTools().filter((t) => t.status === 'daily' || t.status === 'used').map((t) => t.jsonLdLabel ?? t.label), ...profile.knowsAbout]);
+    // A hidden language's tools (JavaScript and React while their one project is held) are not claimed.
+    for (const label of ['JavaScript', 'React']) assert.ok(!known.includes(label), label);
+    // An abbreviation a reader could take for something else is spelled out.
+    assert.ok(known.includes('Model Context Protocol (MCP)'));
+    assert.ok(!known.includes('MCP'));
     for (const t of allTools.filter((tool) => tool.status === 'exploring')) assert.ok(!known.includes(t.label), t.label);
     for (const label of ['C#', '.NET', 'Azure Functions', 'Azure Service Bus', 'Camunda 8 (Zeebe)', 'Azure AI Foundry', 'Microservices', 'Distributed tracing']) assert.ok(known.includes(label), label);
     for (const concept of profile.knowsAbout) assert.doesNotMatch(concept, /\u2060/, 'JSON-LD carries no word joiners');

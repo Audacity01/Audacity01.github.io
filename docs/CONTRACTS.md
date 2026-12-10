@@ -645,7 +645,7 @@ interface SignalPathSpec { nodes: readonly string[]; accent: number; caption: Co
 |---|---|---|---|
 | care-plan | 02.1 | 'Care-plan service' / 'Care plans' | `#work-care-plan` (home row), `/work/platform/#care-plan` |
 | exactly-once | 02.2 | 'Exactly-once effects' / 'Exactly-once' | `#work-exactly-once`, `/work/platform/#exactly-once` |
-| migration | 02.3 | 'Migration rollback' / 'Rollback' | `#work-migration`, `/work/platform/#migration` |
+| migration | 02.3 | 'Backfill and rollback' / 'Rollback' (was 'Migration rollback') | `#work-migration`, `/work/platform/#migration` |
 
 The block itself is `#work` (inside §02 Experience, so `sectionOf('#work…')` is `experience`). `hold` (absent on all three today) is a neutral owner note: a held case renders nowhere (rows, cover lines, Skills refs, Trace, the page) and content:check lists it.
 
@@ -658,7 +658,7 @@ interface WorkPage {
   facts: readonly { label: string; value: string }[];             // SpecTable 'Case studies at a glance'
   platform: readonly Copy[];                                      // §01 The platform, then Fig. W-0 = signalPath
   details: readonly WorkCaseDetail[];                             // one per published case, work.ts order (content:check)
-  also: readonly { label: string; text: Copy }[];                 // 'Also on the platform' ledger (14 rows)
+  also: readonly { label: string; text: Copy }[];                 // 'More of my work on the platform' ledger (15 rows)
   record?: readonly { label: string; value: string }[];           // unset: personal metrics not cleared
   leftOut: Copy; ownerNote?: Copy;                                // ownerNote: owner only, 'verbatim'; unset
   links: readonly { label: string; href: string; dest?: string }[];
@@ -761,3 +761,38 @@ DESIGN_SPEC Appendix H, "The depth page" (rw-1 to rw-4). The data contracts are 
 **Page CSS hooks** (global, `wp-` prefix, in platform.astro): `.wp` (article), `.wp-sec` (+ `__label` sticky label column with `data-print="keep"`, `__body`, `__wide` (a case's figure row), `__run` (a case's running head after its figure: aria-hidden, `data-print="hide"`, desktop only), `__body--after`), `.wp-part` (+ `__h`, `__c`, `--head`, `--block`, `--runin`), `.wp-list` (+ `--result`), `.wp-flow`, `.wp-sub`, `.wp-records`, `.wp-stack`, `.wp-ledger`, `.wp-links`. Deferred blocks (`cvAttrs`, measured at 412 / 1440 px): sections platform [1077, 625], care-plan [3855, 3376], exactly-once [5266, 4445], migration [3177, 2973], also [2546, 1660], left-out [237, 119], links [489, 378] (record: estimate [400, 300]); each figure row [155, 942]; each decision record [370, 224].
 
 **QA tools.** `scripts/qa.mjs` reads `src/data/work.ts`, `src/lib/derive.ts` (`publishedCases()`, `workPageDescription()`) and `src/lib/seo.ts` (`WORK_PAGE_PATH`, `WEBSITE_ID`) through Node's type stripping. New group `figures` (after `viewports`): `section#<slug>` per published case with one `figure.arch` each, none for a held case; the drawing and legend from 1024 px only, `aria-hidden`, no `id` or filter, one `.p-acc` in `svg.arch__art`; the caption and the `aria-describedby` step list (`ol.wp-flow`, same section) at every width. `seo`: SoftwareApplication only on the project case pages (`casePaths`), the TechArticle rules on `WORK_PAGE_PATH`, and the sitemap must list it. `transfer`: `BUDGET.workHtml` 30_000 (`groups.transfer.work`). `print`: `BUDGET.workPrintPages` 6, both editions at 1440 and 375 (`groups.print.workPdf`, `workAudits`); home's Case studies list (one `#work [data-print="only"] li` per published case, index first, with its section's absolute URL); `pdfKey()` drops U+00AD, U+200B-U+200D, U+2060 and U+FEFF; no `[data-print="keep"]` line at the foot of any page but the last. `contrast-sample.mjs`: region `figures` (`figure.arch` on `/work/platform/`, 1024 and 1440). `lighthouse.mjs`: `/work/platform/` is a default page.
+
+## Changes made by the audit fixes, round 1
+
+DESIGN_SPEC Appendix H, "Audit fixes, round 1" (ra-1 to ra-17). These override the text above.
+
+**Data (src/data).**
+- `types.ts`: `Tool.jsonLdLabel?: string` (the Person JSON-LD's name for a tool whose label is an abbreviation; head-only). `skills.ts`: MCP has `jsonLdLabel: 'Model Context Protocol (MCP)'`.
+- `work.ts`: 02.3 is `name: 'Backfill and rollback'`, `short: 'Rollback'`, title and cover 'A re-runnable backfill and a safe rollback' (slug `migration` and its anchors unchanged). The 02.1 and 02.2 summaries lead with the problem; 02.1's is `'draft'`. `signalPath.caption` no longer names the accent.
+
+| slug | index | name / short | anchors |
+|---|---|---|---|
+| migration | 02.3 | 'Backfill and rollback' / 'Rollback' | `#work-migration`, `/work/platform/#migration` |
+
+- `work-page.ts`: Fig. W-1's `service` group is `own: 'contributed'`; Fig. W-2's `workers` node is `JOB WORKERS` / `IN AZURE FUNCTIONS` without `stack`, and `check` is `CHECK FIRST` / `REPLAY SAFE`. Captions describe what is drawn and never its marks. `also` has 15 rows (new: 'App Service'; 'Client SDK' is 'API client SDK'), each leading with its verb. The migration case has two results. `metaDescription` names 'a backfill with a safe rollback'.
+- `copy.ts`: `skills.traceUses` `'{name}: {list}.'`, `skills.traceWritten` `'{name}: written in {languages}.'`; new `skills.skip` 'Skip to Projects' and `skills.skipHref` `'#projects'`. `workPage.headings.also` 'More of my work on the platform', `headings.leftOut` 'What I' + U+00A0 + 'leave out', `workPage.flowHeading` 'Step by step', new `workPage.tocLabel` 'On this page', `workPage.legend.mine` 'Designed, built or owned by me'.
+- `profile.ts`: `specFacts` has no Recognition row. `experience.ts`: the Codebia highlight spells out 'Model Context Protocol (MCP)'.
+
+**Derive and SEO.**
+- `shownLanguages(): readonly LanguageInfo[]`: a language used every day, or one a published case study or project uses (itself or through one of its tools). `shownTools(): readonly Tool[]`: every tool but those of a hidden language. `matrix()` takes its columns and per-language cells from them (shared cells span every shown column).
+- `personLd().knowsAbout` = `shownTools()` used daily or at all, each `jsonLdLabel ?? label`, then `profile.knowsAbout`.
+
+**Components and pages.**
+- SkillsMatrix: a language without refs has an empty `td.matrix__lang-refs` in the "Used in" row; the table's `--langs` is `max(3, columns)` (the names keep the size they had with three columns). Skills.astro: `a.skills__skip.mono-label[href=#projects][data-print=hide]` first in `.skills` (visible on focus only; its rule is shared with `.feature__skip` in feature-spread.css; `.skills` is `position: relative`).
+- SpecSheet: list items render `derive.itemParts()` runs (`span` for the wrappable runs; `.spec__list span:not(.nw)` wraps). SpecTable: a ' · ' value renders as `ul.spec__items[role=list]` of inline-block `li` (the '·' hung in CSS).
+- WorkHeader: after the lead, `nav.wh__toc[aria-labelledby=<titleId>-toc][data-print=hide]` > `p.wh__toc-label.mono-label#<titleId>-toc` and `ul.wh__toc-list[role=list]` > `li.wh__toc-item` > `ArrowLink href="#<slug>" index label={title} direction="down" glue={false}` per published case (desktop cols 4-12).
+- WorkCases: `div#work` has no `aria-labelledby`; it carries `data-focus="work-title"`. anchors.ts `focusTarget()` reads `data-focus`, then `aria-labelledby`. `jumpTo()` with Lenis: on completion, more than 8 px from the scroll-padding line → `lenis.scrollTo(target, { immediate: true, force: true })`, then `header:settled`.
+- work-cases.css: `.case__link:focus-visible::after` outline-offset `var(--sp-2xs)`; print: `.work__title` and `.work__print` on the record's indent (`--sp-m`, the record's `--rail-gap` from 640 px).
+- platform.astro: step items are `li > span` (the li is a grid); `.wp-stack__item::before` has no `text-align`; `.wp-sec__body--after` margin `--sp-xl` from 1024; `.wp-sec__h2` `--step-1` at 1024-1279; `.wp-links__item` a column below 1280, a row from 1280; print: `.wp-ledger__row` padding `--sp-2xs`, `.wp-ledger__v` line-height 1.4 (6 A4 pages). ArchFigure: legend keys are `li > span`; arch-figure.css `.wp-sec__wide > .arch { max-inline-size: 1312px; margin-inline-start: auto }`.
+- signal-path.css (from 1024): `.path__nodes` two rows (`gap: 2px var(--conn)`), `.path__node` `grid-row: span 2; grid-template-rows: subgrid`; `.path__sub` gap `--sp-3xs`; `.path__item` hangs its continuation lines by 1ch.
+- Hero.astro (below 640): `.deck__ctas` is a wrapping row, its buttons `flex: 1 1 0` (reset to `flex: none` in the 520-1023 short-landscape column).
+- feature-spread.css: `.feature__list span:not(.nw)`.
+
+**Build.** `scripts/lib/compounds.mjs` (`wrapText`, `wrapCompounds`, `wrapCompoundsInDir`), run by the `site:compounds` integration in `astro.config.mjs` (`astro:build:done`): in every built page's text that prints, a compound written with U+2060 becomes `<span class="nw">` around the plain compound; tags (attribute values included), comments, `script`, `style`, `textarea`, `title` and `svg` content, and the text inside a `data-print="hide"` element, are untouched (the tokenizer keeps a stack of open elements; void elements and `/>` tags push nothing). `base.css`: `.nw { white-space: nowrap }`. A flex or grid container must not hold bare text beside a compound (wrap the text in one element).
+
+**QA and tests.** `qa.mjs axe`: every run also fails on a `.nw` span that is a flex or grid item beside bare text (`inPageCompoundItems()`). New `tests/compounds.test.ts`; tests/derive.test.ts covers `shownLanguages()`, `shownTools()`, the matrix's two columns, the Trace sentences and the spec sheet without Recognition; tests/seo.test.ts covers `knowsAbout` (no hidden-language tools, MCP spelled out); tests/term-guard.test.ts uses synthetic tags only.

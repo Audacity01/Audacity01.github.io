@@ -7,7 +7,8 @@
  *   >= 1360   A meta 1-12 · B VAIBHAV 1-12 · C deck 1-4 | JOSHI 5-12 · baseline rule · D lead 1-5 | cover lines 7-12
  *   1024-1359 the same, deck 1-5 | JOSHI 6-12 (the role line needs five columns below about 1270)
  *   640-1023  meta · VAIBHAV · JOSHI · rule · deck 1-6 · lead 1-6 · cover lines (2-up)
- *   < 640     meta (3 lines) · VAIBHAV · JOSHI · rule · deck (stacked CTAs) · lead · cover lines · Type specs
+ *   < 640     meta (3 lines) · VAIBHAV · JOSHI · rule · deck (the two CTAs side by side, equal widths, so the deck
+ *             links end inside a 375 x 667 first screen) · lead · cover lines · Type specs
  *   short landscape (any width): meta on one row (none below 640) · VAIBHAV | JOSHI on one row · rule · deck:
  *             520-1023 role + tagline | CTAs stacked on the right; otherwise stacked, CTAs in a row.
  * Height is content-driven (no vh). hero.ts (eager) drives html.mast-done, Type specs, the readouts and the
@@ -109,9 +110,14 @@ const chip = fill(copy.typeSpecs.inspectorChip, { char: '{char}', adv: '{adv}', 
   }
   .deck__ctas {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: var(--sp-xs);
     margin-block-start: var(--sp-m);
+  }
+  /* Phones: one row of two equal buttons (stacked they pushed GitHub, LinkedIn and Email below a 375 x 667 first
+     screen); a screen too narrow for both labels wraps them onto two rows. */
+  @media (max-width: 639.98px) {
+    .deck__ctas > * { flex: 1 1 0; }
   }
   .deck__links {
     display: flex;
@@ -255,6 +261,7 @@ const chip = fill(copy.typeSpecs.inspectorChip, { char: '{char}', adv: '{adv}', 
       grid-row: 1 / span 3;
       margin-block-start: 0;
     }
+    .deck__ctas > * { flex: none; }
   }
   /* Below 640 (4 columns) the condensed step sets the name taller and the role and tagline take two lines each, so
      the meta strip goes (MetaStrip.astro) and the name rises to just under the header. */

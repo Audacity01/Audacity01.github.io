@@ -16,6 +16,10 @@
  * the table is not displayed, the chunk is never fetched.
  * Without JS the table, lists and legend are complete; only Trace is hidden (data-js-only).
  *
+ * Keyboard: the table and the phone lists hold a ref link per tool and case study (about 36 stops), so the section
+ * opens with a skip link to §04 (copy.skills.skip), visible only while focused, as the demo's 'Skip interactive demo'.
+ * It is a plain in-page link (anchors.ts focuses #projects' heading), so it works without JS too. Screen only.
+ *
  * Deferred rendering (src/lib/cv.ts, §8): the section is one deferred block, and the legend, the Trace control, the
  * table and the lists are each a block of their own inside it, so no single release lays out the whole section (the
  * table at desktop, the lists on phones). Not the aside: it is a subgrid on tablets, and containment would undo that.
@@ -39,8 +43,9 @@ const sampleRef = workItems()[0]?.index ?? '';
 const exploring = exploringTools().length > 0;
 ---
 
-<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3669, 2282]}>
+<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3559, 2282]}>
   <div class="skills grid">
+    <a class="skills__skip mono-label" href={copy.skills.skipHref} data-print="hide">{copy.skills.skip}</a>
     <div class="skills__aside">
       <ul class="legend" role="list" {...cvAttrs([22, 54])}>
         <li class="legend__item">
@@ -61,6 +66,6 @@ const exploring = exploringTools().length > 0;
       <TraceControl class="skills__trace" {...cvAttrs([120, 145])} />
     </div>
     <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1718, 1970])} />
-    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([3184, 3184])} />
+    <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([3074, 3074])} />
   </div>
 </SectionShell>

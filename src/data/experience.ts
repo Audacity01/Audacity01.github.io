@@ -27,7 +27,7 @@ export const timeline = [
       'Led the data migration from Azure Cosmos DB to SQL Server, improving data consistency, query efficiency and maintainability.',
       'Brought search response times below 250\u00A0ms by implementing Azure AI Search.',
       'Led the root-\u2060cause analysis and a same-\u2060day production hotfix for a silent failure in an event-\u2060driven pipeline on Azure Functions and Service Bus, then rebuilt the affected messages from Application Insights telemetry and replayed them idempotently, with zero duplicates.',
-      'Built Python Azure Functions integrations with athenahealth and Skedulo, a production Azure Databricks job that reconciles EHR document records, and an agentic AI assistant on Azure AI Foundry that plans read-\u2060only calls across about a dozen MCP tool servers.',
+      'Built Python Azure Functions integrations with athenahealth and Skedulo, a production Azure Databricks job that reconciles EHR document records, and an agentic AI assistant on Azure AI Foundry that plans read-\u2060only calls across about a dozen Model Context Protocol (MCP) tool servers.',
       'Recognized as Best Performer and MVP, and received director-\u2060level appreciation within three months of joining the onshore team.',
     ],
     tools: ['dotnet', 'aspnetcore', 'app-service', 'azure-functions', 'service-bus', 'sqlserver', 'efcore', 'camunda', 'redis', 'cosmosdb', 'ai-search', 'app-insights', 'python', 'databricks', 'ai-foundry', 'mcp'] },
@@ -75,7 +75,7 @@ export const now = {
   rows: [
     { id: 'work', text: { status: 'derived', text: 'Backend and cloud engineering at Codebia Pvt Ltd, on the onshore team for a US-\u2060based healthcare client.' },
       links: [...(hasRecord ? [] : [historyFallback]), ...caseStudies] },
-    // MCP is spelled out once on the page, here.
+    // MCP is spelled out here and in the record's highlight: the Now ledger doesn't print, the highlight does.
     { id: 'focus', text: { status: 'derived', text: 'Reliability for workflow-\u2060heavy serverless systems, and agentic AI tooling on Azure AI Foundry with the Model Context Protocol (MCP).' } },
     // Derived from the flagship project and its release log (four releases, 2026-11-19 to 2026-12-01).
     { id: 'building', links: [{ index: flagship.index, label: `${flagship.name}, with new releases for Windows and macOS`, href: `#project-${flagship.slug}` }] },

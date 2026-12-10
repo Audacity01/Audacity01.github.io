@@ -2,7 +2,10 @@
 /**
  * SpecTable.astro: a case study's "at a glance" facts as a two-column table (docs/DESIGN_SPEC.md §6.11 item 3).
  * <caption> titles it (never a heading); each row is a `th scope="row"` label and its value. A label that joins
- * terms with ' · ' is set on one line (.spec__k--whole), so it never wraps at a separator.
+ * terms with ' · ' is set on one line (.spec__k--whole), so it never wraps at a separator. A value that does (a list
+ * value, 'C# · .NET 10 · Avalonia'; derive.listItems()) is a <ul role="list"> of its items, as the About spec sheet's:
+ * a line breaks between items, never at a separator (a decorative '·' hangs before each item and the list clips it at
+ * a line's start), and only an item wider than a whole line wraps inside itself.
  *
  * Desktop/Tablet: each row is a grid on the content column's tracks: the label spans two page-grid tracks, so
  * every value starts on the same column line as the ADR definitions and the release summaries below it.
@@ -11,6 +14,8 @@
  * carries the implicit ARIA roles explicitly: `display: block`/`grid` strips native table semantics in some
  * engines.
  */
+import { listItems } from '../../lib/derive';
+
 interface Props {
   caption: string;
   rows: readonly { label: string; value: string }[];
@@ -19,15 +24,19 @@ interface Props {
 }
 
 const { caption, rows, class: className, ...rest } = Astro.props;
+/** Each row with its list items ('C# · .NET 10 · Avalonia' gives three; a plain value, one). */
+const lines = rows.map((r) => ({ ...r, items: listItems(r.value) }));
 ---
 
 <table class:list={['spec', className]} role="table" {...rest}>
   <caption class="spec__caption mono-label">{caption}</caption>
   <tbody role="rowgroup">
-    {rows.map((r) => (
+    {lines.map((r) => (
       <tr class="spec__row" role="row">
         <th class:list={['spec__k', 'mono-label', r.label.includes(' · ') && 'spec__k--whole']} scope="row" role="rowheader">{r.label}</th>
-        <td class="spec__v" role="cell">{r.value}</td>
+        <td class="spec__v" role="cell">{r.items.length > 1 ? (
+          <ul class="spec__items" role="list">{r.items.map((item, i) => <>{i > 0 && ' '}<li>{item}</li></>)}</ul>
+        ) : r.value}</td>
       </tr>
     ))}
   </tbody>
@@ -58,6 +67,32 @@ const { caption, rows, class: className, ...rest } = Astro.props;
     color: var(--text);
     overflow-wrap: break-word;
     text-wrap: balance;
+  }
+  /* List values: a decorative '·' hangs just outside each item's start, in a box as wide as '· ' in Mona Sans (about
+     .436em) that the space between items is widened by (word-spacing), so mid-line it reads ' · '; the list clips its
+     inline axis, so the separator of a line's first item falls outside it. Each item is an inline-block: it moves to
+     the next line whole, and wraps inside itself only when it is wider than a whole line. */
+  .spec__items {
+    --sep: .436em;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+    list-style: none;
+    word-spacing: var(--sep);
+  }
+  .spec__items > li {
+    position: relative;
+    display: inline-block;
+    max-inline-size: 100%;
+    word-spacing: normal;
+  }
+  .spec__items > li::before {
+    content: '·';
+    content: '·' / '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 100%;
+    inline-size: var(--sep);
   }
 
   /* Every width lays rows out with CSS (the explicit ARIA roles keep the table semantics). */

@@ -16,7 +16,7 @@ import { signalPath, workCases } from '../src/data/work.ts';
 import {
   anchorDirection, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
   languageRefs, latestRelease, linkSuffix, listItems, matrix, numberWord, period, periodParts, projectFacts, publishedCases,
-  refName, sectionOf, specSheet, spokenDuration, stripTools, toolRefs, traceSummary, traceTargets, visibleTimeline,
+  refName, sectionOf, shownLanguages, shownTools, specSheet, spokenDuration, stripTools, toolRefs, traceSummary, traceTargets, visibleTimeline,
   workItems, workPageDescription,
 } from '../src/lib/derive.ts';
 import { WORK_PAGE_PATH } from '../src/lib/seo.ts';
@@ -139,12 +139,12 @@ describe('traceSummary() and traceTargets()', () => {
   test('lists layered tools with their layer (no parenthetical) and language', () => {
     assert.equal(
       traceSummary(project('indian-banquet-tracker')),
-      'Indian Banquet Tracker uses React (Interface, JavaScript), FastAPI (Services & runtime, Python) and Azure SQL / SQL Server (Data).',
+      'Indian Banquet Tracker: React (Interface, JavaScript), FastAPI (Services & runtime, Python) and Azure SQL / SQL Server (Data).',
     );
   });
   test('falls back to languages for a languages-only project', () => {
     const languagesOnly: Project = { ...project('dotnet-toolbox'), uses: ['csharp', 'python'] };
-    assert.equal(traceSummary(languagesOnly), '.NET Toolbox is written in C# and Python.');
+    assert.equal(traceSummary(languagesOnly), '.NET Toolbox: written in C# and Python.');
     assert.deepEqual(traceTargets(languagesOnly), { tools: [], languages: ['csharp', 'python'] });
   });
   test('targets layered tool cells and language headers', () => {
@@ -154,12 +154,14 @@ describe('traceSummary() and traceTargets()', () => {
     });
   });
   test('never returns an empty list for any project or published case study', () => {
-    for (const p of projects) assert.match(traceSummary(p), /^.+ (uses|is written in) .+\.$/);
-    for (const item of workItems()) assert.match(traceSummary(item), /^.+ uses .+\.$/, item.slug);
+    for (const p of projects) assert.match(traceSummary(p), /^.+: (written in )?.+\.$/);
+    for (const item of workItems()) assert.match(traceSummary(item), /^.+: .+\.$/, item.slug);
+    // The name leads and no verb agrees with it, so a plural name reads right ('Exactly-once effects: …').
+    for (const item of workItems()) assert.doesNotMatch(traceSummary(item), /\b(uses|is written)\b/, item.slug);
   });
   test('a case study traces its layered tools like a project', () => {
     const care = workItems().find((i) => i.slug === 'care-plan')!;
-    assert.match(traceSummary(care), /^Care-\u2060plan service uses \.NET \(Services & runtime, C#\), ASP\.NET Core \(Services & runtime, C#\), /);
+    assert.match(traceSummary(care), /^Care-\u2060plan service: \.NET \(Services & runtime, C#\), ASP\.NET Core \(Services & runtime, C#\), /);
     assert.deepEqual(traceTargets(care).languages, ['csharp']);
     assert.ok(traceTargets(care).tools.includes('service-bus'));
   });
@@ -253,7 +255,7 @@ describe('the record (src/data/experience.ts)', () => {
 
 describe('specSheet()', () => {
   test('Headline (the résumé headline, never labelled as a job title), Based in and Daily stack, then the profile.specFacts rows', () => {
-    assert.deepEqual(specSheet().map((f) => f.label), ['Headline', 'Based in', 'Daily stack', 'Azure platform', 'Workflow', 'Reliability', 'Healthcare', 'Recognition']);
+    assert.deepEqual(specSheet().map((f) => f.label), ['Headline', 'Based in', 'Daily stack', 'Azure platform', 'Workflow', 'Reliability', 'Healthcare']);
     assert.deepEqual(specSheet().slice(0, 3), [
       { label: 'Headline', value: 'Senior Software Engineer' },
       { label: 'Based in', value: 'Gurugram, India · IST (UTC+05:30)' },
@@ -261,7 +263,8 @@ describe('specSheet()', () => {
       { label: 'Daily stack', value: 'C# · .NET · ASP.NET Core · Azure App Service · Azure Functions · Azure Service Bus · Azure SQL / SQL Server · Camunda 8 (Zeebe) · Python', print: false },
     ]);
     assert.deepEqual(specSheet().filter((f) => f.print === false).map((f) => f.label), ['Daily stack']);
-    assert.equal(specSheet().at(-1)?.value, 'Best Performer and MVP at Codebia');
+    // The recognition is said once, in the record's Codebia highlights (the résumé's words).
+    for (const f of specSheet()) assert.doesNotMatch(f.value, /Best Performer|MVP/, f.label);
     for (const f of specSheet()) assert.doesNotMatch(f.value, /RingCentral|TripMaster|Camunda BPM/, f.label);
   });
   test('daily tools: the client work’s everyday stack, in data order; nothing is only being explored', () => {
@@ -332,17 +335,18 @@ describe('listItems() and itemParts()', () => {
 describe('matrix()', () => {
   test('shared layers collapse into one cell; language layers get one cell per language', () => {
     const m = matrix();
-    assert.deepEqual(m.columns.map((c) => c.id), ['csharp', 'python', 'javascript']);
+    // JavaScript (with React) is shown only while a published project uses it: the one that does is held.
+    assert.deepEqual(m.columns.map((c) => c.id), ['csharp', 'python']);
     assert.deepEqual(m.rows.map((r) => r.layer.id), ['services', 'compute', 'messaging', 'data', 'platform', 'ai', 'interface']);
     const row = (id: string) => m.rows.find((r) => r.layer.id === id)!;
     const shared = (id: string) => row(id).cells.map((c) => [c.language, c.tools.map((t) => t.id)]);
-    assert.deepEqual(row('services').cells.map((c) => c.tools.map((t) => t.id)), [['dotnet', 'aspnetcore', 'efcore', 'xunit'], ['fastapi', 'pydantic', 'pyspark'], []]);
+    assert.deepEqual(row('services').cells.map((c) => c.tools.map((t) => t.id)), [['dotnet', 'aspnetcore', 'efcore', 'xunit'], ['fastapi', 'pydantic', 'pyspark']]);
     assert.deepEqual(shared('compute'), [['shared', ['app-service', 'azure-functions', 'durable-functions', 'apim']]]);
     assert.deepEqual(shared('messaging'), [['shared', ['service-bus', 'camunda', 'bpmn']]]);
     assert.deepEqual(shared('data'), [['shared', ['sqlserver', 'cosmosdb', 'ai-search', 'redis', 'databricks', 'mongodb']]]);
     assert.deepEqual(shared('platform'), [['shared', ['app-insights', 'opentelemetry', 'app-config', 'entra-id', 'key-vault', 'azure-devops', 'docker']]]);
     assert.deepEqual(shared('ai'), [['shared', ['ai-foundry', 'mcp', 'llms']]]);
-    assert.deepEqual(row('interface').cells.map((c) => c.tools.map((t) => t.id)), [['avalonia'], [], ['react']]);
+    assert.deepEqual(row('interface').cells.map((c) => c.tools.map((t) => t.id)), [['avalonia'], []]);
   });
   test('the tool set: no umbrella or unevidenced cells', () => {
     const ids = tools.map((t) => t.id as string);
@@ -351,11 +355,17 @@ describe('matrix()', () => {
     assert.equal(tools.length, 35);
     for (const label of tools.map((t) => t.label as string)) assert.doesNotMatch(label, /Node\.js|MCP servers|Camunda BPM/, label);
   });
-  test('every layer has a tool, and every tool but the three languages sits in a layer', () => {
+  test('every layer has a tool, and every shown tool but the languages sits in a layer', () => {
     const m = matrix();
     for (const r of m.rows) assert.ok(r.cells.some((c) => c.tools.length > 0), r.layer.id);
     const placed = m.rows.flatMap((r) => r.cells.flatMap((c) => c.tools.map((t) => t.id)));
-    assert.equal(placed.length + m.columns.length, tools.length);
+    assert.equal(placed.length + m.columns.length, shownTools().length);
+  });
+  test('a language shows when it is used every day or a published case study or project uses it or its tools', () => {
+    assert.deepEqual(shownLanguages().map((l) => l.id), ['csharp', 'python']);
+    assert.deepEqual(tools.filter((t) => !shownTools().includes(t)).map((t) => t.id), ['javascript', 'react']);
+    // Python is daily with no case study or project in it: its column stays, its 'Used in' cell is empty.
+    assert.deepEqual(languageRefs('python'), []);
   });
   test('refs are the case studies and projects that use each tool', () => {
     const dotnet = matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === 'dotnet')!;

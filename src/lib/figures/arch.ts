@@ -36,8 +36,8 @@
  *            nearer its segment's middle and with a knockout preferred (placeLabel). Labels are placed again once
  *            every edge is routed, so each sees all the others.
  *   accent   exactly one element (`p-acc`): a box outline (drawn over the box) or a whole edge with its chevron.
- *   marks    ownership: a filled 8-unit square 12 in from a box's (or frame's) top left = built or owned by me; a
- *            hollow one = contributed to; none = the platform's, or another system's.
+ *   marks    ownership: a filled 8-unit square 12 in from a box's (or frame's) top left = designed, built or owned by
+ *            me; a hollow one = contributed to; none = the platform's, or another system's.
  *   lane     two groups that share no edge are two separate pieces of work: a decorative divider in --plate-line
  *            runs down the gutter between them, and no edge may cross it.
  *

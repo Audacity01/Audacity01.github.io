@@ -61,6 +61,9 @@ export interface Tool {
   id: ToolId; label: string;
   /** A compact label for the hero meta strip (profile.stripStack); falls back to `label`. */
   short?: string;
+  /** The Person JSON-LD's name for it (knowsAbout), where the label is an abbreviation a reader could take for
+   *  something else ('MCP'); falls back to `label`. Head-only: never rendered. */
+  jsonLdLabel?: string;
   layer?: Layer;                         // omitted for the three languages (they are column headers)
   language: LanguageId | 'shared';
   status: ToolStatus;
@@ -209,7 +212,9 @@ export interface WorkCaseDetail {
   problem: readonly Copy[]; built: readonly Copy[];
   /** An optional h4 sub-block after "What I built". */
   sub?: { heading: string; body: Copy };
-  /** The figure: its visible caption, the always-visible flow list ("The figure, step by step") and the drawing. */
+  /** The figure: its visible caption, the always-visible flow list ("Step by step") and the drawing. The caption
+   *  and the list stand on their own: below 1024 px, in print and for screen readers there is no drawing, so neither
+   *  refers to its marks (no 'left', 'right', 'signal box'); the legend beside the drawing names the accent. */
   figure: { caption: Copy; flow: readonly Copy[]; spec: ArchSpec };
   decisions: readonly { id: string; title: string; context: Copy; decision: Copy; consequences: Copy }[];
   result: readonly Copy[];

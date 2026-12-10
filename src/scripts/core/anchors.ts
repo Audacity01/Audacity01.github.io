@@ -62,7 +62,14 @@ export function jumpTo(id: string, history: 'push' | 'replace' | 'none' = 'push'
   const settled = () => { if (jump === jumps) document.dispatchEvent(new CustomEvent('header:settled')); };
   const lenis = getLenis();
   if (lenis) {
-    lenis.scrollTo(target, { force: true, onComplete: settled });
+    // Lenis computes the destination once, at the start. A height that changes while it scrolls (a deferred block
+    // laid out, a reveal or a module mounting above the target) leaves it short, so the landing is measured again:
+    // more than 8 px off the scroll-padding line, one instant correction finishes the jump.
+    const land = () => {
+      if (jump === jumps && Math.abs(offsetFromLanding(target)) > 8) lenis.scrollTo(target, { immediate: true, force: true });
+      settled();
+    };
+    lenis.scrollTo(target, { force: true, onComplete: land });
   } else {
     // Without scrollend (older WebKit) the header's fallback timer ends the hold.
     if ('onscrollend' in window) addEventListener('scrollend', settled, { once: true, passive: true });
@@ -85,19 +92,26 @@ function onClick(event: MouseEvent): void {
   jumpTo(id);
 }
 
+/** How far the target's top is from where a jump lands it: html's scroll-padding-top below the viewport's top. */
+function offsetFromLanding(target: HTMLElement): number {
+  const pad = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  return target.getBoundingClientRect().top - pad;
+}
+
 /** '#a%20b' -> 'a b'; null for an empty or malformed fragment. */
 function idFromHash(hash: string): string | null {
   try { return decodeURIComponent(hash.slice(1)) || null; } catch { return null; }
 }
 
 /**
- * Focus target (§4.7.5): the heading named by the target's aria-labelledby (#about -> #about-title), else the
- * target itself (#main). A visually hidden heading (#top's sr-only #hero-title) would hold focus in an invisible
- * 1 px box, so its section takes focus instead (#top), which shows the indicator (§7.2).
+ * Focus target (§4.7.5): the heading named by the target's data-focus (an unnamed block such as #work, a generic
+ * element ARIA may not name) or aria-labelledby (#about -> #about-title), else the target itself (#main). A visually
+ * hidden heading (#top's sr-only #hero-title) would hold focus in an invisible 1 px box, so its section takes focus
+ * instead (#top), which shows the indicator (§7.2).
  * Non-focusable elements get tabindex="-1". Returns the element that took focus.
  */
 function focusTarget(target: HTMLElement): HTMLElement {
-  const labelId = target.getAttribute('aria-labelledby')?.trim().split(/\s+/)[0];
+  const labelId = (target.dataset.focus ?? target.getAttribute('aria-labelledby'))?.trim().split(/\s+/)[0];
   const heading = labelId ? document.getElementById(labelId) : null;
   const el = heading && !isVisuallyHidden(heading) ? heading : target;
   if (!el.hasAttribute('tabindex') && el.tabIndex < 0) el.setAttribute('tabindex', '-1');

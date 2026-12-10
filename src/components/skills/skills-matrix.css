@@ -29,14 +29,15 @@
   .matrix__caption { break-inside: avoid; }
   .matrix .refs { line-height: 1.6em !important; }
   /* The header band's "Used in" row repeats, for each language, the numbers its first tool already lists (.NET for
-     C#, FastAPI for Python, React for JavaScript), so paper leaves it out: the CV keeps to 3 A4 pages. */
+     C#), so paper leaves it out: the CV keeps to 3 A4 pages. */
   .matrix__used { display: none; }
   .matrix__langs > * { border-block-end: var(--hairline-strong); }   /* the header band's rule, now on its one row */
 }
 
 .matrix__table {
   /* Read by ToolCell. A language column is what the row-header column (--head, the col's 24%: keep the two in step)
-     leaves, split between the --langs columns (SkillsMatrix.astro: one per language); less its two paddings and
+     leaves, split between the --langs columns (SkillsMatrix.astro: one per language, and never fewer than three, so
+     the names keep their size when a language is hidden and its share goes to the others); less its two paddings and
      its 1 px rule, that is the room for a tool name. --fit is the widest line a language cell holds, in em at the
      name's weight and tracking (tool-cell.css): "Camunda BPM", 7.23em in Mona Sans 600 at -.012em, plus 2% for
      rendering differences between engines. So every language-cell name keeps one line at every width from 640 px

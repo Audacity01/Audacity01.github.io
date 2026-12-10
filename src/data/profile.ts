@@ -47,13 +47,13 @@ export const profile = {
     { status: 'derived', text: 'Since April 2024 I have worked at Codebia on an event-\u2060driven care-\u2060coordination platform on Azure for a US-\u2060based healthcare client. I have been the primary engineer on its production care-\u2060plan service for more than two years, and I own reliability for its workflow-\u2060heavy serverless parts.' },
     { status: 'derived', text: 'Most of that work is making distributed parts agree: handlers that are safe to run twice on at-\u2060least-\u2060once delivery, retries with backoff before anything dead-\u2060letters, and distributed tracing that follows a request across Service Bus, HTTP and SQL. C# and .NET 8 come first for me, Python second; I also build Python integrations with an EHR and a field-\u2060scheduling platform.' },
   ],
-  /** Recruiter-facing rows of the About spec sheet, after Headline (role, above), Based in and Daily stack. */
+  /** Recruiter-facing rows of the About spec sheet, after Headline (role, above), Based in and Daily stack. The
+   *  recognition is said once, in the record's Codebia highlights (the résumé's own words). */
   specFacts: [
     { label: 'Azure platform', status: 'derived', text: 'Durable Functions · Cosmos DB · AI Search · API Management · App Configuration · Key Vault · Entra ID · Application Insights · Azure DevOps' },
     { label: 'Workflow', status: 'derived', text: 'BPMN 2.0 · DMN · message correlation · incident management in Operate · job workers in Azure Functions' },
     { label: 'Reliability', status: 'derived', text: 'Idempotency · retries, backoff and dead-\u2060lettering · distributed tracing (OpenTelemetry) · incident response and root-\u2060cause analysis' },
     { label: 'Healthcare', status: 'derived', text: 'athenahealth EHR · Skedulo scheduling · clinical documents · PHI-\u2060safe logging · HIPAA-\u2060aware engineering' },
-    { label: 'Recognition', status: 'derived', text: 'Best Performer and MVP at Codebia' },
   ],
   contactHeadline: { status: 'draft', text: 'Hiring for backend or Azure work?' },
   contactLine: { status: 'draft', text: 'Write to me about a backend role, or a system on Azure that has to stay reliable.' },

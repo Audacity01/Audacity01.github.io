@@ -22,6 +22,8 @@ export const layers = [
  * (derive.dailyTools() keeps array order); everything else the owner has worked with is 'used'. Within a layer,
  * array order is the order of the matrix cell. A layer is either all 'shared' or all per-language. `short` is the
  * hero meta strip's label (profile.stripStack).
+ * A language that is not used every day shows only while a published case study or project uses it or one of its
+ * tools (derive.shownLanguages()): JavaScript and React return with the Indian Banquet Tracker brief (heldProjects).
  */
 export const tools = [
   // ---- Daily ----
@@ -60,7 +62,7 @@ export const tools = [
   { id: 'azure-devops',    label: 'Azure DevOps Pipelines', layer: 'platform',  language: 'shared', status: 'used' },
   { id: 'docker',          label: 'Docker',                 layer: 'platform',  language: 'shared', status: 'used' },
   { id: 'ai-foundry',      label: 'Azure AI Foundry',       layer: 'ai',        language: 'shared', status: 'used' },
-  { id: 'mcp',             label: 'MCP',                    layer: 'ai',        language: 'shared', status: 'used' },
+  { id: 'mcp',             label: 'MCP',                    layer: 'ai',        language: 'shared', status: 'used', jsonLdLabel: 'Model Context Protocol (MCP)' },
   { id: 'llms',            label: 'LLM agents and evaluation', layer: 'ai',     language: 'shared', status: 'used' },
   { id: 'avalonia',        label: 'Avalonia',               layer: 'interface', language: 'csharp',     status: 'used' },
   { id: 'react',           label: 'React',                  layer: 'interface', language: 'javascript', status: 'used' },

@@ -6,17 +6,22 @@
  * with the '·' hung before each, so a narrow screen breaks it between items, as the Case studies kicker on home), the
  * page's only h1 (a plain
  * heading, balanced, at the section titles' display setting: weight 700, wdth 112.5; not a FittedLine, so no new
- * metrics), the lead, and the "Case studies at a glance" table (SpecTable). Data: src/data/work-page.ts.
+ * metrics), the lead, an in-page index of the published case studies (a nav landmark labelled 'On this page': one
+ * row per case, its index, title and a down arrow, linking to its section #<slug>, set as the hero's cover lines;
+ * the page is long, and nothing else links between its sections), and the "Case studies at a glance" table
+ * (SpecTable). Data: src/data/work-page.ts, src/data/work.ts (derive.publishedCases()). Screen only: on paper the
+ * sections follow straight on.
  *
- * Grid: Desktop h1 cols 1-11, lead cols 1-8, table cols 4-12 (the content column of the sections below, so its
- * values start on the same line as theirs). Tablet: lead cols 1-7, table cols 1-8. Mobile: stacked. The h1 steps
+ * Grid: Desktop h1 cols 1-11, lead cols 1-8, index and table cols 4-12 (the content column of the sections below,
+ * so their text starts on the same line as theirs). Tablet: lead cols 1-7, index and table cols 1-8. Mobile: stacked. The h1 steps
  * down from --step-4 by the viewport, so its longest unbreakable word ("Event-driven", joined by a word joiner)
  * fits a 320 px screen.
  */
 import SpecTable from '../case/SpecTable.astro';
+import ArrowLink from '../ui/ArrowLink.astro';
 import { copy } from '../../data/copy';
 import { workPage } from '../../data/work-page';
-import { listItems } from '../../lib/derive';
+import { listItems, publishedCases } from '../../lib/derive';
 
 interface Props {
   /** id of the h1, for the page's aria-labelledby. */
@@ -24,6 +29,7 @@ interface Props {
 }
 
 const { titleId } = Astro.props;
+const tocId = `${titleId}-toc`;
 ---
 
 <header class="wh grid">
@@ -32,6 +38,14 @@ const { titleId } = Astro.props;
   ))}</p>
   <h1 id={titleId} class="wh__title">{workPage.title.text}</h1>
   <p class="wh__lead">{workPage.lead.text}</p>
+  <nav class="wh__toc" aria-labelledby={tocId} data-print="hide">
+    <p class="wh__toc-label mono-label" id={tocId}>{copy.workPage.tocLabel}</p>
+    <ul class="wh__toc-list" role="list">
+      {publishedCases().map((c) => (
+        <li class="wh__toc-item"><ArrowLink href={`#${c.slug}`} index={c.index} label={c.title.text} direction="down" glue={false} /></li>
+      ))}
+    </ul>
+  </nav>
   <SpecTable class="wh__facts" caption={copy.workPage.factsCaption} rows={workPage.facts} />
 </header>
 
@@ -40,6 +54,7 @@ const { titleId } = Astro.props;
   .wh__kicker,
   .wh__title,
   .wh__lead,
+  .wh__toc,
   .wh__facts { grid-column: 1 / -1; }
 
   .wh__kicker {
@@ -81,13 +96,50 @@ const { titleId } = Astro.props;
   }
   .wh__facts { margin-block-start: var(--sp-l); }
 
+  /* The index: a ruled contents list, as the hero's cover lines. Each row is one link: index | title | arrow. */
+  .wh__toc { margin-block-start: var(--sp-l); }
+  .wh__toc-label {
+    padding-block-end: var(--sp-s);
+    color: var(--text-3);
+  }
+  .wh__toc-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wh__toc-item { border-block-end: var(--hairline); }
+  .wh__toc-item:first-child { border-block-start: var(--hairline); }
+  .wh__toc-item > .arrow-link {
+    display: grid;
+    grid-template-columns: 3.5em minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--sp-xs);
+    min-block-size: 44px;
+    padding-block: var(--sp-xs);
+    color: var(--text);
+    font-size: var(--step-0);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -.005em;
+    text-wrap: balance;
+  }
+  .wh__toc-item > .arrow-link .arrow-link__index { font-size: var(--step--1); }
+  .wh__toc-item > .arrow-link .arrow-link__arrow {
+    align-self: center;
+    margin-inline-start: 0;
+    color: var(--text-2);
+  }
+  .wh__toc-item > .arrow-link:focus-visible { outline-offset: 2px; }
+
   @media (min-width: 640px) {
     .wh__lead { grid-column: 1 / span 7; }
   }
   @media (min-width: 1024px) {
     .wh__title { grid-column: 1 / span 11; }
     .wh__lead { grid-column: 1 / span 8; max-inline-size: 40ch; }
-    .wh__facts { grid-column: 4 / -1; margin-block-start: var(--sp-2xl); }
+    .wh__toc { grid-column: 4 / -1; margin-block-start: var(--sp-2xl); }
+    .wh__facts { grid-column: 4 / -1; margin-block-start: var(--sp-xl); }
   }
 
   /* Print: the text width is narrow, so the lead and the values run the whole of it (no balancing into short lines). */

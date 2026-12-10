@@ -37,7 +37,8 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
-/* List values (<ul role="list">, one nowrap inline-block <li> per item, so lines break only between items): a
+/* List values (<ul role="list">, one nowrap inline-block <li> per item, so lines break only between items; an item
+   wider than a whole line wraps inside itself, at its <span>s only: SpecSheet.astro, derive.itemParts()): a
    decorative '·' hangs just outside each item's start, in a box as wide as '· ' in Mona Sans (about .436em) that the
    space between items is widened by (word-spacing), so mid-line it reads ' · '. The list clips its inline axis: the
    separator of the first item on every line falls outside it, so no line starts or ends with one. (No inline margins:
@@ -62,6 +63,8 @@
   inset-inline-end: 100%;
   inline-size: var(--sep);
 }
+/* The runs between an item's first word and its parentheticals; a compound's no-wrap span (.nw) keeps its rule. */
+.spec__list span:not(.nw) { white-space: normal; }
 
 /* Tablet and up: label and value share the row (About.astro gives the sheet its columns). */
 @media (min-width: 640px) {

@@ -23,7 +23,8 @@ const carePlanFigure = {
   id: 'W-1',
   nodes: [
     { id: 'clinicians', label: 'CLINICIANS', sub: 'EDITING ONE PLAN', col: 1, row: 1 },
-    { id: 'service', label: 'CARE PLAN SERVICE', col: 2, row: 2, colSpan: 2, group: true, own: 'mine' },
+    // Primary engineer on the service, not its sole builder: the hollow mark (contributed to).
+    { id: 'service', label: 'CARE PLAN SERVICE', col: 2, row: 2, colSpan: 2, group: true, own: 'contributed' },
     { id: 'api', label: 'CARE PLAN API', sub: 'ASP.NET CORE', col: 2, row: 2 },
     { id: 'worker', label: 'FUNCTIONS WORKER', sub: 'TIMER TRIGGERS', col: 3, row: 2 },
     { id: 'sql', label: 'AZURE SQL', sub: 'ROWVERSION', col: 2, row: 3 },
@@ -53,10 +54,12 @@ const exactlyOnceFigure = {
     { id: 'bus', label: 'SERVICE BUS', sub: 'TOPICS AND QUEUES', col: 1, row: 2 },
     { id: 'handlers', label: 'HANDLERS', col: 2, row: 2 },
     { id: 'guard', label: 'CLAIM GUARD', sub: 'REDIS · ATOMIC', col: 3, row: 2, own: 'mine' },
-    { id: 'workers', label: 'JOB WORKERS', sub: 'FIVE FUNCTION APPS', col: 4, row: 2, stack: 5 },
+    // The library runs job workers inside Azure Functions, in the facts' own words. Which apps host them is not
+    // drawn: the facts never tie the library's workers to the five Function apps of the re-architecture.
+    { id: 'workers', label: 'JOB WORKERS', sub: 'IN AZURE FUNCTIONS', col: 4, row: 2 },
     { id: 'dlq', label: 'DEAD LETTERS', sub: 'AFTER RETRIES', col: 1, row: 3 },
     { id: 'tracing', label: 'ONE TRACE: SERVICE BUS, HTTP, SQL', sub: 'OPENTELEMETRY · APPLICATION INSIGHTS', col: 2, row: 3, colSpan: 2, band: true },
-    { id: 'check', label: 'CHECK FIRST', sub: 'BEFORE EACH WRITE', col: 4, row: 3, own: 'mine' },
+    { id: 'check', label: 'CHECK FIRST', sub: 'REPLAY SAFE', col: 4, row: 3, own: 'mine' },
   ],
   edges: [
     { from: 'bus', to: 'handlers', kind: 'message', label: 'DELIVER' },
@@ -117,8 +120,8 @@ export const workPage = {
   title: d('Event-\u2060driven .NET on Azure, for a US-\u2060based healthcare client'),
   lead: d('Since April 2024 I have worked on an event-\u2060driven care-\u2060coordination platform on Azure for a US-\u2060based healthcare client. Each case study below covers one piece of it: the problem, what I built, the decisions behind it and the result. The client, its systems and its volumes stay unnamed.'),
   metaDescription: {
-    all: 'Three anonymized case studies from an event-driven .NET 8 platform on Azure: a care-plan service, exactly-once workflow effects and a migration rollback.',
-    held: 'Two anonymized case studies from an event-driven .NET 8 platform on Azure: a care-plan service built for concurrent edits, and a data-migration rollback.',
+    all: 'Three anonymized case studies from an event-driven .NET 8 platform on Azure: a care-plan service, exactly-once effects, and a backfill with a safe rollback.',
+    held: 'Two anonymized case studies from an event-driven .NET 8 platform on Azure: a care-plan service built for concurrent edits, and a backfill with a safe rollback.',
   },
   facts: [
     { label: 'Employer', value: 'Codebia Pvt Ltd' },
@@ -147,7 +150,7 @@ export const workPage = {
         d('A repository layer, and a 120-\u2060file restructure of the solution that removed about 1,000 net lines.'),
       ],
       figure: {
-        caption: d('The care-\u2060plan service: an ASP.NET Core API and an Azure Functions worker around Azure SQL and Service Bus. The signal line is the concurrency check: a stale edit gets HTTP 412 Precondition Failed instead of overwriting newer work.'),
+        caption: d('The care-\u2060plan service: an ASP.NET Core API and an Azure Functions worker around Azure SQL and Service Bus, with a concurrency check across the workflow: a stale edit gets HTTP 412 Precondition Failed instead of overwriting newer work.'),
         flow: [
           d('A clinician’s edit reaches the care-\u2060plan API, an ASP.NET Core Web API.'),
           d('EF Core writes to Azure SQL only if the row’s rowversion still matches.'),
@@ -197,7 +200,7 @@ export const workPage = {
         d('A declarative relay engine that turns Service Bus events into correlated Camunda messages. It replaced about 60 duplicated handlers, with parity tests guaranteeing identical payloads.'),
         d('A re-\u2060architecture of the workflow host into five domain-\u2060aligned Azure Function apps, with a shared hosting library and independent multi-\u2060stage Azure DevOps pipelines.'),
         d('A platform-\u2060wide resilience standard: centrally configured HTTP timeouts and Service Bus retry in a shared NuGet library, EF Core SQL retry strategies, and abandon-\u2060with-\u2060backoff handling instead of premature dead-\u2060lettering. It applies across about 150 workflow workers and about 40 Service Bus consumers.'),
-        d('End-\u2060to-\u2060end distributed tracing (Service Bus, HTTP and SQL dependencies) restored across the five Function apps after an OpenTelemetry migration, exported to Azure Monitor and Application Insights.'),
+        d('End-\u2060to-\u2060end distributed tracing (Service Bus, HTTP and SQL dependencies) restored across five Azure Function apps after an OpenTelemetry migration, exported to Azure Monitor and Application Insights.'),
         d('Workflow-\u2060instance tracking that links every Camunda process start and message to business entities and distributed-\u2060trace IDs through Service Bus and SQL, without logging patient data.'),
       ],
       sub: {
@@ -205,13 +208,13 @@ export const workPage = {
         body: d('I took ownership of a shared .NET library that runs Camunda 8 (Zeebe) job workers inside Azure Functions and is used by about a dozen backend services. Over 6 releases I fixed concurrency, shutdown, retry, token-\u2060refresh and packaging defects that were causing duplicate job runs, lost workflow variables and unnecessary incidents. I built a test suite of about 900 test methods (about 1,500 cases), multi-\u2060targeted the library to .NET 8 and .NET 10 with API-\u2060compatibility checks gating every release, and added an incident-\u2060recovery API so recovery services can retry failed workflow jobs and resolve incidents automatically.'),
       },
       figure: {
-        caption: d('One event from Service Bus to its side effect. Delivery can repeat at the handler and at the job worker: handlers claim each message in Redis (the signal box), and 37 job workers check before they write. Failures abandon with backoff before anything dead-\u2060letters.'),
+        caption: d('Where delivery can repeat, and the guard at each place: Service Bus handlers claim each message atomically in Redis, and 37 Camunda job workers check before they write. A failed call abandons its message with backoff before anything dead-\u2060letters.'),
         flow: [
           d('A domain event arrives on a Service Bus topic or queue. Delivery is at least once, so the same message can arrive twice.'),
           draft('The handler claims the message atomically in Redis; a second delivery finds the claim and does no work.'),
           d('The relay engine turns Service Bus events into correlated Camunda messages, from a declarative mapping instead of a hand-\u2060written handler.'),
-          d('Job workers in five domain-\u2060aligned Function apps run on the shared worker library.'),
-          d('The worker checks whether its effect already exists before it writes a record, an upload or a notification.'),
+          d('The shared worker library runs Camunda job workers inside Azure Functions.'),
+          d('Each of 37 Camunda job workers checks whether its effect already exists before it writes a record, an upload or a notification.'),
           d('When a call fails, the handler abandons the message with backoff; only a message whose retries run out is dead-\u2060lettered.'),
           d('OpenTelemetry carries one trace across Service Bus, HTTP and SQL into Application Insights.'),
         ],
@@ -227,7 +230,7 @@ export const workPage = {
         {
           id: 'W2-02', title: 'Two guards for two hazards',
           context: draft('A redelivered message can repeat work, and a retried job can follow an attempt that already wrote its result.'),
-          decision: d('An atomic Redis claim in front of Service Bus handlers, and a check before every write in 37 Camunda job workers.'),
+          decision: d('An atomic Redis claim in front of Service Bus handlers, and replay-\u2060safe check-\u2060before-\u2060write patterns in 37 Camunda job workers.'),
           consequences: draft('Redelivery stops duplicating records, uploads and notifications. Redis sits on the message path, and each worker’s check depends on what it writes, so it is written per worker.'),
         },
         {
@@ -261,7 +264,7 @@ export const workPage = {
         d('A safe, cross-\u2060database rollback for a large data migration. It spans 6 Azure SQL databases plus workflow-\u2060engine instances, Cosmos DB events and search indexes, and it uses dependency-\u2060ordered deletes in one transaction, 22 live-\u2060data conflict checks and manifest-\u2060based safety interlocks.'),
       ],
       figure: {
-        caption: d('Two separate pieces of work, side by side. Left: a Durable Functions backfill that stages warehouse data in pages and replays domain events into Cosmos DB at a controlled rate, with a rollback ledger. Right: a rollback across 6 Azure SQL databases, workflow-\u2060engine instances, Cosmos DB events and search indexes, gated by manifest-\u2060based interlocks and 22 live-\u2060data conflict checks (the signal box). It passed 58 of 58 test scenarios.'),
+        caption: d('Two separate pieces of work. A Durable Functions backfill stages warehouse data in pages and replays domain events into Cosmos DB at a controlled rate, with a rollback ledger. A rollback across 6 Azure SQL databases, workflow-\u2060engine instances, Cosmos DB events and search indexes is gated by manifest-\u2060based interlocks and 22 live-\u2060data conflict checks; it passed 58 of 58 test scenarios.'),
         flow: [
           d('The backfill, an Azure Durable Functions orchestration, stages warehouse data in pages.'),
           d('It processes each page.'),
@@ -294,25 +297,29 @@ export const workPage = {
           consequences: draft('More checks to maintain, in exchange for a rollback that looks at live data first.'),
         },
       ],
-      result: [d('The rollback passed 58 of 58 test scenarios.')],
+      result: [
+        d('A rollback ledger makes the backfill safe to re-\u2060run.'),
+        d('The rollback passed 58 of 58 test scenarios.'),
+      ],
       stack: ['.NET', 'Azure Durable Functions', 'Azure SQL', 'Azure Cosmos DB', 'search indexes'],
     },
   ],
   also: [
     { label: 'Python integrations', text: d('About 14 Python Azure Function apps form the platform’s API-\u2060led integration layer (platform scale, team-\u2060wide): system, process and experience APIs behind API Management, joined by Service Bus messaging and a shared canonical data model. I contributed to 8 of them, including clinical-\u2060document upload to the EHR across the system and process APIs.') },
-    { label: 'EHR reconciliation', text: d('A production Azure Databricks job (PySpark and Spark SQL) that reconciles EHR document records against warehouse data, corrects them through the athenahealth API, and records every action in Delta Lake audit and error tables.') },
-    { label: 'Domain events', text: d('An event-\u2060driven “patient updated” publisher on Azure Functions and Service Bus topics, with a standard event envelope and property-\u2060based subscription routing; I wrote its event contract into the organization’s OpenAPI event-\u2060schema catalog.') },
-    { label: 'Client SDK', text: d('Top contributor to a typed .NET client SDK (NuGet) for calling downstream healthcare APIs through API Management, with Polly retries and cached tokens.') },
-    { label: 'Search', text: d('An event-\u2060driven Azure AI Search indexing service on .NET Azure Functions and Service Bus that keeps a dozen-\u2060plus work-\u2060queue indexes current for the clinical UI: CQRS-\u2060style search projections.') },
-    { label: 'Integrity', text: d('A reusable .NET data-\u2060integrity library (streaming SHA-\u2060256 hashing, deterministic canonical JSON, constant-\u2060time verification), integrated where clinical documents and API payloads leave the platform.') },
+    { label: 'EHR reconciliation', text: d('Built a production Azure Databricks job (PySpark and Spark SQL) that reconciles EHR document records against warehouse data, corrects them through the athenahealth API, and records every action in Delta Lake audit and error tables.') },
+    { label: 'Domain events', text: d('Built an event-\u2060driven “patient updated” publisher on Azure Functions and Service Bus topics, with a standard event envelope and property-\u2060based subscription routing, and wrote its event contract into the organization’s OpenAPI event-\u2060schema catalog.') },
+    { label: 'API client SDK', text: d('Top contributor to a typed .NET client SDK (NuGet) for calling downstream healthcare APIs through API Management, with Polly retries and cached tokens.') },
+    { label: 'Search', text: d('Built an event-\u2060driven Azure AI Search indexing service on .NET Azure Functions and Service Bus that keeps a dozen-\u2060plus work-\u2060queue indexes current for the clinical UI: CQRS-\u2060style search projections.') },
+    { label: 'Integrity', text: d('Built a reusable .NET data-\u2060integrity library (streaming SHA-\u2060256 hashing, deterministic canonical JSON, constant-\u2060time verification) and integrated it where clinical documents and API payloads leave the platform.') },
     { label: 'Performance', text: d('Removed hot-\u2060path anti-\u2060patterns across the platform: connection pooling and token caching in the shared HTTP layer, cached Service Bus senders, and rewritten non-\u2060sargable EF Core queries.') },
-    { label: 'Monitoring', text: d('A scheduled synthetic-\u2060monitoring suite: a timer-\u2060triggered Azure Function that runs about 10 end-\u2060to-\u2060end clinical workflows across services every day.') },
+    { label: 'Monitoring', text: d('Created a scheduled synthetic-\u2060monitoring suite: a timer-\u2060triggered Azure Function that runs about 10 end-\u2060to-\u2060end clinical workflows across services every day.') },
     { label: 'Runtime', text: d('Migrated an Azure Functions workload from the in-\u2060process model to the .NET 8 isolated worker.') },
-    { label: 'Camunda workers', text: d('Camunda 8 job workers for escalation and event-\u2060publishing steps, including a reusable worker that about 70 BPMN tasks use to emit domain events to Service Bus.') },
-    { label: 'Incident tooling', text: d('Read-\u2060only incident tooling: a keyless (Entra ID) Service Bus dead-\u2060letter peeker and an always-\u2060rollback SQL runner, so live state can be inspected without any risk of changing it.') },
-    { label: 'Pipelines', text: d('Multi-\u2060stage Azure DevOps YAML pipelines for Python Azure Functions, built on shared templates: build, dependency (SCA) scanning, branch-\u2060gated releases, and a dynamic (DAST) security scan driven by the API’s OpenAPI spec.') },
+    { label: 'App Service', text: d('Containerized and deployed a service to a network-\u2060isolated Azure App Service, and diagnosed a connectivity issue with in-\u2060container network probes.') },
+    { label: 'Camunda workers', text: d('Implemented Camunda 8 job workers for escalation and event-\u2060publishing steps, including a reusable worker that about 70 BPMN tasks use to emit domain events to Service Bus.') },
+    { label: 'Incident tooling', text: d('Wrote read-\u2060only incident tooling: a keyless (Entra ID) Service Bus dead-\u2060letter peeker and an always-\u2060rollback SQL runner, so live state can be inspected without any risk of changing it.') },
+    { label: 'Pipelines', text: d('Set up multi-\u2060stage Azure DevOps YAML pipelines for Python Azure Functions, built on shared templates: build, dependency (SCA) scanning, branch-\u2060gated releases, and a dynamic (DAST) security scan driven by the API’s OpenAPI spec.') },
     { label: 'Passwordless access', text: d('Moved a document-\u2060processing service’s Azure Cosmos DB (MongoDB vCore) access to passwordless Entra ID managed identity.') },
-    { label: 'AI tooling', text: d('An agentic AI assistant (Python, FastAPI) on Azure AI Foundry that plans multi-\u2060step, read-\u2060only calls across about a dozen Model Context Protocol (MCP) tool servers behind API Management. Every request runs with the signed-\u2060in user’s own permissions, and every hop passes through fail-\u2060closed PII redaction.') },
+    { label: 'AI tooling', text: d('Designed and built an agentic AI assistant (Python, FastAPI) on Azure AI Foundry that plans multi-\u2060step, read-\u2060only calls across about a dozen Model Context Protocol (MCP) tool servers behind API Management. Every request runs with the signed-\u2060in user’s own permissions, and every hop passes through fail-\u2060closed PII redaction.') },
   ],
   leftOut: d('The client, its internal systems, its other vendors, its volumes and its security setup stay out of these case studies on purpose. Numbers marked as platform scale are the whole team’s; every other number describes my own work, rounded.'),
   links: [

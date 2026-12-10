@@ -73,6 +73,9 @@ html.js:not(.grain) body { background-image: none; }
   clip-path: inset(50%) !important;
   white-space: nowrap !important;
 }
+/* A hyphenated compound in a built page ('event-driven'): one line, never broken at its hyphen (the build wraps it,
+   scripts/lib/compounds.mjs). */
+.nw { white-space: nowrap; }
 .wrap { width: var(--container); margin-inline: auto; }
 .grid {
   display: grid;

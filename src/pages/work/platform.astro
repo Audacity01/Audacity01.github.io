@@ -7,8 +7,8 @@
  * cleared work facts (kept outside this repository).
  *
  * Outline: one h1 (WorkHeader), one h2 per section, h3 for a case study's parts (Problem, What I built,
- * Architecture, Decisions, Result, Stack), h4 for the decision records, "The figure, step by step" and a case's
- * sub-block. Table titles are <caption>s. A held case (work.ts `hold`) has no section, anchor or figure here, and
+ * Architecture, Decisions, Result, Stack), h4 for the decision records, "Step by step" (the figure's text
+ * equivalent) and a case's sub-block. Table titles are <caption>s. A held case (work.ts `hold`) has no section, anchor or figure here, and
  * the §-folios follow the sections that render.
  *
  * Order and anchors: header; #platform (§01: the platform, then Fig. W-0, the SignalPath of home's Fig. 02); one
@@ -67,18 +67,18 @@ const order: readonly string[] = [
 /** Mono folio over each h2: §01, §02, … in page order. */
 const folio = (id: string) => `§${String(order.indexOf(id) + 1).padStart(2, '0')}`;
 
-/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-10). The record's is an estimate:
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-10; re-measured after the audit fixes). The record's is an estimate:
  *  that section renders only once the owner clears his own numbers for publication; measure it then. */
 const CV: Record<'platform' | 'also' | 'leftOut' | 'links' | 'record', CvSize> & { cases: Record<string, CvSize> } = {
-  platform: [1077, 625],
-  cases: { 'care-plan': [3855, 3376], 'exactly-once': [5266, 4445], migration: [3177, 2973] },
-  also: [2546, 1660],
+  platform: [1077, 629],
+  cases: { 'care-plan': [3878, 3414], 'exactly-once': [5269, 4432], migration: [3292, 3008] },
+  also: [2756, 1808],
   record: [400, 300],
   leftOut: [237, 119],
-  links: [489, 378],
+  links: [539, 378],
 };
 /** Each figure gets the figures' average (only its caption differs), each decision record the records' average. */
-const CV_FIGURE: CvSize = [155, 942];
+const CV_FIGURE: CvSize = [148, 942];
 const CV_RECORD: CvSize = [370, 224];
 
 /** The document title: the h1's first clause (no word joiners in a title) and the page kicker, 'Event-driven .NET on
@@ -164,7 +164,7 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
         <div class="wp-sec__body wp-sec__body--after">
           <div class="wp-part">
             <h4 class="wp-part__h mono-label">{t.flowHeading}</h4>
-            <ol id={`${slug}-flow`} class="wp-part__c wp-flow" role="list">{d.figure.flow.map((s) => <li>{s.text}</li>)}</ol>
+            <ol id={`${slug}-flow`} class="wp-part__c wp-flow" role="list">{d.figure.flow.map((s) => <li><span>{s.text}</span></li>)}</ol>
           </div>
           <div class="wp-part wp-part--block">
             <h3 class="wp-part__h mono-label">{h.decisions}</h3>
@@ -365,7 +365,9 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
   .wp-list--result > li { color: var(--text); }
   .wp-list--result > li::before { border-color: var(--accent); }
 
-  /* The figure, step by step: numbered in mono (the counter is CSS, the list is an <ol>). */
+  /* Step by step (the figure's text equivalent): numbered in mono (the counter is CSS, the list is an <ol>). A step is
+     a grid of the number and its text, so the text sits in one <span>: bare text would make each run around a
+     compound's no-wrap span (the build's, scripts/lib/compounds.mjs) a grid item of its own. */
   .wp-flow { counter-reset: step; }
   .wp-flow > li {
     display: grid;
@@ -404,8 +406,9 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
   .wp-records > .adr:first-child { border-block-start: 0; padding-block-start: var(--sp-xs); }
   .wp-records > .adr:last-child { padding-block-end: 0; }
 
-  /* Stack: a list value (as the record's tools): a decorative '·' hangs before each item in a box two advances
-     wide, and the list clips its inline axis, so no line starts or ends with a separator. */
+  /* Stack: a list value (as the record's tools): a decorative '·' hangs before each item, at the start of a box two
+     advances wide. With the space before it (word-spacing widens it by the same two advances), the dot sits in the
+     middle of the gap: ' · '. The list clips its inline axis, so no line starts or ends with a separator. */
   .wp-stack {
     --sep: 2ch;
     margin: 0;
@@ -432,10 +435,9 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
     inset-inline-end: 100%;
     inline-size: var(--sep);
     color: var(--text-3);
-    text-align: center;
   }
 
-  /* ---- Also on the platform: a ruled ledger ---- */
+  /* ---- More of my work on the platform (#also): a ruled ledger ---- */
   .wp-ledger {
     display: grid;
     margin: 0;
@@ -455,7 +457,8 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
     text-wrap: pretty;
   }
 
-  /* ---- Links (as the case page) ---- */
+  /* ---- Links (as the case page). Below 1280 each URL takes its own line under its link, so the column of URLs is
+          even whatever their lengths; from 1280 every row fits on one line, the URL set right. ---- */
   .wp-links {
     display: grid;
     padding: 0;
@@ -464,9 +467,8 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
   }
   .wp-links__item {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: start;
     gap: var(--sp-3xs) var(--sp-m);
     padding-block: var(--sp-s);
     border-block-start: var(--hairline);
@@ -530,7 +532,9 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
       margin-block-start: var(--sp-xl);
       padding-inline-end: var(--gutter);
     }
-    .wp-sec__body--after { grid-row: 4; }
+    /* The same 48 px under the figure as the running head beside it (.wp-sec__run), so the head's folio sits on
+       the first part label (the generic .wp-sec__body margin above would set the body 16 px higher). */
+    .wp-sec__body--after { grid-row: 4; margin-block-start: var(--sp-xl); }
     .wp-run__name {
       margin-block-start: var(--sp-2xs);
       color: var(--text-3);
@@ -545,6 +549,19 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
     .wp-ledger__row:first-child,
     .wp-links__item:first-child { border-block-start: 0; padding-block-start: 0; }
     .wp-sec__body--after > .wp-part:first-child { border-block-start: 0; padding-block-start: 0; }
+  }
+  /* 1024-1279: the label column is about 190 px wide, where --step-2 set the longer titles in four ragged lines. A
+     step down keeps them to two or three. */
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .wp-sec__h2 { font-size: var(--step-1); line-height: 1.2; }
+  }
+  @media (min-width: 1280px) {
+    .wp-links__item {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+    }
   }
 
   /* Print (at most 6 A4 pages, docs/QA.md): the figure drawings, legends, Fig. W-0 (the platform paragraphs name the
@@ -583,9 +600,10 @@ const segmentsOf = (text: string) => text.split(/(?<=\/)/);
     .wp-stack { line-height: 1.5; }
 
     /* Ledger rows and decision records: the mono label floats at the start of its text's first line. */
-    .wp-ledger__row { display: block; padding-block: var(--sp-xs); }
-    /* The ledger is the page’s appendix: set a step smaller on paper. */
-    .wp-ledger__v { font-size: var(--step--1); line-height: 1.45; }
+    .wp-ledger__row { display: block; padding-block: var(--sp-2xs); }
+    /* The ledger is the page’s appendix: set a step smaller and a little tighter on paper (its 15 rows keep the page
+       to 6 A4 pages). */
+    .wp-ledger__v { font-size: var(--step--1); line-height: 1.4; }
     /* Its label no taller than one line of that text, so the second line runs under the label, not beside it. */
     .wp-ledger .wp-ledger__k { line-height: 1; padding-block-start: .3em; }
     .wp-ledger__k,

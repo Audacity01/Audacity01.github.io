@@ -123,9 +123,11 @@
   z-index: 1;
 }
 .case__link:focus-visible { outline: none; }
+/* The ring sits outside the row (as the briefs ledger's), clear of the index, the title and the summary, which start
+   at the row's own edge. 8 px fits inside the page margin at every width. */
 .case__link:focus-visible::after {
   outline: 2px solid var(--focus);
-  outline-offset: -2px;
+  outline-offset: var(--sp-2xs);
 }
 .case__card:focus-within .case__link { background-size: 100% 1px; }
 .case__card:focus-within .case__arrow { color: var(--text); }
@@ -211,6 +213,13 @@
 }
 .work__url { white-space: nowrap; }
 @media print {
+  /* On paper the block's h3 and list line up with the record's group headings ('Work', 'Education'), which keep the
+     screen's indent for the rail (experience-record.css: --rail-x 0 + --rail-gap; the rail itself doesn't print). */
   .work { margin-block-start: var(--sp-l); }
-  .work__title { margin-block-end: var(--sp-2xs); }
+  /* --sp-m: the record's --rail-gap from 640 px, the width of every paper size. */
+  .work__title {
+    margin-block-end: var(--sp-2xs);
+    padding-inline-start: var(--sp-m);
+  }
+  .work__print { padding-inline-start: calc(var(--sp-m) + 1.1em); }
 }
