@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
  * scripts/lib/publish-guard.mjs: nothing a push or a deploy publishes may carry an e-mail address other than the
- * allowed ones (docs/DEPLOY.md, "The commit identity"; DESIGN_SPEC.md §9.3). The site publishes one contact
- * address; git publishes more than the site: every commit's author and committer, every commit message, and every
- * version of every file in the history, all browsable on GitHub (the footer's build stamp links straight to them).
+ * allowed ones, or a commit message that credits an AI assistant as a co-author (docs/DEPLOY.md, "The commit
+ * identity"; DESIGN_SPEC.md §9.3, Appendix I). The site publishes one contact address; git publishes more than the
+ * site: every commit's author and committer, every commit message, and every version of every file in the history,
+ * all browsable on GitHub (the footer's build stamp links straight to them). GitHub also lists the author of every
+ * Co-Authored-By trailer on the default branch as a contributor of the repository, and the owner's rule is that
+ * only he appears there.
  *
  * Usage:  node scripts/lib/publish-guard.mjs [<rev>...] [--dir <path>]... [--no-identity]
  *
@@ -13,18 +16,24 @@
  *   --no-identity  skip the identity check of the next commit (the pre-push hook: nothing is committed then)
  *
  * Checks, for every commit reachable from the revs: its author and committer e-mail, every address in its message,
- * and every address in every text blob of its tree (each blob read once). Then the identity git will give the next
- * commit (`git var GIT_AUTHOR_IDENT` and `GIT_COMMITTER_IDENT`: deploy.sh's gh-pages commit).
+ * every AI attribution line in its message (attributionIn(): a Co-Authored-By line that names Claude or Anthropic,
+ * or the "Generated with Claude Code" footer), and every address in every text blob of its tree (each blob read
+ * once). Then the identity git will give the next commit (`git var GIT_AUTHOR_IDENT` and `GIT_COMMITTER_IDENT`:
+ * deploy.sh's gh-pages commit).
  *
- * Allowed: the site's contact address (profile.email, src/data/profile.ts), GitHub's noreply addresses
- * (<id>+<user>@users.noreply.github.com), the Co-Authored-By trailer's noreply@anthropic.com, addresses at the
- * domains reserved for examples (example.com, .org, .net; the .example, .test, .invalid and .localhost TLDs), and
- * any address in PUBLISH_ALLOWED_EMAILS (comma-separated). Matching ignores case. Binary blobs (a NUL byte in the first 8000
- * bytes, as git decides) are skipped. An address split across markup (the demo's <wbr>) is not seen: the data in
- * the tree is, and that is where every address of the site comes from.
+ * Allowed addresses: the site's contact address (profile.email, src/data/profile.ts), GitHub's noreply addresses
+ * (<id>+<user>@users.noreply.github.com), addresses at the domains reserved for examples (example.com, .org, .net;
+ * the .example, .test, .invalid and .localhost TLDs), and any address in PUBLISH_ALLOWED_EMAILS (comma-separated).
+ * Matching ignores case. Anthropic's noreply address is not allowed anywhere (it was, as the trailer's, until
+ * 2026-12-12); the only exception is the address at anthropic.com inside the old versions of three files that were
+ * published before that day (LEGACY_BLOBS, by blob id: they can't change without a history rewrite), so a new
+ * version of any file that names it is refused. Binary blobs (a NUL byte in the first 8000 bytes, as git decides)
+ * are skipped. An address split across markup (the demo's <wbr>) is not seen: the data in the tree is, and that is
+ * where every address of the site comes from.
  *
  * Exit 0: clean (one summary line). Exit 1: every finding, then what to do. Exit 2: setup error.
- * The findings never print a file's content, only the addresses, so the output may be pasted anywhere.
+ * The findings never print a file's content, only the addresses and the attribution lines of commit messages, so
+ * the output may be pasted anywhere.
  */
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -34,13 +43,45 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const NOREPLY = /^[A-Za-z0-9._%+-]+@users\.noreply\.github\.com$/i;
-/** Fixed allowances besides the contact address: the commit trailer of the AI pair programmer. */
-const FIXED = ['noreply@anthropic.com'];
 /** Domains reserved for documentation and tests (RFC 2606, RFC 6761): never anyone's mailbox. */
 const RESERVED = /(?:^|\.)example\.(?:com|net|org)$|\.(?:example|test|invalid|localhost)$/i;
+/** An address at Anthropic's domain: refused like any other, except inside LEGACY_BLOBS. */
+const ANTHROPIC = /@anthropic\.com$/i;
+/**
+ * The versions of docs/CONTRACTS.md, scripts/lib/publish-guard.mjs and tests/publish-guard.test.ts published before
+ * 2026-12-12, when the guard still allowed Anthropic's noreply address (as a commit trailer's). Each names that
+ * address; they stay in the published history, so the address at anthropic.com is tolerated inside these exact
+ * blobs, and nowhere else. Never add to this list: a new blob that names the address is a finding.
+ */
+const LEGACY_BLOBS = new Set([
+  '35b42260b9bd9f37de443966607bcfce0a90a0b6', '6f6cec937c1da6b604a8f65d610f1271d1603f4a', '6fdd0c4e202e29bab09c20dba0780440b22848f8',
+  '70815474f054ccf9c6eb81fc5a7e7e75a8a74bbe', '997ca7e953656add520d1ab0ad87ff6518816d10',   // docs/CONTRACTS.md
+  '120d9030661d5418796219e2068f5da0309551b5', '9e720d446a92edc3c07dda7b5f819f0ca957f02f',   // scripts/lib/publish-guard.mjs
+  '4d7f4b675815d047fa3621b7ba2099003ec1d008', '647888c56bf076c5f1cfc146dd0c4a106d1d5735',   // tests/publish-guard.test.ts
+]);
+/**
+ * AI attribution in a commit message, line by line: a Co-Authored-By trailer (any case, any spacing around the
+ * colon) whose name or address names Claude or Anthropic, and the "Generated with Claude Code" footer line (plain
+ * or as a Markdown link, after any symbol such as an emoji). Both are matched at the start of a line, so a sentence
+ * that only mentions them is not a finding. GitHub turns a co-author trailer into a listed contributor.
+ */
+const ATTRIBUTION = [
+  /^\s*co-authored-by\s*:.*\b(?:claude|anthropic)\b/i,
+  /^[^\p{L}\p{N}]*generated\s+with\s+\[?\s*claude\s+code\b/iu,
+];
 
 export function allowedSet(contact, extra = '') {
-  return new Set([contact, ...FIXED, ...extra.split(',')].map((a) => a.trim().toLowerCase()).filter(Boolean));
+  return new Set([contact, ...extra.split(',')].map((a) => a.trim().toLowerCase()).filter(Boolean));
+}
+
+/** The lines of a commit message that credit an AI assistant (see ATTRIBUTION), trimmed, in message order. */
+export function attributionIn(message) {
+  return String(message ?? '').split(/\r?\n/).filter((line) => ATTRIBUTION.some((re) => re.test(line))).map((line) => line.trim());
+}
+
+/** True when an address found in a blob is tolerated there: the address at anthropic.com in a LEGACY_BLOBS blob. */
+export function isLegacyMention(address, blobId) {
+  return LEGACY_BLOBS.has(blobId) && ANTHROPIC.test(address);
 }
 
 /** True when `address` may be published: an allowed one, a GitHub noreply one, or one at a reserved example domain. */
@@ -125,6 +166,9 @@ async function main(argv) {
     found.set(address, list);
   };
 
+  /** commit -> its AI attribution lines (attributionIn) */
+  const credited = new Map();
+
   // 1. Commit metadata and messages. %x00 separates the fields, %x01 the commits (a message may hold anything).
   const log = git(['log', '--format=%h%x00%ae%x00%ce%x00%B%x01', ...revs, '--']).toString();
   let commits = 0;
@@ -135,6 +179,8 @@ async function main(argv) {
     if (author && !isAllowed(author, allowed)) note(author, `author of ${sha}`);
     if (committer && !isAllowed(committer, allowed)) note(committer, `committer of ${sha}`);
     for (const a of disallowedIn(message ?? '', allowed)) note(a, `message of ${sha}`);
+    const lines = attributionIn(message);
+    if (lines.length) credited.set(sha, lines);
   }
 
   // 2. Every text blob of every commit's tree.
@@ -142,7 +188,9 @@ async function main(argv) {
   for (const blob of blobs(revs)) {
     if (isBinary(blob.data)) continue;
     scanned++;
-    for (const a of disallowedIn(blob.data.toString('utf8'), allowed)) note(a, `${blob.path} (blob ${blob.id.slice(0, 7)})`);
+    for (const a of disallowedIn(blob.data.toString('utf8'), allowed)) {
+      if (!isLegacyMention(a, blob.id)) note(a, `${blob.path} (blob ${blob.id.slice(0, 7)})`);
+    }
   }
 
   // 3. Directories (deploy.sh: dist/).
@@ -169,17 +217,25 @@ async function main(argv) {
   }
 
   const where = `${commits} commit(s), ${scanned} text blob(s)${dirs.length ? `, ${dirs.join(', ')}` : ''}`;
-  if (found.size === 0) {
-    console.log(`publish-guard: OK (${where}): no e-mail address but ${[...allowed].join(', ')}, GitHub noreply addresses and reserved example domains`);
+  if (found.size === 0 && credited.size === 0) {
+    console.log(`publish-guard: OK (${where}): no e-mail address but ${[...allowed].join(', ')}, GitHub noreply addresses and reserved example domains; no AI co-author line`);
     return 0;
   }
-  process.stderr.write(`publish-guard: refusing: ${found.size} e-mail address(es) that must not be published (${where}):\n`);
-  for (const [address, places] of found) process.stderr.write(`  ${address}\n    ${places.join('\n    ')}\n`);
+  if (found.size) {
+    process.stderr.write(`publish-guard: refusing: ${found.size} e-mail address(es) that must not be published (${where}):\n`);
+    for (const [address, places] of found) process.stderr.write(`  ${address}\n    ${places.join('\n    ')}\n`);
+  }
+  if (credited.size) {
+    process.stderr.write(`publish-guard: refusing: ${credited.size} commit message(s) credit an AI assistant (GitHub would list it as a contributor):\n`);
+    for (const [sha, lines] of credited) process.stderr.write(`  message of ${sha}\n    ${lines.join('\n    ')}\n`);
+  }
   process.stderr.write([
     'Fix (docs/DEPLOY.md, "The commit identity"):',
     '  - identity: git config user.email <the contact address, or <id>+Audacity01@users.noreply.github.com>',
+    '  - an unpushed commit message: reword it without the line (git commit --amend, or git rebase for older ones)',
     '  - history:  rewrite it before anything is pushed (an orphan squash of the current tree, or git filter-repo',
-    '              --mailmap / --replace-text), then delete local branches that still hold the old commits',
+    '              --mailmap / --replace-text / --message-callback), then delete local branches that still hold the',
+    '              old commits; a pushed commit needs the owner\'s decision (a force-push)',
     '  - anything else: remove the address from the file, commit, and check again',
     '',
   ].join('\n'));

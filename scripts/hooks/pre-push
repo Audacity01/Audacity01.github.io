@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/hooks/pre-push: runs scripts/lib/publish-guard.mjs on what a push would add, and stops the push when it
-# finds an e-mail address that must not be published (on a commit, or in any version of a file). Opt in once per
-# clone (docs/DEPLOY.md, "The commit identity"):
+# finds an e-mail address that must not be published (on a commit, or in any version of a file), or a commit message
+# that credits an AI assistant as a co-author. Opt in once per clone (docs/DEPLOY.md, "The commit identity"):
 #
 #   git config core.hooksPath scripts/hooks
 #

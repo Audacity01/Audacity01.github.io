@@ -9,9 +9,12 @@
 #      The one exception to passed: true is a stamp with passedExceptReview: true (verify --allow-unreviewed, every
 #      other step passed), accepted only with ALLOW_UNREVIEWED=1, with a loud warning that lists the unreviewed
 #      items; dirty, sha and distHash are checked exactly the same (scripts/lib/verify-stamp.mjs).
-#      Refuses when anything it would publish holds an e-mail address other than the allowed ones
+#      Refuses when anything it would publish holds an e-mail address other than the allowed ones, or when any
+#      commit message reachable from HEAD credits an AI assistant (a Co-Authored-By line naming Claude or Anthropic,
+#      or the "Generated with Claude Code" footer: GitHub would list it as a contributor)
 #      (scripts/lib/publish-guard.mjs: the author and committer of every commit reachable from HEAD, every commit
-#      message, every version of every file, dist/, and the identity of the gh-pages commit it is about to make).
+#      message, every version of every file, dist/, and the identity of the gh-pages commit it is about to make;
+#      that commit's own message is written below and never carries a trailer).
 #      Refuses when TERM_DENYLIST is set and scripts/lib/term-guard.mjs finds a private term (or a private reference
 #      tag) in the working tree, any commit message, any version of any file, or dist/; without TERM_DENYLIST only
 #      the built-in checks run, with a warning (docs/DEPLOY.md, "Private terms"). With TERM_DENYLIST set it also checks
@@ -92,10 +95,11 @@ SHORT_SHA="${HEAD_SHA:0:7}"
 [ -f dist/index.html ] || die "dist/ is missing: run npm run verify"
 
 # The repository is public and the footer links into its commits: any address but the allowed ones, on a commit or in
-# any version of a file, would be published with it (docs/DEPLOY.md, "The commit identity").
-say "checking what would be published for e-mail addresses (scripts/lib/publish-guard.mjs)"
+# any version of a file, would be published with it, and a co-author trailer that credits an AI assistant would list
+# it among the repository's contributors (docs/DEPLOY.md, "The commit identity").
+say "checking what would be published for e-mail addresses and AI co-author lines (scripts/lib/publish-guard.mjs)"
 node scripts/lib/publish-guard.mjs HEAD --dir dist \
-  || die "refusing to publish: an address listed above must not be published (docs/DEPLOY.md, \"The commit identity\")"
+  || die "refusing to publish: an address or an AI co-author line listed above must not be published (docs/DEPLOY.md, \"The commit identity\")"
 
 # Private terms (docs/DEPLOY.md, "Private terms"): the owner's list lives outside the repository and is named by
 # TERM_DENYLIST. When it is set the check is required; the script reports only file:line and a masked hint.
