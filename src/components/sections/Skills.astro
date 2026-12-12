@@ -24,7 +24,7 @@
  * table and the lists are each a block of their own inside it, so no single release lays out the whole section (the
  * table at desktop, the lists on phones). Not the aside: it is a subgrid on tablets, and containment would undo that.
  * Placeholders: each block's measured height at 412 and 1440 px; the table is hidden below 640, so its first value is
- * its tablet height, and the lists are hidden from 640.
+ * its tablet height, and the lists are hidden from 640 (re-measured 2026-12-12, with the DevKit refs and Trace button).
  *
  * Styles: ./skills.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
  */
@@ -43,7 +43,7 @@ const sampleRef = workItems()[0]?.index ?? '';
 const exploring = exploringTools().length > 0;
 ---
 
-<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3511, 2203]}>
+<SectionShell id="skills" module="skills" moduleLoad="visible" motion="skills" data-motion-requires="[data-matrix]" cv={[3511, 2234]}>
   <div class="skills grid">
     <a class="skills__skip mono-label" href={copy.skills.skipHref} data-print="hide">{copy.skills.skip}</a>
     <div class="skills__aside">
@@ -63,9 +63,9 @@ const exploring = exploringTools().length > 0;
           <span class="legend__text">{copy.skills.legend.refs}</span>
         </li>
       </ul>
-      <TraceControl class="skills__trace" {...cvAttrs([120, 145])} />
+      <TraceControl class="skills__trace" {...cvAttrs([120, 185])} />
     </div>
-    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1670, 1892])} />
+    <SkillsMatrix class="skills__matrix" dailyLabel={copy.skills.daily} {...cvAttrs([1718, 1922])} />
     <SkillsLists class="skills__lists" dailyLabel={copy.skills.daily} {...cvAttrs([3026, 3026])} />
   </div>
 </SectionShell>
