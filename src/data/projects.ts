@@ -130,7 +130,7 @@ export const codeProjects = [
     links: { repo: 'https://github.com/Audacity01/aspnetcore-mvc-blog' },
     cover: { motif: 'ledger' },
     // The Bicep template is built and linted in CI and has never been deployed (the README says so).
-    checks: ['CI', 'tests'], note: 'Bicep validated in CI, not deployed', version: 'v1.0.0', license: 'MIT', languages: ['C#'],
+    checks: ['CI', 'tests'], note: 'Azure template validated in CI, not deployed', version: 'v1.0.0', license: 'MIT', languages: ['C#'],
   },
   {
     slug: 'dotnet-toolbox', index: '04', name: 'DotnetToolbox', tier: 'brief',

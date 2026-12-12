@@ -616,8 +616,8 @@ describe('codeQuality() and codeProjects (/code/)', () => {
   test('what CI enforces, then the note, the release tag and the licence, in that order', () => {
     assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT' }), ['CI', 'tests', 'v1.0.0', 'MIT']);
     assert.deepEqual(
-      codeQuality({ checks: ['CI', 'tests'], note: 'Bicep validated in CI, not deployed', version: 'v1.0.0', license: 'MIT' }),
-      ['CI', 'tests', 'Bicep validated in CI, not deployed', 'v1.0.0', 'MIT'],
+      codeQuality({ checks: ['CI', 'tests'], note: 'Azure template validated in CI, not deployed', version: 'v1.0.0', license: 'MIT' }),
+      ['CI', 'tests', 'Azure template validated in CI, not deployed', 'v1.0.0', 'MIT'],
     );
     assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], license: 'MIT' }), ['CI', 'tests', 'MIT']);
   });

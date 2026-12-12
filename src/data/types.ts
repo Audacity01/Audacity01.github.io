@@ -108,7 +108,7 @@ export interface CodeProject extends Project {
   links: { repo: string };
   /** What CI enforces, in the quality line's order: 'CI' (a workflow on every push and pull request), 'tests'. */
   checks: readonly ('CI' | 'tests')[];
-  /** A fact the quality line adds after the checks, e.g. 'Bicep validated in CI, not deployed'. */
+  /** A fact the quality line adds after the checks, e.g. 'Azure template validated in CI, not deployed'. */
   note?: string;
   /** The latest GitHub release tag ('v1.0.0'); unset while the repository has no release. Also the JSON-LD version. */
   version?: string;
