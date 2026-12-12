@@ -108,8 +108,13 @@ if [ -n "${TERM_DENYLIST:-}" ]; then
   node scripts/lib/term-guard.mjs --denylist "$TERM_DENYLIST" --history --dist dist \
     || die "refusing to publish: the term check failed (see above; docs/DEPLOY.md, \"Private terms\")"
   # The owner's other public repositories, and every one the site links to: their commits are one click away.
+  # Anonymous GitHub API calls are limited to 60 an hour, and one pass over every branch of a dozen repositories takes
+  # more than half of them, so without GITHUB_TOKEN or GH_TOKEN the check borrows gh's token (deploy needs gh anyway). The
+  # requests stay read-only GETs: the token only raises the rate limit.
   say "checking the commit metadata of ${REPO%%/*}'s public repositories (term-guard --repos)"
-  if ! node scripts/lib/term-guard.mjs --denylist "$TERM_DENYLIST" --dist dist --repos "${REPO%%/*}"; then
+  repos_token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+  [ -n "$repos_token" ] || repos_token="$(gh auth token 2>/dev/null || true)"
+  if ! GH_TOKEN="$repos_token" node scripts/lib/term-guard.mjs --denylist "$TERM_DENYLIST" --dist dist --repos "${REPO%%/*}"; then
     if [ "${SKIP_LINKED_REPOS:-}" = "1" ]; then
       warn "SKIP_LINKED_REPOS=1: publishing although the linked-repositories check failed (see above; docs/DEPLOY.md, \"Linked repositories\")"
     else
