@@ -116,8 +116,8 @@ describe('numberWord()', () => {
 
 describe('deckText()', () => {
   test('resolves {count} to the number of projects in words', () => {
-    assert.equal(projects.length, 1);
-    assert.equal(deckText('{count} of them.'), 'One of them.');
+    assert.equal(projects.length, 2);
+    assert.equal(deckText('{count} of them.'), 'Two of them.');
   });
   test('the Projects deck names the flagship and the More on GitHub line, with no count', () => {
     const deck = nav.find((n) => n.id === 'projects')!.deck.text;
@@ -177,10 +177,10 @@ describe('traceSummary() and traceTargets()', () => {
 
 describe('Skills refs and Trace over workItems()', () => {
   test('refs are the published case studies, then the projects, that use a tool', () => {
-    // The briefs are collapsed into the More on GitHub line (held): they cite nothing.
-    assert.deepEqual(toolRefs('dotnet').map((i) => i.index), ['02.1', '02.2', '02.3', '04.1']);
+    // Only home projects cite: DevKit, the one brief (04.2). The repositories only on /code/ cite nothing.
+    assert.deepEqual(toolRefs('dotnet').map((i) => i.index), ['02.1', '02.2', '02.3', '04.1', '04.2']);
     assert.deepEqual(toolRefs('service-bus').map((i) => i.href), ['#work-care-plan', '#work-exactly-once']);
-    // A held project cites nothing: React and Python have no rendered project or case study today.
+    // React and Python have no home project or published case study today (the banquet tracker is on /code/ only).
     assert.deepEqual(toolRefs('react'), []);
     assert.deepEqual(languageRefs('python'), []);
     assert.deepEqual(toolRefs('avalonia').map((i) => i.href), ['#project-mousebridge']);
@@ -198,7 +198,7 @@ describe('Skills refs and Trace over workItems()', () => {
     assert.equal(refName(workItems().find((i) => i.slug === 'mousebridge')!), 'MouseBridge, project 04.1');
   });
   test('Trace: one button per published case study, then per project, in page order', () => {
-    assert.deepEqual(workItems().map((i) => i.short), ['Care plans', 'Idempotency', 'Backfill & rollback', 'MouseBridge']);
+    assert.deepEqual(workItems().map((i) => i.short), ['Care plans', 'Idempotency', 'Backfill & rollback', 'MouseBridge', 'DevKit']);
   });
   test('case-study refs point up from §03, project refs down', () => {
     for (const item of workItems()) assert.equal(anchorDirection('skills', item.href), item.kind === 'work' ? 'up' : 'down', item.slug);
@@ -378,7 +378,7 @@ describe('matrix()', () => {
   });
   test('refs are the case studies and projects that use each tool', () => {
     const dotnet = matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === 'dotnet')!;
-    assert.deepEqual(dotnet.refs.map((p) => p.index), ['02.1', '02.2', '02.3', '04.1']);
+    assert.deepEqual(dotnet.refs.map((p) => p.index), ['02.1', '02.2', '02.3', '04.1', '04.2']);
     const refs = (id: string) => matrix().rows.flatMap((r) => r.cells.flatMap((c) => c.tools)).find((t) => t.id === id)!.refs.map((p) => p.index);
     assert.deepEqual(refs('efcore'), ['02.1', '02.2']);
     assert.deepEqual(refs('sqlserver'), ['02.1', '02.2', '02.3']);

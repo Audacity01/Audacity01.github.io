@@ -19,9 +19,8 @@
  * level: 4 under the home ledger's h3, 3 under an h2 on /code/), `quality` (the quality line's items,
  * derive.codeQuality(); /code/ only).
  *
- * Styles: ./brief-row.css (and ./quality-line.css with a quality line). While no brief renders on the home page (the
- * briefs are collapsed into projects.ts `moreOnGitHub`) it is left out of the home page's deferred stylesheet: import
- * it again in styles/deferred/home.css with the first brief. /code/ imports it itself.
+ * Styles: ./brief-row.css (and ./quality-line.css with a quality line): in the home page's deferred stylesheet
+ * (styles/deferred/home.css) while a brief renders there (DevKit, 04.2); /code/ imports it itself.
  */
 import Icon from '../ui/Icon.astro';
 import Plate from './Plate.astro';

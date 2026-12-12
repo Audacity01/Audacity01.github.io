@@ -49,6 +49,8 @@
   text-wrap: pretty;
 }
 .projects__more .arrow-link { color: var(--text); }
+/* With a brief above it, the line's own hairline closes the ledger: no second rule under the last brief. */
+.projects .brief:last-child::after { content: none; }
 @media print {
   .projects__more {
     margin-block-start: var(--sp-2xs);

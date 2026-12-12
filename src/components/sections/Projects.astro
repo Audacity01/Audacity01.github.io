@@ -3,9 +3,10 @@
  * Projects.astro: §04 "Side projects" (docs/DESIGN_SPEC.md §6.5, Appendix H). Tiers come from src/data/projects.ts:
  * the feature spread (MouseBridge, with the EdgeCrossing demo), the spreads (none today: a spread's styles,
  * project-spread.css, are then left out of the deferred stylesheet; import it again in styles/deferred/home.css
- * before adding one), the briefs ledger (none today: brief-row.css is then left out of the deferred stylesheet
- * too), and last the More code line, projects.ts `moreOnGitHub`, the link to /code/ (the public repositories;
- * DESIGN_SPEC Appendix I), whose absolute URL prints after the project list. The deck comes from SectionShell.
+ * before adding one), the briefs ledger (one brief today, DevKit 04.2, restored within the byte budget: DESIGN_SPEC
+ * Appendix I, D11; without a brief, brief-row.css can leave the deferred stylesheet), and last the More code line,
+ * projects.ts `moreOnGitHub`, the link to /code/ (the public repositories), whose hairline closes the ledger and whose
+ * absolute URL prints after the project list. The deck comes from SectionShell.
  * The project-activate module root wraps the spreads and briefs, and renders only while one does.
  *
  * Screen tiers are data-print="hide"; the printed CV gets the plain list at the end instead (data-print="only":
@@ -17,7 +18,7 @@
  * Deferred rendering (src/lib/cv.ts, §8): the section, each spread and the briefs ledger are deferred blocks (the
  * feature spread defers its own header, figure and text), so the section is released in short tasks. Not each brief
  * row: a row's paint containment would clip its focus ring (drawn 16 px outside the row) until the release, and for
- * good without JS. Placeholders: measured heights at 412 and 1440 px.
+ * good without JS. Placeholders: measured heights at 412 and 1440 px (2026-12-12, with the DevKit brief).
  *
  * Styles: ./projects.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
  */
@@ -39,7 +40,7 @@ const briefs = all.filter((p) => p.tier === 'brief');
 const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? '';
 ---
 
-<SectionShell id="projects" motion="projects" cv={[2737, 2153]}>
+<SectionShell id="projects" motion="projects" cv={[3392, 2552]}>
   <div class="projects">
     {features.map((p) => <FeatureSpread project={p} />)}
 
@@ -48,7 +49,7 @@ const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? 
         {spreads.map((p, i) => <ProjectSpread project={p} mirror={i % 2 === 1} />)}
 
         {briefs.length > 0 && (
-          <div class="briefs grid" data-print="hide" {...cvAttrs([1049, 474])}>
+          <div class="briefs grid" data-print="hide" {...cvAttrs([559, 271])}>
             <h3 id="projects-briefs-title" class="briefs__title" data-reveal="lift">{copy.projects.briefsHeading}</h3>
             <ul class="briefs__list" role="list" aria-labelledby="projects-briefs-title" data-briefs>
               {briefs.map((p) => <BriefRow project={p} />)}

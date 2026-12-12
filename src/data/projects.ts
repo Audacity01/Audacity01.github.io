@@ -15,6 +15,27 @@ const inches = (d: { diagonalIn: number }) => `${d.diagonalIn}-\u2060inch`;
  * scripts/check-content.mjs lists them for the owner until he approves the wording and deletes the entry.
  * Every skills.ts tool that a project's what, summary or highlights names must be in its `uses` (check-content).
  */
+/**
+ * DevKit, featured on /code/ (codeProjects, 02) and, measured within the home page's budgets (DESIGN_SPEC Appendix I,
+ * D11), the home page's one brief (04.2, `projects`): one entry, so the two never drift apart.
+ */
+const devkit = {
+  slug: 'devkit', index: '02', name: 'DevKit', tier: 'spread',
+  what: 'One .NET command-\u2060line tool for JSON, CSV, Base64, checksums, URLs and a safe find-\u2060and-\u2060replace',
+  summary: 'I started it as six separate console apps in March and April 2026, and in December 2026 I consolidated them into one tested .NET 10 tool on System.CommandLine. Every command reads a file or standard input, writes standard output or a file, and shares the same help, validation and exit codes.',
+  highlights: [
+    'Safe by default: replace lists its matches until -\u2060-\u2060apply, keeps each file’s encoding, byte-\u2060order mark and line endings, and writes through a temporary file, so an interrupted run never truncates one.',
+    'Native AOT without reflection: JSON goes through a source-\u2060generated serializer context, the AOT analyzers fail the build on trimming problems, and CI publishes and runs a native binary on every push.',
+  ],
+  pendingApproval: ['what', 'summary', 'highlights'],
+  stack: ['.NET 10', 'Native AOT'],
+  uses: ['csharp', 'dotnet', 'xunit'],
+  links: { repo: 'https://github.com/Audacity01/devkit' },
+  cover: { motif: 'pipe' },
+  // Built as a NuGet tool package by CI, but not published to nuget.org: no package link, no NuGet claim.
+  checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT', languages: ['C#'],
+} as const satisfies CodeProject;
+
 export const projects = [
   {
     slug: 'mousebridge', index: '04.1', name: 'MouseBridge', tier: 'feature', status: 'shipped', year: '2026',
@@ -41,16 +62,18 @@ export const projects = [
       // 'Latest release' is NOT stored here: derive.projectFacts() appends it from caseStudies.mousebridge.releases[0].
     ],
   },
+  // The one brief (DESIGN_SPEC Appendix I, D11): DevKit, as on /code/, with its home index.
+  { ...devkit, index: '04.2', tier: 'brief' },
 ] as const satisfies readonly Project[];
 
 /**
- * The one line after the flagship (§04 on screen and on paper), in the place of the briefs: step 3 of the home page's
- * byte-budget cut order (DESIGN_SPEC Appendix H rb-16). It links /code/, the page of the public repositories
- * (`codeProjects` below; DESIGN_SPEC Appendix I), and paper prints that page's absolute URL. The label stays within
- * the 62 characters of the line it replaced, so the home page's bytes and its printed pages don't move.
+ * The last line of §04 (on screen and on paper), after the flagship and the DevKit brief: the line that replaced the
+ * briefs in the home page's byte-budget cut order (DESIGN_SPEC Appendix H rb-16) now links /code/, the page of the
+ * public repositories (`codeProjects` below; DESIGN_SPEC Appendix I), and paper prints that page's absolute URL. The
+ * label stays within the 62 characters of the line it replaced, and doesn't name DevKit again.
  */
 export const moreOnGitHub = {
-  label: 'More code: a full-\u2060stack app, a .NET tool, an Azure-\u2060ready blog.',
+  label: 'More code: a full-\u2060stack app, an Azure-\u2060ready blog and more.',
   href: '/code/',
 } as const;
 
@@ -96,22 +119,7 @@ export const codeProjects = [
     cover: { motif: 'bids' },
     checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT', languages: ['Python', 'JavaScript'],
   },
-  {
-    slug: 'devkit', index: '02', name: 'DevKit', tier: 'spread',
-    what: 'One .NET command-\u2060line tool for JSON, CSV, Base64, checksums, URLs and a safe find-\u2060and-\u2060replace',
-    summary: 'I started it as six separate console apps in March and April 2026, and in December 2026 I consolidated them into one tested .NET 10 tool on System.CommandLine. Every command reads a file or standard input, writes standard output or a file, and shares the same help, validation and exit codes.',
-    highlights: [
-      'Safe by default: replace lists its matches until -\u2060-\u2060apply, keeps each file’s encoding, byte-\u2060order mark and line endings, and writes through a temporary file, so an interrupted run never truncates one.',
-      'Native AOT without reflection: JSON goes through a source-\u2060generated serializer context, the AOT analyzers fail the build on trimming problems, and CI publishes and runs a native binary on every push.',
-    ],
-    pendingApproval: ['what', 'summary', 'highlights'],
-    stack: ['.NET 10', 'Native AOT'],
-    uses: ['csharp', 'dotnet', 'xunit'],
-    links: { repo: 'https://github.com/Audacity01/devkit' },
-    cover: { motif: 'pipe' },
-    // Built as a NuGet tool package by CI, but not published to nuget.org: no package link, no NuGet claim.
-    checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT', languages: ['C#'],
-  },
+  devkit,
   {
     slug: 'aspnetcore-mvc-blog', index: '03', name: 'ASP.NET Core MVC Blog', tier: 'brief',
     what: 'A tutorial-\u2060born blog I hardened and made ready for Azure, with a test for every security fix',
