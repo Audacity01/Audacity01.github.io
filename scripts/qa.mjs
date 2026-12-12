@@ -34,8 +34,11 @@
  *   seo        title, description, canonical (absent on 404), og:image 1200x630, JSON-LD (on a project's case page
  *              SoftwareApplication with softwareVersion == releases[0]; on /work/platform/ a TechArticle whose
  *              headline is the h1 and whose description is the meta description, naming no held case study), one
- *              h1, heading levels, no positive tabindex, robots.txt, sitemap-index.xml listing every case page and
- *              /work/platform/, noindex on 404
+ *              h1, heading levels, no positive tabindex, robots.txt, sitemap-index.xml listing every case page,
+ *              /work/platform/ and /code/, noindex on 404; on /code/ a CollectionPage (name = the h1, description =
+ *              the meta description, url = the canonical) whose ItemList holds one SoftwareSourceCode per repository
+ *              in src/data codeProjects (codeRepository, license, programmingLanguage, url = /code/#<slug>), and an
+ *              element #<slug> per repository (each repository's GitHub homepage points there)
  *   notfound   /does-not-exist/ and /a/b/c/ answer 404 with the 404 page, root-absolute assets, no motion bundle
  *   reduced    OS reduce and the Motion toggle: all content visible, no motion/Lenis chunk, no running animation,
  *              nothing moving on its own, scroll-behavior auto; on / (with clipboard permissions) the demo's static
@@ -66,13 +69,14 @@
  *              the main.ts backstop still sets fonts-ready with the head script's detection stubbed out
  *   transfer   §8 budgets: before-load transfer <= 135 KB (375x667 mobile UA, cold cache; the margin left is printed
  *              and recorded), HTML and inline CSS gzip, head inline JS, tier-1 JS, JS after a full scroll, font
- *              sizes, first-load images; the HTML of /work/platform/ <= 30 KB gzip
+ *              sizes, first-load images; the HTML of /work/platform/ and of /code/ <= 30 KB gzip each
  *   print      emulateMedia('print') at 1440 and 375 in both editions plus page.pdf(A4): no accent colour,
  *              external URLs printed, data-print contract, skills table, the project list (every project in
  *              src/data with its URL; a project whose link is withheld, with no repo or releases URL, prints
  *              without one), the case-study list (one line per published case study, with the URL of its section
  *              on /work/platform/ without its scheme), <= 3 pages; /work/platform/ in both editions at 1440 and 375: drawings,
- *              legends, Fig. W-0 and running heads not printed, captions and step lists printed, <= 6 pages; every
+ *              legends, Fig. W-0 and running heads not printed, captions and step lists printed, <= 6 pages;
+ *              /code/ in both editions at 1440 and 375: one printed entry per repository with its URL, <= 3 pages; every
  *              page's PDF names the owner, e-mail and URL (print colophon), has no overprinted text, no 'FIG.'
  *              caption split over two pages and no section head ([data-print="keep"]) at the foot of a page; on /
  *              the Skills caption (FIG. 03) shares its page with the table's first row (text lines read back from
@@ -151,9 +155,13 @@ const BUDGET = {
   /** /work/platform/ (DESIGN_SPEC Appendix H rw-4): its document, gzip -9 (inline CSS and the figure drawings in it),
    *  and its printed pages. */
   workHtml: 30_000, workPrintPages: 6,
+  /** /code/ (DESIGN_SPEC Appendix I): its document, gzip -9, and its printed pages (both editions, 1440 and 375). */
+  codeHtml: 30_000, codePrintPages: 3,
 };
 /** The client case studies' depth page (seo.WORK_PAGE_PATH; loadData() reads it from src/lib/seo.ts). */
 const WORK_PAGE = '/work/platform/';
+/** The public repositories' page (seo.CODE_PAGE_PATH; loadData() reads it from src/lib/seo.ts). */
+const CODE_PAGE = '/code/';
 /** figures: widths for /work/platform/ (the drawings show from 1024). */
 const FIGURE_WIDTHS = [375, 768, 1024, 1440];
 /** Tier-2 chunks (Vite names them after their entry modules). Reduced motion and the 404 page must request neither. */
@@ -680,6 +688,44 @@ function techArticle(label, d, nodes, data) {
   if (dated.length) fail(`${label} TechArticle carries dates (${dated.join(', ')}): client work is dated by year only, in the kicker`);
 }
 
+/**
+ * seo on /code/: its CollectionPage (seo.codePageLd()). name = the h1, description = the meta description, url = the
+ * canonical, joined to the WebSite node, no dates; mainEntity an ItemList with one SoftwareSourceCode per repository
+ * of src/data codeProjects, in order, each with its codeRepository, an SPDX licence URL, its languages and
+ * url = /code/#<slug>; and the page has an element with each slug as its id (the GitHub homepage of each repository).
+ */
+function codeCollection(label, d, nodes, data) {
+  const plain = (t) => String(t ?? '').replace(/[\u2060\u00AD]/g, '').replace(/\s+/g, ' ').trim();
+  const page = nodes.find((n) => [n['@type']].flat().includes('CollectionPage'));
+  if (!page) { fail(`${label} JSON-LD has no CollectionPage node`); return; }
+  if (plain(page.name) !== plain(d.h1[0])) fail(`${label} CollectionPage.name "${page.name}" is not the h1 "${plain(d.h1[0])}"`);
+  if (plain(page.description) !== plain(d.description)) fail(`${label} CollectionPage.description is not the meta description`);
+  const canonical = d.canonicals[0] ? new URL(d.canonicals[0], BASE).href : null;
+  const url = `${SITE_ORIGIN}${data?.code.path ?? CODE_PAGE}`;
+  if (page.url !== url || (canonical && page.url !== canonical)) fail(`${label} CollectionPage.url ${page.url} is not the canonical URL`);
+  if (page.isPartOf?.['@id'] !== `${SITE_ORIGIN}/#website`) fail(`${label} CollectionPage.isPartOf is not the WebSite node`);
+  if (Object.keys(page).some((k) => /date/i.test(k))) fail(`${label} CollectionPage carries dates`);
+  const list = page.mainEntity;
+  if (list?.['@type'] !== 'ItemList' || !Array.isArray(list.itemListElement)) { fail(`${label} CollectionPage.mainEntity is not an ItemList`); return; }
+  const items = list.itemListElement.map((e) => e?.item ?? {});
+  if (list.numberOfItems !== items.length) fail(`${label} ItemList.numberOfItems ${list.numberOfItems} != its ${items.length} items`);
+  const repos = data?.code.repos ?? null;
+  if (repos && items.length !== repos.length) fail(`${label} ItemList has ${items.length} items for ${repos.length} repositories in src/data codeProjects`);
+  items.forEach((item, i) => {
+    const at = `${label} ItemList item ${i + 1}`;
+    if (item['@type'] !== 'SoftwareSourceCode') fail(`${at} is a ${item['@type']}, not a SoftwareSourceCode`);
+    if (!/^https:\/\/github\.com\/Audacity01\/[\w.-]+$/.test(String(item.codeRepository ?? ''))) fail(`${at} codeRepository "${item.codeRepository}" is not a repository of Audacity01`);
+    if (!/^https:\/\/spdx\.org\/licenses\/[\w.-]+\.html$/.test(String(item.license ?? ''))) fail(`${at} license "${item.license}" is not an SPDX licence URL`);
+    if (![item.programmingLanguage].flat().filter(Boolean).length) fail(`${at} has no programmingLanguage`);
+    const repo = repos?.[i];
+    if (repo) {
+      if (item.codeRepository !== repo.repo) fail(`${at} codeRepository ${item.codeRepository} is not ${repo.repo}`);
+      if (item.url !== `${url}#${repo.slug}`) fail(`${at} url ${item.url} is not ${url}#${repo.slug}`);
+      if (!d.ids.includes(repo.slug)) fail(`${label} no element #${repo.slug} (the GitHub homepage of ${repo.repo} points there)`);
+    }
+  });
+}
+
 // ---------- Shared crawl (links, seo, notfound) ----------
 let crawlCache = null;
 async function crawlPages(browser, pages) {
@@ -735,7 +781,7 @@ async function crawlOne(page, path) {
  */
 async function loadData() {
   try {
-    const [{ projects }, { caseStudies }, { profile }, { workCases }, derive, seo] = await Promise.all([
+    const [{ projects, codeProjects }, { caseStudies }, { profile }, { workCases }, derive, seo] = await Promise.all([
       import(new URL('../src/data/projects.ts', import.meta.url).href),
       import(new URL('../src/data/case-studies/index.ts', import.meta.url).href),
       import(new URL('../src/data/profile.ts', import.meta.url).href),
@@ -754,7 +800,12 @@ async function loadData() {
       published: derive.publishedCases().map((c) => ({ slug: c.slug, index: c.index, title: plain(c.title.text) })),
       held: workCases.filter((c) => c.hold).map((c) => ({ slug: c.slug, names: [plain(c.name), plain(c.short)] })),
     };
-    return { projects, caseStudies, casePaths, profile, work };
+    // The public repositories (projects.ts codeProjects) on /code/: one card, anchor and print entry each.
+    const code = {
+      path: seo.CODE_PAGE_PATH,
+      repos: codeProjects.map((p) => ({ slug: p.slug, name: p.name, repo: p.links.repo, license: p.license, languages: [...p.languages] })),
+    };
+    return { projects, caseStudies, casePaths, profile, work, code };
   } catch (e) {
     note(`src/data could not be imported (${firstLine(e)}); data-based checks fall back to the page`);
     return null;
@@ -1149,6 +1200,7 @@ const CHECKS = {
         const types = nodes.map((n) => n['@type']).flat().filter(Boolean);
         if (path === '/') for (const t of ['Person', 'WebSite']) if (!types.includes(t)) fail(`${label} JSON-LD has no ${t} node`);
         const workPath = data?.work.path ?? WORK_PAGE;
+        if (path === (data?.code.path ?? CODE_PAGE)) codeCollection(label, d, nodes, data);
         if (path === workPath) techArticle(label, d, nodes, data);
         else if (path.startsWith('/work/')) {
           // A project's case page (src/data/case-studies): its software, at its latest release.
@@ -1189,6 +1241,8 @@ const CHECKS = {
       for (const p of data?.casePaths ?? []) if (!listed.includes(p)) fail(`[seo] the sitemap does not list the case study ${p}`);
       const workPath = data?.work.path ?? WORK_PAGE;
       if (!listed.includes(workPath)) fail(`[seo] the sitemap does not list the client case studies' page ${workPath}`);
+      const codePath = data?.code.path ?? CODE_PAGE;
+      if (!listed.includes(codePath)) fail(`[seo] the sitemap does not list the public repositories' page ${codePath}`);
       if (listed.some((p) => /404/.test(p))) fail(`[seo] the sitemap lists a 404 page: ${listed.filter((p) => /404/.test(p)).join(', ')}`);
     } finally {
       await ctx.close();
@@ -1969,6 +2023,19 @@ const CHECKS = {
           if (workGz > BUDGET.workHtml) fail(`${label} HTML ${workPath} is ${kb(workGz)} gzip (budget ${kb(BUDGET.workHtml)})`);
           if (workCss > BUDGET.inlineCss) fail(`${label} inline CSS of ${workPath} is ${kb(workCss)} gzip (budget ${kb(BUDGET.inlineCss)})`);
         }
+        // The public repositories' page: its own document budget (DESIGN_SPEC Appendix I).
+        const codePath = site?.code.path ?? CODE_PAGE;
+        const code = await ctx.request.get(urlOf(codePath));
+        if (code.status() !== 200) fail(`${label} ${codePath} answered ${code.status()}`);
+        else {
+          const codeHtml = await code.text();
+          const codeGz = gz(Buffer.from(codeHtml));
+          const codeCss = gz(Buffer.from([...codeHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n')));
+          data.code = { path: codePath, htmlGzip: codeGz, inlineCssGzip: codeCss, budget: BUDGET.codeHtml };
+          console.log(`  ${codePath}: HTML ${kb(codeGz)} gzip (budget ${kb(BUDGET.codeHtml)}), inline CSS ${kb(codeCss)} gzip`);
+          if (codeGz > BUDGET.codeHtml) fail(`${label} HTML ${codePath} is ${kb(codeGz)} gzip (budget ${kb(BUDGET.codeHtml)})`);
+          if (codeCss > BUDGET.inlineCss) fail(`${label} inline CSS of ${codePath} is ${kb(codeCss)} gzip (budget ${kb(BUDGET.inlineCss)})`);
+        }
       } catch (e) {
         fail(`${label} ${firstLine(e)}`);
       } finally {
@@ -2112,8 +2179,59 @@ const CHECKS = {
         }
       }
     }
+    // The public repositories' page: both editions, 1440 and 375 (DESIGN_SPEC Appendix I): one printed entry per
+    // repository, each with its URL as text, on at most 3 A4 pages.
+    const codePath = data?.code.path ?? CODE_PAGE;
+    if (pages.includes(codePath)) {
+      for (const edition of EDITIONS) {
+        const label = `[print ${edition} ${codePath}]`;
+        const { ctx, page, bucket } = await open(browser, { width: 1440, edition, touch: false });
+        try {
+          await page.goto(urlOf(codePath), { waitUntil: 'networkidle' });
+          await motionSettled(page, 10000);
+          const palette = await page.evaluate(inPagePalette);
+          await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+          await page.emulateMedia({ media: 'print' });
+          for (const width of [1440, 375]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.waitForTimeout(300);
+            const at = `${label} ${width}:`;
+            const many = (what, items) => {
+              if (items.length) fail(`${at} ${what} (${items.length}): ${items.slice(0, 8).join('; ')}${items.length > 8 ? '; ...' : ''}`);
+            };
+            const a = await page.evaluate(printAudit, { palette, projects: null, cases: null });
+            many('accent colour in print', a.accent);
+            many('external links printed without their URL', a.links);
+            many('[data-print="hide"] still printed', a.hideShown);
+            many('[data-print="show"] not printed', a.showHidden);
+            many('[data-print="only"] not printed', a.onlyHidden);
+            const printed = await page.evaluate(() => [...document.querySelectorAll('.code-print > li')]
+              .filter((li) => getComputedStyle(li).display !== 'none').map((li) => li.textContent.replace(/\s+/g, ' ')));
+            const repos = data?.code.repos ?? [];
+            if (repos.length && printed.length !== repos.length) fail(`${at} ${printed.length} printed entr(ies) for ${repos.length} repositories in src/data codeProjects`);
+            many('repositories printed without their URL', repos.filter((r) => !printed.some((t) => t.includes(r.repo))).map((r) => r.slug));
+            const figs = await page.evaluate(inPageFigCaptions);
+            const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
+            const file = `print-${slugOf(codePath)}-${edition}-${width}.pdf`;
+            writeFileSync(join(OUT, file), pdf);
+            const count = countPdfPages(pdf);
+            console.log(`  ${codePath} ${edition} ${width}: PDF ${count} page(s) -> qa/${file}`);
+            ((groupData().codePdf ??= {})[edition] ??= {})[width] = count;
+            if (count > BUDGET.codePrintPages) fail(`${at} ${count} A4 pages (max ${BUDGET.codePrintPages})`);
+            printedPdf(at, pdf, codePath, data, figs);
+          }
+          await page.emulateMedia({ media: null });
+          await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+          judge(bucket, label);
+        } catch (e) {
+          fail(`${label} ${firstLine(e)}`);
+        } finally {
+          await ctx.close();
+        }
+      }
+    }
     // Every other page prints too (Ink, as a visitor would): colophon and no overprinted text.
-    for (const path of pages.filter((p) => p !== '/' && p !== workPath)) {
+    for (const path of pages.filter((p) => p !== '/' && p !== workPath && p !== codePath)) {
       const label = `[print ink ${path}]`;
       const { ctx, page, bucket } = await open(browser, { width: 1440, touch: false });
       try {

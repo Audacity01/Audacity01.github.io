@@ -3,7 +3,7 @@
  * scripts/lighthouse.mjs: Lighthouse budget gate (docs/DESIGN_SPEC.md §8, §9.1, §9.2 step 6; docs/QA.md).
  *
  * Usage (against a running server):
- *   node scripts/lighthouse.mjs [baseUrl] [--runs=3] [--pages=/,/work/mousebridge/,/work/platform/] [--no-desktop]
+ *   node scripts/lighthouse.mjs [baseUrl] [--runs=3] [--pages=/,/work/mousebridge/,/work/platform/,/code/] [--no-desktop]
  *
  * Per page: `--runs` mobile runs (Lighthouse defaults: mobile emulation, simulated slow 4G) and one desktop run
  * (`--preset=desktop`), with `npx -y lighthouse@13.7.0` (pinned, not installed) and CHROME_PATH defaulting to the
@@ -16,8 +16,9 @@
  *            passes with a printed note (single-run noise); below 98 fails. CLS <= 0.01 (unchanged).
  *   home     total-byte-weight (mobile median, numericValue) <= 195 KB: the "settled after idle" transfer, which
  *            includes the idle-loaded tier 2 because Lighthouse waits for network quiet. KB = 1000 bytes.
- * The case pages (the project's, /work/mousebridge/, and the client case studies', /work/platform/) are held to the
- * same thresholds (§6.11, DESIGN_SPEC Appendix H rw-4); their byte weight is reported, not asserted. Every run's raw
+ * The case pages (the project's, /work/mousebridge/, and the client case studies', /work/platform/) and the public
+ * repositories' page, /code/, are held to the same thresholds (§6.11, DESIGN_SPEC Appendix H rw-4, Appendix I);
+ * their byte weight is reported, not asserted. Every run's raw
  * numbers are printed (and kept in qa/lighthouse.json), not only the medians.
  *
  * Host speed: Lighthouse's simulated throttling multiplies the host's own task times by a fixed 4x CPU slowdown,
@@ -36,7 +37,7 @@ import { join } from 'node:path';
 const LIGHTHOUSE = 'lighthouse@13.7.0';
 const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
-  console.log('node scripts/lighthouse.mjs [baseUrl] [--runs=3] [--pages=/,/work/mousebridge/,/work/platform/] [--no-desktop]');
+  console.log('node scripts/lighthouse.mjs [baseUrl] [--runs=3] [--pages=/,/work/mousebridge/,/work/platform/,/code/] [--no-desktop]');
   process.exit(0);
 }
 const opt = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -44,7 +45,7 @@ const BASE = (args.find((a) => /^https?:\/\//.test(a)) ?? 'http://localhost:4321
 const RUNS = Math.max(1, Number(opt('runs') ?? 3) || 3);
 // Git Bash rewrites arguments that start with '/' into Windows paths ("/" -> "C:/Program Files/Git/") unless
 // MSYS_NO_PATHCONV=1 is set; undo that so `--pages=/,/work/mousebridge/` works either way.
-const PAGES = (opt('pages') ?? '/,/work/mousebridge/,/work/platform/').split(',')
+const PAGES = (opt('pages') ?? '/,/work/mousebridge/,/work/platform/,/code/').split(',')
   .map((p) => p.trim().replace(/^[A-Za-z]:[\\/](?:Program Files[\\/])?Git(?=[\\/])/i, '').replace(/\\/g, '/'))
   .filter(Boolean)
   .map((p) => (p.startsWith('/') ? p : `/${p}`));

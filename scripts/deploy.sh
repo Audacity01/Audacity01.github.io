@@ -324,6 +324,7 @@ expect 200 "sitemap-index.xml"
 expect 200 "robots.txt"
 expect 200 "og.png"
 expect 200 "work/mousebridge/"
+expect 200 "code/"
 [ "$FAILED" = "0" ] || die "live status checks failed (the site IS deployed: fix and redeploy)"
 
 if [ "${SKIP_LIVE_QA:-}" = "1" ]; then
