@@ -1,0 +1,62 @@
+# CI: verification only (docs/DEPLOY.md, "CI"). It never deploys: the site is published from a local machine by
+# `npm run verify` and `bash scripts/deploy.sh`, which hold the release gates (QA matrix, Lighthouse, the private term
+# list, the verify stamp). This job checks that every push and pull request to main builds from a clean checkout:
+# the content rules, the unit tests, `astro check` and `astro build`, and that the committed generated files
+# (font subsets, metrics, fallback faces) match what the build regenerates. It uploads nothing.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Content, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # TERM_DENYLIST is deliberately unset: the owner's private term list never leaves his machine, so the term
+      # check runs its built-in rules only and says so (docs/DEPLOY.md, "Private terms").
+      - name: Content rules
+        run: npm run content:check
+
+      - name: Unit tests
+        run: npm test
+
+      # `npm run build` is the build as designed: fonts and content:check (prebuild), then astro check and astro
+      # build. The fonts step only writes when something changed, so the next step fails if a commit left the
+      # generated font files out of date instead of letting CI regenerate them silently.
+      - name: Build (astro check, astro build)
+        run: npm run build
+
+      - name: Generated files are committed and current
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::the build changed tracked files (run npm run fonts locally and commit the result)"
+            exit 1
+          fi
