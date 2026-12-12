@@ -1,6 +1,6 @@
 /**
- * ledger (Expense Tracker; docs/DESIGN_SPEC.md §6.5.5): a ruled ledger page with blank entry and value bars (no
- * figures) beside a seeded category treemap. The smallest category is the plate's accent.
+ * ledger (the ASP.NET Core MVC Blog on /code/; docs/DESIGN_SPEC.md §6.5.5): a ruled ledger page with blank entry and
+ * value bars (no figures) beside a seeded category treemap. The smallest category is the plate's accent.
  * One-shot: the treemap rebalances to a second seeded split (transform only, 800 ms) and rests there.
  */
 import { n, xy, type El, type Motif } from '../frame.ts';

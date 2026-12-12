@@ -1,6 +1,6 @@
 /**
- * pipe (cli-tools-dotnet; docs/DESIGN_SPEC.md §6.5.5): a large `>_` prompt in Mona Sans wdth 75, `{ }` braces
- * flowing through a pipe into a column grid. The pipe is the plate's accent.
+ * pipe (DevKit; docs/DESIGN_SPEC.md §6.5.5): a large `>_` prompt in Mona Sans wdth 75, `{ }` braces flowing through
+ * a pipe into a column grid. The pipe is the plate's accent.
  * One-shot: the caret blinks three times (no typing) and the exit arrow edge-crosses.
  */
 import { n, xy, type El, type Motif } from '../frame.ts';
