@@ -1,0 +1,30 @@
+/* QualityLine.astro styles, imported by /code/ (src/pages/code.astro). A mono list value: a decorative '·' hangs
+   before each item, at the start of a box two advances wide; with the space before it (word-spacing widens it by the
+   same two advances) the dot sits in the middle of the gap, ' · '. The list clips its inline axis, so no line starts
+   or ends with a separator, and an item moves to the next line whole. */
+.quality {
+  --sep: 2ch;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  list-style: none;
+  word-spacing: var(--sep);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: 1.6;
+}
+.quality__item {
+  position: relative;
+  display: inline-block;
+  max-inline-size: 100%;
+  word-spacing: normal;
+}
+.quality__item::before {
+  content: '·';
+  content: '·' / '';
+  position: absolute;
+  inset-inline-end: 100%;
+  inline-size: var(--sep);
+  color: var(--text-3);
+}

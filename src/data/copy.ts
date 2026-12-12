@@ -183,4 +183,16 @@ export const copy = {
       contributed: 'Contributed to', none: 'No mark: the platform’s, or another system',
     },
   },
+  /**
+   * /code/, the public repositories (src/pages/code.astro; its h1, lead and meta description are projects.ts
+   * `codePage`). `headings` are the two h2s; `quality` names each repository's quality line (CI · tests · release ·
+   * licence) for screen readers; `printHeading` heads the printed list.
+   */
+  codePage: {
+    kicker: 'Code · Public repositories',
+    headings: { featured: 'Featured', also: 'Also on GitHub' },
+    quality: 'Quality',
+    printHeading: 'Repositories',
+    back: 'Back to Side projects', backHref: '/#projects',
+  },
 } as const;

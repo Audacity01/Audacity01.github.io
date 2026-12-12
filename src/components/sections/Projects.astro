@@ -3,9 +3,9 @@
  * Projects.astro: §04 "Side projects" (docs/DESIGN_SPEC.md §6.5, Appendix H). Tiers come from src/data/projects.ts:
  * the feature spread (MouseBridge, with the EdgeCrossing demo), the spreads (none today: a spread's styles,
  * project-spread.css, are then left out of the deferred stylesheet; import it again in styles/deferred/home.css
- * before adding one) and the briefs ledger (none today: the briefs are collapsed into the More on GitHub line,
- * projects.ts `moreOnGitHub`, which shows while no brief renders; brief-row.css is then left out of the deferred
- * stylesheet too). The deck comes from SectionShell.
+ * before adding one), the briefs ledger (none today: brief-row.css is then left out of the deferred stylesheet
+ * too), and last the More code line, projects.ts `moreOnGitHub`, the link to /code/ (the public repositories;
+ * DESIGN_SPEC Appendix I), whose absolute URL prints after the project list. The deck comes from SectionShell.
  * The project-activate module root wraps the spreads and briefs, and renders only while one does.
  *
  * Screen tiers are data-print="hide"; the printed CV gets the plain list at the end instead (data-print="only":
@@ -30,6 +30,7 @@ import { cvAttrs } from '../../lib/cv';
 import { copy } from '../../data/copy';
 import { moreOnGitHub, projects } from '../../data/projects';
 import type { Project } from '../../data/types';
+import { absoluteUrl } from '../../lib/seo';
 
 const all: readonly Project[] = projects;
 const features = all.filter((p) => p.tier === 'feature');
@@ -61,10 +62,8 @@ const url = (p: Project) => p.links.repo ?? p.links.releases ?? p.links.live ?? 
       {all.map((p) => <li>{p.index} {p.name}: {p.what} ({p.stack.join(' · ')}){url(p) && <> <span class="projects__url">{url(p)}</span></>}</li>)}
     </ul>
 
-    {briefs.length === 0 && (
-      <p class="projects__more">
-        <ArrowLink href={moreOnGitHub.href} label={moreOnGitHub.label} direction="external" dest={moreOnGitHub.dest} data-print-url={moreOnGitHub.href} />
-      </p>
-    )}
+    <p class="projects__more">
+      <ArrowLink href={moreOnGitHub.href} label={moreOnGitHub.label} direction="right" data-print-url={absoluteUrl(moreOnGitHub.href)} />
+    </p>
   </div>
 </SectionShell>

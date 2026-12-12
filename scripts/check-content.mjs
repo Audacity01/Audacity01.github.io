@@ -14,7 +14,14 @@
  * Client work (src/data/work.ts, src/data/work-page.ts; DESIGN_SPEC Appendix H): case-study slugs and indexes are
  * unique across case studies and projects, every published case has its section on /work/platform/, the page's
  * description names no held case, held cases and held projects are listed for the owner, and the figure specs keep
- * their basic rules (one-word ids, known edge ends, one valid accent, no digits in a label). Last, the private term
+ * their basic rules (one-word ids, known edge ends, one valid accent, no digits in a label).
+ *
+ * The public repositories on /code/ (projects.ts codeProjects; DESIGN_SPEC Appendix I): their pendingApproval items
+ * are listed like the projects', and the build fails on a code project without its repository link (or with a link
+ * held back: /code/ links only public repositories), whose slug is not its repository's name (the anchor each GitHub
+ * homepage points to), a slug or index used twice, a tier other than spread or brief, a release tag that is not
+ * v<semver>, no language, an unknown tool, a tool its copy names but its uses lack, or a home project of the same slug
+ * that links another repository. Last, the private term
  * check (scripts/lib/term-guard.mjs, docs/DEPLOY.md "Private terms") runs on the working tree: its built-in checks
  * always, the owner's term list too when TERM_DENYLIST names one.
  */
@@ -30,7 +37,7 @@ const yellow = (s) => (color ? `\x1b[33m${s}\x1b[0m` : s);
 const red = (s) => (color ? `\x1b[31m${s}\x1b[0m` : s);
 
 const load = async (file) => import(pathToFileURL(join(DATA, file)).href);
-const [{ profile }, { site, nav }, { tools }, { projects, heldProjects }, { timeline }, { caseStudies }, { workCases }, { workPage }] = await Promise.all(
+const [{ profile }, { site, nav }, { tools }, { projects, heldProjects, codeProjects }, { timeline }, { caseStudies }, { workCases }, { workPage }] = await Promise.all(
   ['profile.ts', 'site.ts', 'skills.ts', 'projects.ts', 'experience.ts', 'case-studies/index.ts', 'work.ts', 'work-page.ts'].map(load),
 );
 
@@ -80,6 +87,12 @@ for (const p of projects) {
   if (p.linkWithheld) warnings.push(['owner', `projects.ts "${p.slug}" links`, p.linkWithheld]);
 }
 for (const p of heldProjects ?? []) warnings.push(['owner', `projects.ts heldProjects "${p.slug}"`, p.linkWithheld ?? 'held back: not rendered']);
+for (const p of codeProjects) {
+  for (const field of p.pendingApproval ?? []) {
+    const value = Array.isArray(p[field]) ? p[field].join(' | ') : p[field];
+    warnings.push(['approve', `projects.ts codeProjects "${p.slug}" ${field}`, `derived, owner to approve: ${value}`]);
+  }
+}
 for (const c of workCases) if (c.hold) warnings.push(['owner', `work.ts "${c.slug}" hold`, c.hold]);
 if (!workPage.reviewed) warnings.push(['review', 'work-page.ts', 'reviewed: false (owner to check every line and set reviewed: true; npm run verify fails until then)']);
 if (!profile.photo) warnings.push(['info', 'profile.ts photo', 'not set: About shows the monogram plate']);
@@ -192,6 +205,38 @@ for (const p of projects) {
   }
 }
 
+// The public repositories on /code/ (codeProjects): a public repository link each, named by the slug.
+{
+  const REPO = 'https://github.com/Audacity01/';
+  const seenSlug = new Set();
+  const seenIndex = new Set();
+  for (const p of codeProjects) {
+    const where = `projects.ts codeProjects "${p.slug}"`;
+    if (seenSlug.has(p.slug)) errors.push(`${where}: the slug is used twice.`);
+    if (seenIndex.has(p.index)) errors.push(`${where}: index "${p.index}" is used twice.`);
+    seenSlug.add(p.slug);
+    seenIndex.add(p.index);
+    if (p.tier !== 'spread' && p.tier !== 'brief') errors.push(`${where}: tier "${p.tier}" (spread = featured, brief = a row).`);
+    if (p.linkWithheld) errors.push(`${where}: linkWithheld: /code/ lists public repositories only; leave a repository off until it is public.`);
+    if (p.links.repo !== `${REPO}${p.slug}`) errors.push(`${where}: links.repo "${p.links.repo}" is not ${REPO}${p.slug} (the slug is the repository's name: /code/#<slug> is its GitHub homepage).`);
+    if (p.version !== undefined && !SEMVER_TAG.test(p.version)) errors.push(`${where}: version "${p.version}" is not a v<semver> release tag.`);
+    if (!p.languages?.length) errors.push(`${where}: languages is empty (the JSON-LD programmingLanguage).`);
+    if (!p.checks?.length) errors.push(`${where}: checks is empty (the quality line starts with what CI enforces).`);
+    for (const id of p.uses) if (!toolIds.has(id)) errors.push(`${where}: uses unknown tool "${id}" (src/data/skills.ts).`);
+    for (const field of p.pendingApproval ?? []) {
+      if (!p[field]) errors.push(`${where}: pendingApproval lists "${field}", but the project has no ${field}.`);
+    }
+    for (const [field, texts] of [['what', [p.what]], ['summary', [p.summary ?? '']], ['highlights', p.highlights ?? []]]) {
+      for (const [id, label] of texts.flatMap((text) => [...toolsNamed(text)])) {
+        if (!p.uses.includes(id)) errors.push(`${where}: ${field} names ${label}, but uses lacks "${id}".`);
+      }
+    }
+    // A home project of the same slug is the same repository (the home brief of a repository /code/ features).
+    const home = projects.find((h) => h.slug === p.slug);
+    if (home && home.links.repo !== p.links.repo) errors.push(`${where}: the home project "${p.slug}" links another repository (${home.links.repo ?? 'none'}).`);
+  }
+}
+
 for (const n of nav) {
   for (const [token] of n.deck.text.matchAll(/\{[^}]*\}/g)) {
     if (token !== '{count}') errors.push(`site.ts nav "${n.id}" deck: unknown token ${token} (only {count} is resolved).`);
@@ -222,7 +267,7 @@ const PLAIN = new Set([site.title, site.description, site.ogImageAlt, profile.ro
 const ID_KEYS = new Set(['id', 'slug', 'href', 'url', 'src', 'image', 'downloadUrl', 'handle', 'uses', 'icon', 'stripStack']);
 /** Head-only values (JSON-LD and meta tags), never rendered as page text: no joiners there. */
 const HEAD_ONLY = new Set(['knowsAbout', 'metaDescription']);
-const IDS = new Set([...tools.map((t) => t.id), ...projects.map((p) => p.slug), ...(heldProjects ?? []).map((p) => p.slug), ...workCases.map((c) => c.slug), ...Object.keys(caseStudies), ...timeline.map((e) => e.id)]);
+const IDS = new Set([...tools.map((t) => t.id), ...projects.map((p) => p.slug), ...(heldProjects ?? []).map((p) => p.slug), ...codeProjects.map((p) => p.slug), ...workCases.map((c) => c.slug), ...Object.keys(caseStudies), ...timeline.map((e) => e.id)]);
 const ADDRESS = /^(?:https?:|mailto:|tel:|\/|#)/;
 const walked = new WeakSet();
 for (const [file, mod] of modules) {
@@ -248,7 +293,7 @@ if (errors.length) {
   for (const e of errors) console.error(red(`content: error: ${e}`));
   process.exit(1);
 }
-console.log(`content: OK (${projects.length} projects, ${workCases.length} client case studies, ${timeline.length} timeline entries, ${Object.keys(caseStudies).length} project case studies)`);
+console.log(`content: OK (${projects.length} projects, ${codeProjects.length} code projects, ${workCases.length} client case studies, ${timeline.length} timeline entries, ${Object.keys(caseStudies).length} project case studies)`);
 
 /** Records every Copy-shaped value ({ text, status: 'draft' }) reachable from a data export. */
 function findDrafts(value, path) {

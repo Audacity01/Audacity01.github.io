@@ -1,0 +1,230 @@
+---
+/**
+ * /code/: the public repositories (docs/DESIGN_SPEC.md Appendix I; plan W2). A static route; the home page's §04 links
+ * it (projects.ts `moreOnGitHub`). Data: src/data/projects.ts `codePage` (h1, lead, meta description) and
+ * `codeProjects` (the repositories, in page order); interface strings: copy.codePage. Header/Footer variant `sub`,
+ * og:type website, CollectionPage JSON-LD with an ItemList of SoftwareSourceCode (lib/seo.ts codePageLd()).
+ *
+ * Outline: one h1 (the page title), one h2 per section (Featured, Also on GitHub), each repository's name an h3.
+ * Anchors: #featured, #also, and #<slug> per repository (the GitHub homepage of each points there).
+ *
+ * The cards reuse the home page's parts, so the page adds almost no CSS and no runtime JS of its own:
+ *   Featured (tier 'spread'): ProjectSpread with its plate, summary, highlights, stack chips and quality line,
+ *                             the second mirrored on desktop.
+ *   Also (tier 'brief'):      BriefRow ledger rows (h3 names, the quality line in the name block).
+ * Both lists sit in a project-activate module root (the touch one-shot of the cards, as on home). The styles of the
+ * plates, chips, spreads, rows and quality lines are imported here, so they are inlined with this page's CSS.
+ *
+ * Grid: the header as /work/platform/'s (h1 cols 1-11, lead cols 1-8 from 1024); each section a beam rule, its mono
+ * folio and h2, then its cards across the 12 columns.
+ * Print (at most 3 A4 pages, docs/QA.md): the cards are screen-only; the printed page is the header, then one entry per
+ * repository (name and one-liner; the featured ones' summary and highlights; stack and quality line; the repository
+ * URL as text).
+ *
+ * Deferred rendering (src/lib/cv.ts, §8): each card is a deferred block (ProjectSpread's own; the rows list is one
+ * block). Placeholders: measured content-box heights at 412 and 1440 px.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import BriefRow from '../components/projects/BriefRow.astro';
+import ProjectSpread from '../components/projects/ProjectSpread.astro';
+import ArrowLink from '../components/ui/ArrowLink.astro';
+import Rule from '../components/ui/Rule.astro';
+// Imported normally, so inlined into this page's CSS (the home page defers the shared ones, styles/deferred/home.css).
+import '../components/projects/plate.css';
+import '../components/projects/stack-chips.css';
+import '../components/projects/project-spread.css';
+import '../components/projects/brief-row.css';
+import '../components/projects/quality-line.css';
+import { copy } from '../data/copy';
+import { codePage, codeProjects } from '../data/projects';
+import type { CodeProject } from '../data/types';
+import { cvAttrs, type CvSize } from '../lib/cv';
+import { codeQuality } from '../lib/derive';
+import { codePageLd } from '../lib/seo';
+
+const t = copy.codePage;
+const all: readonly CodeProject[] = codeProjects;
+const featured = all.filter((p) => p.tier === 'spread');
+const rows = all.filter((p) => p.tier === 'brief');
+
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-12): the featured spreads' average
+ *  (1020 and 1066; 797 and 803), the rows list. */
+const CV_SPREAD: CvSize = [1043, 800];
+const CV_ROWS: CvSize = [2192, 811];
+---
+
+<BaseLayout page="case" title={codePage.title.text} description={codePage.metaDescription} jsonLd={[codePageLd()]}>
+  <article class="code wrap" aria-labelledby="code-title">
+    <header class="code-head grid">
+      <p class="code-head__kicker mono-label">{t.kicker}</p>
+      <h1 id="code-title" class="code-head__title">{codePage.title.text}</h1>
+      <p class="code-head__lead">{codePage.lead.text}</p>
+    </header>
+
+    <section id="featured" class="code-sec grid" aria-labelledby="featured-title" data-print="hide">
+      <Rule />
+      <div class="code-sec__head">
+        <p class="code-sec__folio mono-label" aria-hidden="true">§01</p>
+        <h2 id="featured-title" class="code-sec__h2">{t.headings.featured}</h2>
+      </div>
+      <div class="code-sec__cards" data-module="project-activate">
+        {featured.map((p, i) => <ProjectSpread project={p} id={p.slug} mirror={i % 2 === 1} cv={CV_SPREAD} quality={codeQuality(p)} />)}
+      </div>
+    </section>
+
+    <section id="also" class="code-sec code-sec--last grid" aria-labelledby="also-title" data-print="hide">
+      <Rule />
+      <div class="code-sec__head">
+        <p class="code-sec__folio mono-label" aria-hidden="true">§02</p>
+        <h2 id="also-title" class="code-sec__h2">{t.headings.also}</h2>
+      </div>
+      <ul class="code-rows" role="list" data-module="project-activate" {...cvAttrs(CV_ROWS)}>
+        {rows.map((p) => <BriefRow project={p} id={p.slug} level={3} quality={codeQuality(p)} />)}
+      </ul>
+      <p class="code-back"><ArrowLink href={t.backHref} label={t.back} direction="up" /></p>
+    </section>
+
+    <ol class="code-print" data-print="only">
+      {all.map((p) => (
+        <li class="code-print__item">
+          <p class="code-print__name"><strong>{p.name}</strong>: {p.what}</p>
+          {p.tier === 'spread' && p.summary && <p>{p.summary}</p>}
+          {p.tier === 'spread' && (p.highlights?.length ?? 0) > 0 && (
+            <ul class="code-print__highlights">{p.highlights?.map((h) => <li>{h}</li>)}</ul>
+          )}
+          <p class="code-print__meta">{[...p.stack, ...codeQuality(p)].join(' · ')} <span class="code-print__url">{p.links.repo}</span></p>
+        </li>
+      ))}
+    </ol>
+  </article>
+</BaseLayout>
+
+<style is:global>
+  .code {
+    padding-block: calc(var(--header-h) + var(--sp-xl)) var(--sp-3xl);
+  }
+
+  /* ---- Header: kicker, h1, lead (set as /work/platform/'s, WorkHeader.astro) ---- */
+  .code-head {
+    row-gap: var(--sp-m);
+    margin-block-end: var(--sp-3xl);
+  }
+  .code-head__kicker,
+  .code-head__title,
+  .code-head__lead { grid-column: 1 / -1; }
+  .code-head__kicker { color: var(--text-3); }
+  .code-head__title {
+    max-inline-size: 18ch;
+    margin-block: var(--sp-2xs) var(--sp-xs);
+    font-size: min(var(--step-4), 9.6vw);
+    font-weight: 700;
+    font-stretch: 112.5%;
+    line-height: .98;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+  }
+  .code-head__lead {
+    max-inline-size: var(--measure-lead);
+    font-size: var(--step-1);
+    font-weight: var(--wght-lead);
+    line-height: 1.4;
+    letter-spacing: -.005em;
+    text-wrap: pretty;
+  }
+
+  /* ---- Sections: the beam rule, the folio and h2, then the cards across the grid ---- */
+  .code-sec { padding-block-end: var(--sp-3xl); }
+  .code-sec--last { padding-block-end: 0; }
+  .code-sec__head,
+  .code-sec__cards,
+  .code-rows,
+  .code-back { grid-column: 1 / -1; }
+  /* >= 24 px between the lit rule and any text (beam glow, §3.1.4). */
+  .code-sec__head { margin-block: var(--sp-l) var(--sp-2xl); }
+  .code-sec__folio { color: var(--text-3); }
+  .code-sec__h2 {
+    margin-block-start: var(--sp-2xs);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -.012em;
+  }
+  .code-sec__cards {
+    display: grid;
+    row-gap: var(--sp-3xl);
+  }
+  /* A deferred block is paint-contained until released: the plates' crop marks sit just outside the card. */
+  .code-sec__cards > .spread,
+  .code-rows { overflow-clip-margin: var(--sp-m); }
+  .code-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* A row's quality line (BriefRow renders it last): under the chips on phones; from 640 under the name block. */
+  .brief__quality { grid-column: 1 / -1; }
+  .code-back { margin-block-start: var(--sp-2xl); }
+  .code-back .arrow-link {
+    display: inline-block;
+    padding-block: var(--sp-2xs);
+    font-size: var(--step-1);
+    font-weight: 500;
+  }
+
+  @media (min-width: 640px) {
+    .code-head__lead { grid-column: 1 / span 7; }
+    /* Tablet: the name block and the thumbnail share cols 2-4, so the quality line follows the chips (cols 5-8). */
+    .brief__quality { grid-column: 5 / -1; grid-row: 3; margin-block-start: calc(var(--sp-2xs) - var(--sp-m)); }
+  }
+  @media (min-width: 1024px) {
+    .code-head__title { grid-column: 1 / span 11; }
+    .code-head__lead { grid-column: 1 / span 8; max-inline-size: 40ch; }
+    .code-sec__cards { row-gap: var(--sp-4xl); }
+    .code-sec__head { margin-block-end: var(--sp-3xl); }
+    /* The featured cards carry more text than home's spreads: the plate takes 6 columns and the text 5 (one column
+       between), and the plate stays in view while its text scrolls past it. */
+    .code-sec__cards > .spread .spread__plate {
+      grid-column: 1 / span 6;
+      position: sticky;
+      inset-block-start: calc(var(--header-h) + var(--sp-xl));
+    }
+    .code-sec__cards > .spread .spread__text { grid-column: 8 / -1; }
+    .code-sec__cards > .spread--mirror .spread__plate { grid-column: 7 / -1; }
+    .code-sec__cards > .spread--mirror .spread__text { grid-column: 1 / span 5; }
+    /* A row's quality line sits under the name block, level with the chips. */
+    .brief__quality { grid-column: 2 / span 4; grid-row: 2; margin-block-start: 0; align-self: start; }
+  }
+
+  /* ---- Print: the header, then one entry per repository (docs/QA.md: at most 3 A4 pages) ---- */
+  .code-print {
+    display: grid;
+    gap: var(--sp-m);
+    margin: 0;
+    padding-inline-start: 1.1em;
+  }
+  .code-print__item {
+    display: grid;
+    gap: var(--sp-2xs);
+    break-inside: avoid;
+  }
+  .code-print__name strong { font-weight: 600; }
+  .code-print__highlights {
+    display: grid;
+    gap: var(--sp-3xs);
+    margin: 0;
+    padding-inline-start: 1.1em;
+  }
+  .code-print__meta {
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+  /* A URL never breaks at its own hyphens: it moves to the next line whole. */
+  .code-print__url { white-space: nowrap; }
+  @media print {
+    .code { padding-block: 0; break-inside: auto; }
+    .code-head { row-gap: var(--sp-xs); margin-block-end: var(--sp-l); }
+    .code-head__title,
+    .code-head__lead { max-inline-size: none; }
+  }
+</style>

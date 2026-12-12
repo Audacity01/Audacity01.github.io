@@ -1,0 +1,23 @@
+---
+/**
+ * QualityLine.astro: a code project's quality line on /code/ (DESIGN_SPEC Appendix I): what its CI enforces, its
+ * release and its licence, from derive.codeQuality() ('CI · tests · v1.0.0 · MIT'). A list named
+ * copy.codePage.quality for screen readers; each item is one unbreakable unit, and a decorative '·' hangs before
+ * every item (the list clips its inline axis, so no line starts or ends with one), as the work page's stack list.
+ *
+ * Styles: ./quality-line.css, imported by the page that renders it (/code/).
+ */
+import { copy } from '../../data/copy';
+
+interface Props {
+  items: readonly string[];
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { items, class: className, ...rest } = Astro.props;
+---
+
+<ul class:list={['quality', className]} role="list" aria-label={copy.codePage.quality} {...rest}>{items.map((item, i) => (
+  <>{i > 0 && ' '}<li class="quality__item">{item}</li></>
+))}</ul>

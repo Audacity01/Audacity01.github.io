@@ -23,7 +23,8 @@ export const layers = [
  * array order is the order of the matrix cell. A layer is either all 'shared' or all per-language. `short` is the
  * hero meta strip's label (profile.stripStack).
  * A language that is not used every day shows only while a published case study or project uses it or one of its
- * tools (derive.shownLanguages()): JavaScript and React return with the Indian Banquet Tracker brief (heldProjects).
+ * tools (derive.shownLanguages()): JavaScript and React return only with a home project that uses them (the Indian
+ * Banquet Tracker is on /code/, projects.ts codeProjects, which creates no Skills ref).
  */
 export const tools = [
   // ---- Daily ----

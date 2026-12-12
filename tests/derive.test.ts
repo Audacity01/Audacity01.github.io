@@ -8,23 +8,23 @@ import { displays } from '../src/data/displays.ts';
 import { caseStudies } from '../src/data/case-studies/index.ts';
 import { now, timeline } from '../src/data/experience.ts';
 import { profile } from '../src/data/profile.ts';
-import { heldProjects, projects } from '../src/data/projects.ts';
+import { codeProjects, heldProjects, projects } from '../src/data/projects.ts';
 import { nav } from '../src/data/site.ts';
 import { tools } from '../src/data/skills.ts';
 import { workPage } from '../src/data/work-page.ts';
 import { signalPath, workCases } from '../src/data/work.ts';
 import {
-  anchorDirection, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
+  anchorDirection, codeQuality, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
   languageRefs, latestRelease, linkSuffix, listItems, matrix, numberWord, period, periodParts, projectFacts, publishedCases,
   refName, sectionOf, shownLanguages, shownTools, specSheet, spokenDuration, stripTools, toolRefs, traceSummary, traceTargets, visibleTimeline,
   workItems, workPageDescription,
 } from '../src/lib/derive.ts';
 import { WORK_PAGE_PATH } from '../src/lib/seo.ts';
-import type { NowRow, Project, TimelineEntry, WorkCase } from '../src/data/types.ts';
+import type { CodeProject, NowRow, Project, TimelineEntry, WorkCase } from '../src/data/types.ts';
 
-/** A project by slug, rendered or held (a held project is still a valid input to the pure helpers). */
+/** A project by slug: on home, held, or a code project on /code/ (each is a valid input to the pure helpers). */
 const project = (slug: string): Project => {
-  const found = [...projects, ...heldProjects].find((p) => p.slug === slug);
+  const found = [...projects, ...heldProjects, ...codeProjects].find((p) => p.slug === slug);
   assert.ok(found, `fixture project "${slug}" exists`);
   return found;
 };
@@ -141,17 +141,17 @@ describe('fill()', () => {
 describe('traceSummary() and traceTargets()', () => {
   test('lists layered tools with their layer (no parenthetical) and language', () => {
     assert.equal(
-      traceSummary(project('indian-banquet-tracker')),
+      traceSummary({ ...project('indian-banquet-tracker'), uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'] }),
       'Indian Banquet Tracker: React (Interface, JavaScript), FastAPI (Services & runtime, Python) and Azure SQL / SQL Server (Data).',
     );
   });
   test('falls back to languages for a languages-only project', () => {
     const languagesOnly: Project = { ...project('dotnet-toolbox'), uses: ['csharp', 'python'] };
-    assert.equal(traceSummary(languagesOnly), '.NET Toolbox: written in C# and Python.');
+    assert.equal(traceSummary(languagesOnly), 'DotnetToolbox: written in C# and Python.');
     assert.deepEqual(traceTargets(languagesOnly), { tools: [], languages: ['csharp', 'python'] });
   });
   test('targets layered tool cells and language headers', () => {
-    assert.deepEqual(traceTargets(project('indian-banquet-tracker')), {
+    assert.deepEqual(traceTargets({ ...project('indian-banquet-tracker'), uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'] }), {
       tools: ['react', 'fastapi', 'sqlserver'],
       languages: ['javascript', 'python'],
     });
@@ -289,7 +289,7 @@ describe('projectFacts() and latestRelease()', () => {
     assert.equal(facts.length, (project('mousebridge').facts?.length ?? 0) + 1);
   });
   test('adds nothing to projects without a case study', () => {
-    assert.deepEqual(projectFacts(project('cli-tools-dotnet')), []);
+    assert.deepEqual(projectFacts(project('devkit')), []);
   });
   test('latestRelease strips the v from the version', () => {
     assert.deepEqual(latestRelease('mousebridge'), { tag: 'v1.3.1', version: '1.3.1', date: '2026-12-01' });
@@ -607,5 +607,41 @@ describe('links: in-page on home, root-relative elsewhere, every path with its t
     for (const href of internal) assert.match(href, /^\/(?:[a-z0-9-]+\/)*(?:#[a-z][a-z0-9-]*)?$/, href);
     // Each published case's section on the depth page is its slug (the rows link to WORK_PAGE_PATH#<slug>).
     for (const c of publishedCases()) assert.ok(workPage.details.some((d) => d.slug === c.slug), c.slug);
+  });
+});
+
+describe('codeQuality() and codeProjects (/code/)', () => {
+  const code: readonly CodeProject[] = codeProjects;
+  const home: readonly Project[] = projects;
+  test('what CI enforces, then the note, the release tag and the licence, in that order', () => {
+    assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT' }), ['CI', 'tests', 'v1.0.0', 'MIT']);
+    assert.deepEqual(
+      codeQuality({ checks: ['CI', 'tests'], note: 'Bicep validated in CI, not deployed', version: 'v1.0.0', license: 'MIT' }),
+      ['CI', 'tests', 'Bicep validated in CI, not deployed', 'v1.0.0', 'MIT'],
+    );
+    assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], license: 'MIT' }), ['CI', 'tests', 'MIT']);
+  });
+  test('no quality line or one-liner states a count of tests or problems (counts drift)', () => {
+    for (const p of code) {
+      for (const text of [...codeQuality(p), p.what, p.summary ?? '', ...(p.highlights ?? [])]) {
+        assert.doesNotMatch(text, /\b\d+\s+(?:unit\s+|integration\s+)?(?:tests?|problems?|solutions?)\b/i, `${p.slug}: ${text}`);
+      }
+    }
+  });
+  test('the featured repositories come first, numbered in page order', () => {
+    const tiers = code.map((p) => p.tier);
+    assert.deepEqual(tiers, [...tiers].sort((a, b) => (a === b ? 0 : a === 'spread' ? -1 : 1)));
+    assert.deepEqual(code.map((p) => p.index), code.map((_, i) => String(i + 1).padStart(2, '0')));
+  });
+  test('each links its own repository, named by its slug (the anchor its GitHub homepage points to)', () => {
+    for (const p of code) assert.equal(p.links.repo, `https://github.com/Audacity01/${p.slug}`);
+  });
+  test('a code project creates no Skills ref or Trace button unless it is also on home', () => {
+    const refs = new Set(workItems().map((w) => w.slug));
+    for (const p of code) assert.equal(refs.has(p.slug), home.some((h) => h.slug === p.slug), p.slug);
+  });
+  test('the private Expense Tracker is gone from the data', () => {
+    const everything: readonly Project[] = [...home, ...heldProjects, ...code];
+    assert.ok(!everything.some((p) => p.slug === 'expense-tracker'));
   });
 });

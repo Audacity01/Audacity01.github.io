@@ -1,34 +1,48 @@
 ---
 /**
- * BriefRow.astro: one line of the briefs ledger, 03.4-03.7 (docs/DESIGN_SPEC.md §6.5.3, §6.5.4). Renders an <li>
- * for the ledger's <ul>, holding the project's <article id="project-<slug>">.
+ * BriefRow.astro: one line of a briefs ledger (docs/DESIGN_SPEC.md §6.5.3, §6.5.4): the home page's, when a brief
+ * renders there, and the compact rows of /code/ (DESIGN_SPEC Appendix I). Renders an <li> for the ledger's <ul>,
+ * holding the project's <article id>.
  *
- * Desktop: index (col 1), the name block (2-5: h4 name, the repository slug in mono under it), what with the chips
- * under it (6-9), a capped 3:2 plate thumbnail (10-12).
+ * Desktop: index (col 1), the name block (2-5: the name heading, the repository slug in mono under it), what with
+ * the chips under it (6-9), a capped 3:2 plate thumbnail (10-12). The quality line, when there is one, comes last
+ * (after the chips; the page that renders it places it in the grid: /code/ puts it under the name block).
  * Tablet: index 1, name block 2-4, what 5-8; then thumbnail 2-4 beside the chips 5-8.
  * Mobile: thumbnail on top, then the index over the name block, what, chips.
- * The slug line shows only when it differs from the name; it is secondary metadata, never part of the h4.
- * One tab stop per row: the h4 link is stretched over the article. The h4, its link and the article are named by
- * the project name alone; an external link's destination (e.g. "(GitHub repository)") is an sr-only span outside
- * the h4 that the link points to with aria-describedby. The hairline above each row is the li's ::before, so
- * projects.motion.ts can draw it (a Web Animation on its transform) without extra markup.
+ * The slug line shows only when it differs from the name; it is secondary metadata, never part of the heading.
+ * One tab stop per row: the heading's link is stretched over the article. The heading, its link and the article are
+ * named by the project name alone; an external link's destination (e.g. "(GitHub repository)") is an sr-only span
+ * outside the heading that the link points to with aria-describedby. The hairline above each row is the li's
+ * ::before, so projects.motion.ts can draw it (a Web Animation on its transform) without extra markup.
  *
- * Styles: ./brief-row.css. While no brief renders (the briefs are collapsed into projects.ts `moreOnGitHub`) it is
- * left out of the home page's deferred stylesheet: import it again in styles/deferred/home.css with the first brief.
+ * Props: `id` (the article's id; default `project-<slug>`; /code/ uses the bare slug), `level` (the name's heading
+ * level: 4 under the home ledger's h3, 3 under an h2 on /code/), `quality` (the quality line's items,
+ * derive.codeQuality(); /code/ only).
+ *
+ * Styles: ./brief-row.css (and ./quality-line.css with a quality line). While no brief renders on the home page (the
+ * briefs are collapsed into projects.ts `moreOnGitHub`) it is left out of the home page's deferred stylesheet: import
+ * it again in styles/deferred/home.css with the first brief. /code/ imports it itself.
  */
 import Icon from '../ui/Icon.astro';
 import Plate from './Plate.astro';
+import QualityLine from './QualityLine.astro';
 import StackChips from './StackChips.astro';
 import type { Project } from '../../data/types';
 import { externalSuffix } from '../../lib/derive';
 
 interface Props {
   project: Project;
+  /** The article's id; default `project-<slug>`. */
+  id?: string;
+  /** The name's heading level (default 4). */
+  level?: 3 | 4;
+  /** The quality line's items (derive.codeQuality()); none = no line. */
+  quality?: readonly string[];
   class?: string;
   [attr: string]: unknown;
 }
 
-const { project, class: className, ...rest } = Astro.props;
+const { project, id = `project-${project.slug}`, level = 4, quality, class: className, ...rest } = Astro.props;
 const external = project.links.repo ?? project.links.releases;
 // §6.5.6: a written case study gets the link; everything else goes straight to its repository.
 const href = project.caseStudy ? `/work/${project.caseStudy}/` : external;
@@ -37,18 +51,20 @@ const suffix = project.caseStudy ? '' : externalSuffix({ href }).trim();
 const titleId = `project-${project.slug}-title`;
 const destId = `project-${project.slug}-dest`;
 const showSlug = project.slug.toLowerCase() !== project.name.toLowerCase();
+const Heading = level === 3 ? 'h3' : 'h4';
 ---
 
 <li class:list={['brief', className]} data-brief {...rest}>
-  <article id={`project-${project.slug}`} class="brief__card grid" aria-labelledby={titleId} data-card>
+  <article id={id} class="brief__card grid" aria-labelledby={titleId} data-card>
     <p class="brief__index mono" data-brief-item>{project.index}</p>
     <div class="brief__name">
-      <h4 id={titleId} class="brief__title" data-brief-item><a class="stretched brief__link" href={href} aria-describedby={suffix ? destId : undefined}>{project.name}</a><span class="brief__arrow" aria-hidden="true"><Icon name={project.caseStudy ? 'arrow-right' : 'arrow-up-right'} size={16} /></span></h4>
+      <Heading id={titleId} class="brief__title" data-brief-item><a class="stretched brief__link" href={href} aria-describedby={suffix ? destId : undefined}>{project.name}</a><span class="brief__arrow" aria-hidden="true"><Icon name={project.caseStudy ? 'arrow-right' : 'arrow-up-right'} size={16} /></span></Heading>
       {showSlug && <p class="brief__slug mono" data-brief-item>{project.slug}</p>}
     </div>
     {suffix && <span id={destId} class="visually-hidden">{suffix}</span>}
     <p class="brief__what" data-brief-item>{project.what}</p>
     <div class="brief__plate"><Plate project={project} size="brief" /></div>
     <StackChips stack={project.stack} class="brief__chips" data-brief-item />
+    {quality && quality.length > 0 && <QualityLine items={quality} class="brief__quality" data-brief-item />}
   </article>
 </li>

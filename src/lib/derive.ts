@@ -14,7 +14,7 @@ import { nav, site, socials } from '../data/site.ts';
 import { languages, layers, tools } from '../data/skills.ts';
 import { workPage } from '../data/work-page.ts';
 import { workCases } from '../data/work.ts';
-import type { LanguageId, NavItem, Project, TimelineEntry, Tool, ToolId, WorkCase, WorkPage } from '../data/types.ts';
+import type { CodeProject, LanguageId, NavItem, Project, TimelineEntry, Tool, ToolId, WorkCase, WorkPage } from '../data/types.ts';
 
 export type LanguageInfo = (typeof languages)[number];
 export type LayerInfo = (typeof layers)[number];
@@ -388,6 +388,15 @@ export function projectFacts(p: Project): readonly Fact[] {
     ...(p.facts ?? []),
     ...(latest ? [{ label: copy.projects.latestRelease, value: `${latest.tag} · ${latest.date}` }] : []),
   ];
+}
+
+/**
+ * A code project's quality line (/code/), item by item: what CI enforces ('CI', 'tests'), its note (e.g. 'Bicep
+ * validated in CI, not deployed'), its release tag when it has one, and its licence: ['CI', 'tests', 'v1.0.0', 'MIT'].
+ * Never a count (tests, problems): counts drift.
+ */
+export function codeQuality(p: Pick<CodeProject, 'checks' | 'note' | 'version' | 'license'>): readonly string[] {
+  return [...p.checks, ...(p.note ? [p.note] : []), ...(p.version ? [p.version] : []), p.license];
 }
 
 /** Site names a destination suffix can carry: the socials' labels except e-mail ('GitHub', 'LinkedIn'). */

@@ -31,6 +31,30 @@
   font-size: var(--step-0);
   text-wrap: pretty;
 }
+/* Highlights (full sentences): a 4 px accent square before each, as the flagship's (feature-spread.css). */
+.spread__highlights {
+  display: grid;
+  gap: var(--sp-2xs);
+  max-inline-size: var(--measure);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.spread__highlights li {
+  position: relative;
+  padding-inline-start: var(--sp-m);
+}
+.spread__highlights li::before {        /* non-text mark */
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: .72em;
+  inline-size: 4px;
+  block-size: 4px;
+  background-color: var(--accent);
+}
 .spread__chips { margin-block-start: var(--sp-2xs); }
 .spread__cue {
   display: inline-flex;

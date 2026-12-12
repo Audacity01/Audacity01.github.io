@@ -6,14 +6,14 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { caseStudies } from '../src/data/case-studies/index.ts';
 import { profile } from '../src/data/profile.ts';
-import { projects } from '../src/data/projects.ts';
+import { codePage, codeProjects, projects } from '../src/data/projects.ts';
 import { site } from '../src/data/site.ts';
 import { tools } from '../src/data/skills.ts';
 import { workPage } from '../src/data/work-page.ts';
 import type { CaseStudy, Project, Tool } from '../src/data/types.ts';
 import {
-  absoluteUrl, authorLd, canonicalUrl, caseStudyUrl, PERSON_ID, personLd, serializeJsonLd, softwareApplicationLd,
-  techArticleLd, WEBSITE_ID, websiteLd, WORK_PAGE_PATH,
+  absoluteUrl, authorLd, canonicalUrl, caseStudyUrl, CODE_PAGE_PATH, codePageLd, PERSON_ID, personLd, serializeJsonLd,
+  softwareApplicationLd, techArticleLd, WEBSITE_ID, websiteLd, WORK_PAGE_PATH,
 } from '../src/lib/seo.ts';
 import { shownTools, workPageDescription } from '../src/lib/derive.ts';
 
@@ -131,6 +131,41 @@ describe('techArticleLd() (/work/platform/)', () => {
     assert.deepEqual(node.author, authorLd());
     assert.deepEqual((node.about as { name: string }[]).map((a) => a.name), ['Azure Functions', 'Azure App Service', 'Azure Service Bus', 'Azure SQL', 'Camunda 8']);
     assert.ok(!('datePublished' in node) && !('dateModified' in node));
+  });
+});
+
+describe('codePageLd() (/code/)', () => {
+  const node = codePageLd();
+  type Item = { '@type': string; position: number; item: Record<string, unknown> };
+  const items = (node.mainEntity as { itemListElement: Item[] }).itemListElement;
+  test('a CollectionPage of the page: its h1, its meta description, its canonical URL, joined to the site and the owner', () => {
+    assert.equal(node['@type'], 'CollectionPage');
+    assert.equal(node.name, codePage.title.text);
+    assert.equal(node.description, codePage.metaDescription);
+    assert.equal(node.url, 'https://audacity01.github.io/code/');
+    assert.equal(CODE_PAGE_PATH, '/code/');
+    assert.deepEqual(node.isPartOf, { '@id': WEBSITE_ID });
+    assert.deepEqual(node.author, authorLd());
+    assert.ok(!Object.keys(node).some((k) => /date/i.test(k)));
+  });
+  test('its mainEntity is an ItemList of every repository, in page order', () => {
+    const list = node.mainEntity as { '@type': string; numberOfItems: number };
+    assert.equal(list['@type'], 'ItemList');
+    assert.equal(list.numberOfItems, codeProjects.length);
+    assert.deepEqual(items.map((i) => [i['@type'], i.position, i.item.name]), codeProjects.map((p, n) => ['ListItem', n + 1, p.name]));
+  });
+  test('each is a SoftwareSourceCode: repository, languages, the SPDX licence URL, its anchor; a version only with a release', () => {
+    codeProjects.forEach((p, n) => {
+      const item = items[n]!.item;
+      assert.equal(item['@type'], 'SoftwareSourceCode');
+      assert.equal(item.codeRepository, p.links.repo);
+      assert.equal(item.url, `https://audacity01.github.io/code/#${p.slug}`);
+      assert.deepEqual(item.programmingLanguage, [...p.languages]);
+      assert.equal(item.license, 'https://spdx.org/licenses/MIT.html');
+      assert.equal(item.description, p.what.replaceAll('\u2060', ''));
+      assert.equal(item.version, 'version' in p && p.version ? p.version.replace(/^v/, '') : undefined);
+      assert.deepEqual(item.author, authorLd());
+    });
   });
 });
 

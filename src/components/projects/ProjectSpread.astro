@@ -1,9 +1,11 @@
 ---
 /**
- * ProjectSpread.astro: a spread-tier project, none today (docs/DESIGN_SPEC.md §6.5.2, §6.5.4).
+ * ProjectSpread.astro: a spread-tier project (docs/DESIGN_SPEC.md §6.5.2, §6.5.4): none on the home page today; the
+ * featured repositories on /code/ (DESIGN_SPEC Appendix I).
  *
  * Text: index, the h3 link, `what`, then `summary` (only when the project has one: what it is and how it's built),
- * the stack chips and the GitHub cue.
+ * its `highlights` (when it has any), the stack chips, the quality line (`quality`, /code/ only: QualityLine) and
+ * the GitHub cue.
  * Desktop: a 4:3 plate in cols 1-7 and the text in cols 9-12; `mirror` swaps them (text 1-4, plate 6-12).
  * Tablet: plate across all 8 columns, then the text in cols 1-6. Mobile: plate, then text.
  * The whole card is one tab stop: the h3 holds the only link, stretched over the card by its ::after. The plate
@@ -16,12 +18,17 @@
  * check-content), renders its h3 as plain text with no cue, so the card is not a tab stop; the plate still plays.
  * Any other project without a link throws.
  *
- * Styles: ./project-spread.css, in the home page's deferred stylesheet (styles/deferred/home.css, spec §8).
+ * `id` is the article's id (default `project-<slug>`; /code/ uses the bare slug, the anchor each repository's GitHub
+ * homepage points to). `cv` is its deferred-block placeholder (src/lib/cv.ts; measured per page).
+ *
+ * Styles: ./project-spread.css (and ./quality-line.css with a quality line), imported by the page that renders a
+ * spread (/code/); on the home page, add project-spread.css to styles/deferred/home.css with the first spread (§8).
  */
 import Icon from '../ui/Icon.astro';
 import Plate from './Plate.astro';
+import QualityLine from './QualityLine.astro';
 import StackChips from './StackChips.astro';
-import { cvAttrs } from '../../lib/cv';
+import { cvAttrs, type CvSize } from '../../lib/cv';
 import { copy } from '../../data/copy';
 import type { Project } from '../../data/types';
 import { externalSuffix } from '../../lib/derive';
@@ -30,11 +37,17 @@ interface Props {
   project: Project;
   /** Mirrored layout on desktop (text left, plate right). */
   mirror?: boolean;
+  /** The article's id; default `project-<slug>`. */
+  id?: string;
+  /** Deferred-block placeholder [412 px, 1440 px]. */
+  cv?: CvSize;
+  /** The quality line's items (derive.codeQuality()); none = no line. */
+  quality?: readonly string[];
   class?: string;
   [attr: string]: unknown;
 }
 
-const { project, mirror = false, class: className, ...rest } = Astro.props;
+const { project, mirror = false, id = `project-${project.slug}`, cv = [670, 570], quality, class: className, ...rest } = Astro.props;
 const external = project.links.repo ?? project.links.releases;
 // §6.5.6: a written case study gets the link; everything else goes straight to its repository.
 const href = project.caseStudy ? `/work/${project.caseStudy}/` : external;
@@ -42,15 +55,16 @@ if (!href && !project.linkWithheld) throw new Error(`ProjectSpread: project "${p
 const suffix = href && !project.caseStudy ? externalSuffix({ href }).trim() : '';
 const titleId = `project-${project.slug}-title`;
 const destId = `project-${project.slug}-dest`;
+const highlights = project.highlights ?? [];
 ---
 
 <article
-  id={`project-${project.slug}`}
+  id={id}
   class:list={['spread', 'grid', mirror && 'spread--mirror', className]}
   aria-labelledby={titleId}
   data-card
   data-print="hide"
-  {...cvAttrs([670, 570])}
+  {...cvAttrs(cv)}
   {...rest}
 >
   <div class="spread__plate"><Plate project={project} size="spread" /></div>
@@ -61,7 +75,11 @@ const destId = `project-${project.slug}-dest`;
       {suffix && <span id={destId} class="visually-hidden">{suffix}</span>}
       <p class="spread__what" data-reveal-item>{project.what}</p>
       {project.summary && <p class="spread__summary" data-reveal-item>{project.summary}</p>}
+      {highlights.length > 0 && (
+        <ul class="spread__highlights" role="list">{highlights.map((h) => <li data-reveal-item>{h}</li>)}</ul>
+      )}
       <StackChips stack={project.stack} class="spread__chips" data-reveal-item />
+      {quality && quality.length > 0 && <QualityLine items={quality} class="spread__quality" data-reveal-item />}
       {href && <p class="spread__cue mono-label" aria-hidden="true" data-reveal-item>{project.caseStudy ? copy.projects.readCase : copy.common.github}<span class="spread__arrow"><Icon name={project.caseStudy ? 'arrow-right' : 'arrow-up-right'} size={16} /></span></p>}
     </div>
   </div>

@@ -37,8 +37,8 @@
   padding-inline-start: 1.1em;
 }
 .projects__url { white-space: nowrap; }
-/* The More on GitHub line (the collapsed briefs, projects.ts `moreOnGitHub`): one link under the flagship, in the
-   briefs' place; on paper it follows the list, its URL printed. */
+/* The More code line (projects.ts `moreOnGitHub`, the link to /code/): one link under the flagship, in the briefs'
+   place; on paper it follows the list, the page's absolute URL printed. */
 .projects__more {
   padding-block-start: var(--sp-m);
   border-block-start: var(--hairline);

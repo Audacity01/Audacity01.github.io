@@ -3,9 +3,10 @@
  * Every value comes from src/data or src/lib/derive.ts; nothing about the owner or the software is written here.
  */
 import { profile } from '../data/profile.ts';
+import { codePage, codeProjects } from '../data/projects.ts';
 import { site, socials } from '../data/site.ts';
 import { workPage } from '../data/work-page.ts';
-import type { CaseStudy, Project } from '../data/types.ts';
+import type { CaseStudy, CodeProject, Project } from '../data/types.ts';
 import { latestRelease, shownTools, visibleTimeline, workPageDescription } from './derive.ts';
 
 export type JsonLd = Record<string, unknown>;
@@ -132,6 +133,53 @@ export function techArticleLd(): JsonLd {
     isPartOf: { '@id': WEBSITE_ID },
     about: ['Azure Functions', 'Azure App Service', 'Azure Service Bus', 'Azure SQL', 'Camunda 8'].map((name) => ({ '@type': 'Thing', name })),
     keywords: 'C#, .NET 8, ASP.NET Core, Azure Functions, Azure App Service, Azure Service Bus, Azure SQL, Camunda 8, Durable Functions',
+  };
+}
+
+/** The /code/ route (src/pages/code.astro), the page of the public repositories. */
+export const CODE_PAGE_PATH = '/code/';
+
+/** Copy without its word joiners (head-only values: no joiners there). */
+const plainText = (text: string) => text.replaceAll('\u2060', '');
+
+/**
+ * The /code/ CollectionPage: name = the h1, description = the meta description, url = the canonical URL, joined to the
+ * site and the owner. Its mainEntity is an ItemList of the public repositories in page order (projects.ts
+ * codeProjects), each a SoftwareSourceCode: url = its anchor on the page (#<slug>), codeRepository = the GitHub
+ * repository, programmingLanguage = its languages, license = the SPDX URL of its licence, and version = its release
+ * tag without the v, only when it has a release. No dates.
+ */
+export function codePageLd(): JsonLd {
+  const page = canonicalUrl(CODE_PAGE_PATH);
+  const list: readonly CodeProject[] = codeProjects;
+  return {
+    '@context': CONTEXT,
+    '@type': 'CollectionPage',
+    name: plainText(codePage.title.text),
+    description: codePage.metaDescription,
+    url: page,
+    inLanguage: site.lang,
+    isPartOf: { '@id': WEBSITE_ID },
+    author: authorLd(),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: list.length,
+      itemListElement: list.map((p, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'SoftwareSourceCode',
+          name: p.name,
+          description: plainText(p.what),
+          url: `${page}#${p.slug}`,
+          codeRepository: p.links.repo,
+          programmingLanguage: [...p.languages],
+          license: `https://spdx.org/licenses/${p.license}.html`,
+          ...(p.version ? { version: p.version.replace(/^v/, '') } : {}),
+          author: authorLd(),
+        },
+      })),
+    },
   };
 }
 

@@ -96,6 +96,28 @@ export interface Project {
   pendingApproval?: readonly ('name' | 'what' | 'summary' | 'stack' | 'highlights')[];
 }
 
+/**
+ * A public repository on /code/ (src/pages/code.astro; src/data/projects.ts `codeProjects`). A Project whose tier
+ * says how it renders there: 'spread' = featured (ProjectSpread: plate, summary, highlights), 'brief' = a compact
+ * row (BriefRow). Its anchor is #<slug>, and the slug is the repository's name (check-content). Every field states
+ * only what the repository itself shows (its README, CI workflow, releases and licence); never a test count, which
+ * drifts. `uses` feeds check-content's named-tool rule only: a code project creates no Skills ref or Trace button
+ * on home (only `projects` do).
+ */
+export interface CodeProject extends Project {
+  links: { repo: string };
+  /** What CI enforces, in the quality line's order: 'CI' (a workflow on every push and pull request), 'tests'. */
+  checks: readonly ('CI' | 'tests')[];
+  /** A fact the quality line adds after the checks, e.g. 'Bicep validated in CI, not deployed'. */
+  note?: string;
+  /** The latest GitHub release tag ('v1.0.0'); unset while the repository has no release. Also the JSON-LD version. */
+  version?: string;
+  /** The SPDX id of its licence (SoftwareSourceCode.license, as the spdx.org URL). */
+  license: 'MIT';
+  /** SoftwareSourceCode.programmingLanguage, main language first. */
+  languages: readonly string[];
+}
+
 export interface TimelineEntry {
   id: string;
   kind: 'work' | 'education';

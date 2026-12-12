@@ -1,5 +1,5 @@
 import { displays } from './displays.ts';
-import type { Project } from './types.ts';
+import type { CodeProject, Copy, Project } from './types.ts';
 
 /** '34-\u2060inch': a display's diagonal from displays.ts as the compound adjective it is ('a 34-inch ultrawide'). A
  *  word joiner (\u2060) follows the hyphen, as in every compound below, so the number never wraps away from its
@@ -44,51 +44,115 @@ export const projects = [
 ] as const satisfies readonly Project[];
 
 /**
- * The briefs, collapsed into one line after the flagship (§04 on screen and on paper): step 3 of the home page's
- * byte-budget cut order (DESIGN_SPEC Appendix H, round 2), while CLI Tools and .NET Toolbox are held below. The line
- * links the repository list, and paper prints that URL. Projects.astro renders it only while no brief renders.
+ * The one line after the flagship (§04 on screen and on paper), in the place of the briefs: step 3 of the home page's
+ * byte-budget cut order (DESIGN_SPEC Appendix H rb-16). It links /code/, the page of the public repositories
+ * (`codeProjects` below; DESIGN_SPEC Appendix I), and paper prints that page's absolute URL. The label stays within
+ * the 62 characters of the line it replaced, so the home page's bytes and its printed pages don't move.
  */
 export const moreOnGitHub = {
-  label: 'More on GitHub: command-\u2060line tools and a .NET utility library.',
-  href: 'https://github.com/Audacity01?tab=repositories',
-  dest: '(GitHub)',
+  label: 'More code: a full-\u2060stack app, a .NET tool, an Azure-\u2060ready blog.',
+  href: '/code/',
 } as const;
 
 /**
  * Projects held back from the page: not rendered anywhere (no row, no Skills ref, no print entry); check-content
  * lists each for the owner. To restore one, give it an index, move it into `projects` above, and delete the note.
+ * Empty since the public repositories moved to /code/ (`codeProjects`), 2026-12-12.
  */
-export const heldProjects = [
-  // The two briefs, collapsed into `moreOnGitHub` above (the byte-budget cut order, step 3). The names are read from
-  // each repository's name, and each `what` from its README and file tree (read 2026-12-09). Owner to approve. To
-  // restore them: indexes 04.2 and 04.3, back into `projects`, and the More on GitHub line goes by itself.
-  { slug: 'cli-tools-dotnet', index: '', name: 'CLI Tools', tier: 'brief', pendingApproval: ['name', 'what'],
-    what: 'A JSON formatter, a CSV and JSON converter, a Base64 encoder and a text replacer', stack: ['.NET'], uses: ['csharp', 'dotnet'],
-    links: { repo: 'https://github.com/Audacity01/cli-tools-dotnet' }, cover: { motif: 'pipe' } },
-  { slug: 'dotnet-toolbox', index: '', name: '.NET Toolbox', tier: 'brief', pendingApproval: ['name'],
-    what: 'Reusable .NET utility classes and extension methods', stack: ['C#'], uses: ['csharp', 'dotnet'],
-    links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' }, cover: { motif: 'pegboard' } },
-  { slug: 'expense-tracker', index: '', name: 'Expense Tracker', tier: 'brief',
-    // Derived from the public repository (its description, file tree, project file, models, controllers and views;
-    // read 2026-12-09). Owner to approve. The display stack adds SQL Server, which the summary names.
-    what: 'Transactions filed under income and expense categories', stack: ['ASP.NET Core', 'SQL Server'],
-    summary: 'An ASP.NET Core MVC app on .NET 8 that stores its data in SQL Server through Entity Framework Core. It models transactions (an amount, a note and a date) under expense and income categories, and its screens list, add and edit the categories.',
-    pendingApproval: ['what', 'summary', 'stack'],
-    // Its project file targets net8.0 and references Microsoft.EntityFrameworkCore(.SqlServer): .NET, EF Core and
-    // SQL Server are real uses.
-    uses: ['csharp', 'dotnet', 'aspnetcore', 'efcore', 'sqlserver'],
-    // links.repo (https://github.com/Audacity01/Expense-Tracker) is held back for now, and with it the project:
-    // check-content lists the note below for the owner. It returns as a brief once the link is restored.
-    links: {},
-    linkWithheld: 'Repository link withheld for now. The owner restores links.repo, then deletes this field.',
-    cover: { motif: 'ledger' } },
-  // A brief: its one-liner and stack (BriefRow). Derived from its public README (read 2026-12-09). Held back, first
-  // for the home page's byte budget (DESIGN_SPEC Appendix H rc-9), and with its repository link withheld: it stays
-  // held until the owner restores the link (check-content lists the note below).
-  { slug: 'indian-banquet-tracker', index: '', name: 'Indian Banquet Tracker', tier: 'brief',
-    what: 'Full-\u2060stack banquet bidding tracker', stack: ['React', 'FastAPI', 'SQL Server'],
-    uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver'],
-    links: {},
-    linkWithheld: 'Repository link withheld for now. The owner restores links.repo, then deletes this field.',
-    cover: { motif: 'bids' } },
-] as const satisfies readonly Project[];
+export const heldProjects = [] as const satisfies readonly Project[];
+
+/**
+ * /code/ (src/pages/code.astro), the page of the public repositories: its h1, lead and meta description (head-only).
+ * The interface strings (headings, Back link) are copy.codePage.
+ */
+export const codePage = {
+  title: { text: 'Code on GitHub', status: 'draft' } as Copy,
+  lead: { text: 'Side projects and practice code I keep public. Every repository runs its tests in CI and explains its design decisions in its README.', status: 'draft' } as Copy,
+  metaDescription: 'Public code by Vaibhav Joshi: a FastAPI and React app, a .NET 10 command-line tool, a hardened ASP.NET Core blog and more, each with CI and tests.',
+} as const;
+
+/*
+ * The public repositories on /code/, in page order: the featured two (tier 'spread', with plates) first, then the
+ * compact rows (tier 'brief'). Each is the repository as it was published on 2026-12-12, after the GitHub upgrade:
+ * every fact comes from its README, its CI workflow, its releases and its licence (read 2026-12-12), and nothing is a
+ * count that drifts (tests, problems). The slug is the repository's name (its anchor, /code/#<slug>, is the GitHub
+ * homepage of the repository). Wording derived for the owner: `pendingApproval` lists it (check-content). A code
+ * project creates no Skills ref, Trace button or home print entry; only `projects` above do.
+ */
+export const codeProjects = [
+  {
+    slug: 'indian-banquet-tracker', index: '01', name: 'Indian Banquet Tracker', tier: 'spread',
+    what: 'Vendor bids, costs and budgets for Indian banquet events',
+    summary: 'A full-\u2060stack app I started in March 2026 and hardened in December 2026: vendors bid on each event, an accepted bid becomes a cost, and analytics compare each event’s budget with its estimated and actual spend. FastAPI and SQLAlchemy on SQL Server behind a React dashboard, run as a local demo with no sign-\u2060in.',
+    highlights: [
+      'The business rules live in one tested service layer: an accepted bid owns exactly one cost, and a paid cost never changes as a side effect of editing its bid or its vendor.',
+      'One command, docker compose up, starts SQL Server 2022, applies the migrations, seeds demo data and serves the API and the web app; CI runs that same stack end to end.',
+    ],
+    pendingApproval: ['what', 'summary', 'highlights'],
+    stack: ['React', 'FastAPI', 'SQL Server', 'Docker'],
+    // Telemetry ships too: OpenTelemetry, exported to Application Insights when its connection string is set.
+    uses: ['javascript', 'react', 'python', 'fastapi', 'sqlserver', 'docker', 'opentelemetry', 'app-insights'],
+    links: { repo: 'https://github.com/Audacity01/indian-banquet-tracker' },
+    cover: { motif: 'bids' },
+    checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT', languages: ['Python', 'JavaScript'],
+  },
+  {
+    slug: 'devkit', index: '02', name: 'DevKit', tier: 'spread',
+    what: 'One .NET command-\u2060line tool for JSON, CSV, Base64, checksums, URLs and a safe find-\u2060and-\u2060replace',
+    summary: 'I started it as six separate console apps in March and April 2026, and in December 2026 I consolidated them into one tested .NET 10 tool on System.CommandLine. Every command reads a file or standard input, writes standard output or a file, and shares the same help, validation and exit codes.',
+    highlights: [
+      'Safe by default: replace lists its matches until -\u2060-\u2060apply, keeps each file’s encoding, byte-\u2060order mark and line endings, and writes through a temporary file, so an interrupted run never truncates one.',
+      'Native AOT without reflection: JSON goes through a source-\u2060generated serializer context, the AOT analyzers fail the build on trimming problems, and CI publishes and runs a native binary on every push.',
+    ],
+    pendingApproval: ['what', 'summary', 'highlights'],
+    stack: ['.NET 10', 'Native AOT'],
+    uses: ['csharp', 'dotnet', 'xunit'],
+    links: { repo: 'https://github.com/Audacity01/devkit' },
+    cover: { motif: 'pipe' },
+    // Built as a NuGet tool package by CI, but not published to nuget.org: no package link, no NuGet claim.
+    checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT', languages: ['C#'],
+  },
+  {
+    slug: 'aspnetcore-mvc-blog', index: '03', name: 'ASP.NET Core MVC Blog', tier: 'brief',
+    what: 'A tutorial-\u2060born blog I hardened and made ready for Azure, with a test for every security fix',
+    pendingApproval: ['name', 'what'],
+    // Two labels: a third no longer fits the row's plate label.
+    stack: ['ASP.NET Core', 'Bicep'],
+    uses: ['csharp', 'dotnet', 'aspnetcore', 'efcore', 'sqlserver', 'docker', 'opentelemetry', 'app-insights', 'entra-id', 'key-vault', 'app-service'],
+    links: { repo: 'https://github.com/Audacity01/aspnetcore-mvc-blog' },
+    cover: { motif: 'ledger' },
+    // The Bicep template is built and linted in CI and has never been deployed (the README says so).
+    checks: ['CI', 'tests'], note: 'Bicep validated in CI, not deployed', version: 'v1.0.0', license: 'MIT', languages: ['C#'],
+  },
+  {
+    slug: 'dotnet-toolbox', index: '04', name: 'DotnetToolbox', tier: 'brief',
+    what: 'A small, tested .NET 10 library of the helpers the base class library doesn’t already provide',
+    pendingApproval: ['what'],
+    stack: ['.NET 10'],
+    uses: ['csharp', 'dotnet', 'xunit'],
+    links: { repo: 'https://github.com/Audacity01/dotnet-toolbox' },
+    cover: { motif: 'pegboard' },
+    // No release yet, and not on NuGet: no version, no package claim.
+    checks: ['CI', 'tests'], license: 'MIT', languages: ['C#'],
+  },
+  {
+    slug: 'leetcode-csharp-python', index: '05', name: 'LeetCode in C# and Python', tier: 'brief',
+    what: 'Solutions side by side, by topic, each with its approach, complexity and tests in both languages',
+    pendingApproval: ['what'],
+    stack: ['C#', 'Python'],
+    uses: ['csharp', 'python', 'dotnet', 'xunit'],
+    links: { repo: 'https://github.com/Audacity01/leetcode-csharp-python' },
+    cover: { motif: 'tree' },
+    checks: ['CI', 'tests'], license: 'MIT', languages: ['C#', 'Python'],
+  },
+  {
+    slug: 'python-scripts', index: '06', name: 'Python Scripts', tier: 'brief',
+    what: 'Twenty standard-\u2060library command-\u2060line utilities, tested on Linux and Windows',
+    pendingApproval: ['name', 'what'],
+    stack: ['Python'],
+    uses: ['python'],
+    links: { repo: 'https://github.com/Audacity01/python-scripts' },
+    cover: { motif: 'flow' },
+    checks: ['CI', 'tests'], license: 'MIT', languages: ['Python'],
+  },
+] as const satisfies readonly CodeProject[];
