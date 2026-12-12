@@ -5,7 +5,7 @@ The site is a GitHub Pages **user site**: repository `Audacity01/Audacity01.gith
 - `main` holds the source.
 - `gh-pages` holds only the built `dist/` (plus `.nojekyll`), published by `scripts/deploy.sh`.
 - GitHub Pages serves `gh-pages:/` with the classic branch build (`build_type: legacy`). `scripts/pages-config.sh` sets that up and keeps it that way.
-- There is no CI deploy: the GitHub token lacks the `workflow` scope. The judges' "CI gates" run locally as `npm run verify`, and `deploy.sh` refuses to publish without a passing verify stamp for the exact commit and the exact `dist/` being shipped. A ready-made workflow is parked in `deploy/github-pages.yml` (see "Optional CI").
+- There is no CI deploy, by choice: the release gates (QA matrix, contrast, Lighthouse, the private term list) run locally as `npm run verify`, and `deploy.sh` refuses to publish without a passing verify stamp for the exact commit and the exact `dist/` being shipped. GitHub Actions only verifies: `.github/workflows/ci.yml` (see "CI: verification only"). A deploy workflow stays parked in `deploy/github-pages.yml` (see "Optional CI deploy").
 
 ## Prerequisites
 
@@ -122,7 +122,7 @@ ALLOW_UNREVIEWED=1 bash scripts/deploy.sh    # or: ALLOW_UNREVIEWED=1 npm run de
 4. **Wait for the build:** polls `GET /repos/Audacity01/Audacity01.github.io/pages/builds/latest` every 10 s for up to 10 minutes, until `status == "built"` **and** `commit ==` the pushed `gh-pages` SHA. A build of any other commit (for example `main`) never satisfies the wait. An `errored` build of that commit stops with GitHub's message. If no build of the commit has started after a minute, it requests one, once (`POST …/pages/builds`).
 5. **Live checks:**
    - waits until <https://audacity01.github.io/> shows this build's stamp (the 7-character SHA in the footer, never `-dirty`), fetched with a cache-busting query so the CDN can't hand back the previous HTML;
-   - expects `200` for `/`, `/sitemap-index.xml`, `/robots.txt`, `/og.png` and `/work/mousebridge/`, and `404` for `/does-not-exist/`. Each request is retried twice on a transient error; each check prints `ok` or `FAIL` with the status it got, and a network error (DNS, refused connection, timeout) counts as `000` and fails that check without stopping the others. Any failure stops the deploy after all six have run;
+   - expects `200` for `/`, `/sitemap-index.xml`, `/robots.txt`, `/og.png`, `/work/mousebridge/` and `/code/`, and `404` for `/does-not-exist/`. Each request is retried twice on a transient error; each check prints `ok` or `FAIL` with the status it got, and a network error (DNS, refused connection, timeout) counts as `000` and fails that check without stopping the others. Any failure stops the deploy after all seven have run;
    - runs the full QA against production: `node scripts/qa.mjs https://audacity01.github.io/ --external`, and stops on its exit code (non-zero on any failure). With `--external` every external link is fetched once and its result cached; a network error, a timeout or a 5xx is retried twice (1 s, then 3 s later), so a single transient failure of GitHub or another host doesn't turn a healthy deploy red. A link that still times out, a 429 and LinkedIn's 999 (it answers bots that way) count as **unknown**: printed as a note and recorded in `qa/report.json` (`groups.links.notes`), never a failure. A 404, a 410, any other status of 400 or more, a 5xx that persists and a network error that persists (DNS, refused connection) fail.
 
    A failure here means the site **is** deployed but broken: fix, commit, verify and deploy again (or roll back, below).
@@ -206,11 +206,23 @@ git log --oneline origin/gh-pages -5                     # pick the last good de
 git push --force-with-lease=gh-pages origin <good-deploy-sha>:gh-pages
 ```
 
-## Optional CI later
+## CI: verification only
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`, on `ubuntu-latest` with Node from `.nvmrc`, and verifies; it never deploys and uploads nothing:
+
+1. `npm ci`;
+2. `npm run content:check`, with `TERM_DENYLIST` unset on purpose (the owner's list never leaves his machine): the term check runs its built-in rules and says the list was skipped;
+3. `npm test`;
+4. `npm run build`, the build as designed: `fonts` and `content:check` (`prebuild`), then `astro check` and `astro build`;
+5. a check that the build changed no tracked file: `npm run fonts` only writes when something changed, so a commit that left the font subsets, metrics or fallback faces out of date fails here instead of being regenerated silently.
+
+The job has `contents: read` only, checks out without persisting the token, pins the actions to their major versions (`actions/checkout@v7`, `actions/setup-node@v7`), and is linted with actionlint (`docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:latest`). A red run blocks nothing by itself: `npm run verify` and `deploy.sh` remain the release gate.
+
+## Optional CI deploy
 
 `deploy/github-pages.yml` runs the same gate on GitHub Actions: `npm ci`, the WebKit and Firefox engines, `npm run verify` (Chrome is preinstalled on `ubuntu-latest`), uploads `qa/` as an artefact, and deploys `dist/` with `actions/deploy-pages` only if verify passed. To switch:
 
-1. `gh auth refresh -h github.com -s workflow` (the token needs the `workflow` scope to push workflow files).
+1. Make sure the token has the `workflow` scope (`gh auth refresh -h github.com -s workflow`; it is needed to push any workflow file, `ci.yml` included).
 2. `mkdir -p .github/workflows && git mv deploy/github-pages.yml .github/workflows/deploy.yml`, commit and push.
 3. Set the Pages source to GitHub Actions: `gh api --method PUT repos/Audacity01/Audacity01.github.io/pages -f build_type=workflow`.
 

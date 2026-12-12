@@ -76,7 +76,7 @@ Any base URL works, including production: `node scripts/qa.mjs https://audacity0
 
 - `npm run content:check` (every build): the data rules (README, "Editing content"), and the private term check below on the working tree.
 - `npm run terms:check` / `scripts/lib/term-guard.mjs`: no term from the owner's private list (kept outside this repository, named by `TERM_DENYLIST`) and no reference tag from private working notes in the working tree, `HEAD`, any commit message or any version of any file (`--history`), or the built site (`--dist dist`). Reports `file:line` and a masked hint only. `deploy.sh` runs it with `--history --dist dist` (required when `TERM_DENYLIST` is set). See [`DEPLOY.md`](DEPLOY.md), "Private terms".
-- `npm run publish:check`: no e-mail address but the allowed ones in anything a push publishes.
+- `npm run publish:check`: no e-mail address but the allowed ones in anything a push publishes, and no commit message that credits an AI assistant (a `Co-Authored-By` line for Claude or Anthropic, or the "Generated with Claude Code" footer).
 
 ## `scripts/qa.mjs`: the §9.1 matrix
 
@@ -84,7 +84,7 @@ Any base URL works, including production: `node scripts/qa.mjs https://audacity0
 node scripts/qa.mjs [baseUrl] [--external] [--only=375,1440] [--checks=a,b] [--skip=a,b] [--jobs=4]
 ```
 
-Pages under test: `/`, every URL in the sitemap (mapped onto the base URL; today `/work/mousebridge/` and `/work/platform/`), and `/404.html`. Unless a check says otherwise, a run uses Chromium, Ink, and full motion with the OS reduced-motion preference pinned to `no-preference`. Paper is set the way a returning visitor has it: `localStorage.edition = 'paper'` before load. Below 1024 px the context is a touch device (`isMobile`, `hasTouch`).
+Pages under test: `/`, every URL in the sitemap (mapped onto the base URL; today `/code/`, `/work/mousebridge/` and `/work/platform/`), and `/404.html`. Unless a check says otherwise, a run uses Chromium, Ink, and full motion with the OS reduced-motion preference pinned to `no-preference`. Paper is set the way a returning visitor has it: `localStorage.edition = 'paper'` before load. Below 1024 px the context is a touch device (`isMobile`, `hasTouch`).
 
 Every page view in every group also fails on console errors and warnings, uncaught exceptions, and responses of 400 or more (the 404 probes' own status excepted). An issue seen in many runs (say a missing icon on every page) is reported once; its repeat count is in `report.json` under `repeats`.
 
@@ -140,11 +140,13 @@ KB means 1000 bytes throughout, as in `scripts/build-fonts.mjs`.
 | JS after a full scroll | ≤ 90 KB gzip | 1440, fine pointer, full motion: every script fetched after a full scroll and after every `data-module-load="interaction"` root got a `focusin`; `gzip -9` of each body |
 | Fonts | 2 files; Mona ≤ 64 KB, Mono ≤ 16 KB | `qa.mjs fonts` (Chromium) |
 | Transfer settled after idle | ≤ 195 KB | `lighthouse.mjs`: the mobile `total-byte-weight` audit, median of 3 (home) |
-| Lighthouse mobile | Perf ≥ 95, A11y/BP/SEO 100, LCP ≤ 2000 ms, CLS ≤ 0.05, TBT ≤ 200 ms | `lighthouse.mjs`, medians of 3 runs, home and the case study |
+| Lighthouse mobile | Perf ≥ 95, A11y/BP/SEO 100, LCP ≤ 2000 ms, CLS ≤ 0.05, TBT ≤ 200 ms | `lighthouse.mjs`, medians of 3 runs: home, the case studies and `/code/` |
 | Lighthouse desktop | Perf 100 (98 or 99 passes with a note), A11y/BP/SEO 100, CLS ≤ 0.01 | `lighthouse.mjs`, one run per page |
 | Long tasks from motion/module init | none > 50 ms CPU | `qa.mjs budget`, unthrottled at 1440 and 375 (gate); the 4× CPU phone-class pass is advisory |
 | ScrollTriggers | ≤ 8 per page | `qa.mjs budget` |
 | HTML `/work/platform/` | ≤ 30 KB gzip (DESIGN_SPEC Appendix H rw-4; measured 27.9 KB after the audit fixes), inline CSS ≤ 16 KB gzip | `qa.mjs transfer`: `gzip -9` of the document (inline CSS and the three figure drawings included), printed as `/work/platform/: HTML 27.1 KB gzip (budget 30.0 KB)` and recorded in `groups.transfer.work` |
+| HTML `/code/` | ≤ 30 KB gzip (DESIGN_SPEC Appendix I; measured 22.1 KB), inline CSS ≤ 16 KB gzip (11.4 KB) | `qa.mjs transfer`: `gzip -9` of the document (inline CSS and the six plates included) |
+| Print `/code/` | ≤ 3 A4 pages, both editions, 375 and 1440 (measured 1) | `qa.mjs print`: every repository in `codeProjects` printed once, with its URL as text |
 | Print `/work/platform/` | ≤ 6 A4 pages, both editions, 375 and 1440, with and without JS (measured 6) | `qa.mjs print`: `page.pdf({ format: 'A4' })` after `beforeprint`, in both editions at 1440 and 375 (with JS; without JS measured by hand) |
 
 **Recalibrated on 2026-12-10** (DESIGN_SPEC §8, Appendix G rf-13), as deliberate, documented decisions rather than a budget lowered to pass a run:
@@ -168,6 +170,13 @@ KB means 1000 bytes throughout, as in `scripts/build-fonts.mjs`.
 - The settled gate: the round's changes (the record's resilience highlight and body-step highlights, the motion fix, the figure and layout fixes) took the committed home page further over the 194.4 KB gate, so the brief's cut order went one step on (DESIGN_SPEC rb-16): CLI Tools and .NET Toolbox became one 'More on GitHub' line under the flagship. Settled 192,961 B after it, with Performance 100 and CLS 0.
 - New assertions: `viewports` hits the centre of every cover line at 1366 × 768, 1920 × 1080 and 2560 × 1440 (always, whatever `--only`); `toggle` presses Reduce, Full, Reduce with 2.6 s pauses (GSAP's ticker asleep in between) and fails on any page error or on Lenis, `motion-ready` or a live run left after the third press. Scratch runs: 18 of 18 such sequences clean in Chromium, Firefox and WebKit at 1440 and 375 (before the fix Chromium failed most of them).
 - Layout sweeps (scratch scripts): every case-study h2 sets in three lines or fewer in the label column from 1024 to 1600; no product name splits in Fig. 02 or W-0 at 1024 to 1440, and from 1280 no qualifier wraps; the hero CTA labels keep one line at 320 to 414 (the row wraps below about 360); the printed case-study lines are one line each at the A4 text width.
+
+**The public repositories page (2026-12-12; DESIGN_SPEC Appendix I ri-1 to ri-13), measured on the local build:** no budget changed; `/code/` has its own (30 KB HTML, 3 printed pages, the case pages' Lighthouse gates).
+
+- Home with the More code line only (1a3fe48, committed): HTML 32,500 B gzip (32,505 B before), settled 192,959 B (192,961 B before): byte-neutral.
+- Home with the DevKit brief (D11; f3ad23d, committed): settled 194,287 B (Lighthouse mobile `total-byte-weight`, median of 3; gate 194,400 B, budget 195 KB; Performance 98, LCP 1246 ms, CLS 0); `qa.mjs transfer`: before `load` 128.8 KB (135 KB), HTML 33.7 KB gzip (36 KB), inline CSS 12.2 KB, tier-1 JS 9.6 KB, JS after a full scroll 82.6 KB; print 3 A4 pages in both editions.
+- `/code/`: HTML 22.1 KB gzip, inline CSS 11.4 KB, Lighthouse mobile median Performance 99, A11y/BP/SEO 100, LCP 1091 ms, CLS 0, desktop Performance 100, settled 161.5 KB; print 1 A4 page in both editions at 1440 and 375; 2 ScrollTriggers at 1440.
+- `qa.mjs --external`, every group, on ba2dd1c: one failure, expected while `main` is unpushed: the footer's build stamp links its commit on GitHub (404 until the push). Every repository link answered. The two commits after it (the Skills placeholders and the blog's note) were re-checked with `--checks=axe,overflow,links,seo,transfer,print --only=375,1440 --external`: the same single, expected failure.
 
 ### Hooks the checks rely on
 
@@ -197,6 +206,10 @@ The tools only use the contracts in [`CONTRACTS.md`](CONTRACTS.md) and the spec.
 | `#work [data-print="only"] li` (the printed Case studies list), `[data-print="keep"]` (section heads, kept with what follows) | `print` |
 | `src/data/work.ts` (`workCases`: `slug`, `index`, `name`, `short`, `hold`), `src/lib/derive.ts` (`publishedCases()`, `workPageDescription()`), `src/lib/seo.ts` (`WORK_PAGE_PATH`, `WEBSITE_ID`) | `figures`, `seo`, `print` |
 | Vite chunk names `motion*.js` and `*lenis*.js` under `/_astro/` | `reduced`, `notfound`, `toggle` |
+
+### `/code/`
+
+The public repositories' page (DESIGN_SPEC Appendix I) is in the sitemap, so every group that walks the sitemap covers it: `viewports`, `axe`, `overflow`, `links` (with `--external`, every repository link must answer), `nojs`, `keyboard`, `forced`, `reduced`, `budget` and `focusview`. Its own checks: `seo` (a CollectionPage whose name is the h1 and whose description is the meta description; an ItemList with one SoftwareSourceCode per repository of `src/data/projects.ts codeProjects`, in order, each with its `codeRepository`, an SPDX licence URL, its languages and `url` = `/code/#<slug>`; an element `#<slug>` per repository, the anchor its GitHub homepage points to; `/code/` in the sitemap), `transfer` (its 30 KB HTML budget) and `print` (both editions at 1440 and 375: one entry per repository with its URL, at most 3 pages). `lighthouse.mjs` runs it by default with the case pages' gates.
 
 ### `/work/platform/`
 
@@ -238,7 +251,7 @@ Text dimmed with `opacity` is reported as a note (§3.1.3 rule 6).
 ## `scripts/lighthouse.mjs`
 
 ```
-node scripts/lighthouse.mjs [baseUrl] [--runs=3] [--pages=/,/work/mousebridge/,/work/platform/] [--no-desktop]
+node scripts/lighthouse.mjs [baseUrl] [--runs=3] [--pages=/,/work/mousebridge/,/work/platform/,/code/] [--no-desktop]
 ```
 
 Per page, `--runs` mobile runs (Lighthouse defaults: Moto G Power emulation, simulated slow 4G) and one `--preset=desktop` run, with `CHROME_PATH` defaulting to the local Chrome. Medians are taken per category and per metric over the mobile runs; the asserted budgets are in the table above (the script prints them first). Every run's raw numbers are printed too (scores, LCP, CLS, TBT, bytes, `benchmarkIndex`), then the medians, so a median that passes on one noisy run shows as such. A desktop Performance of 98 or 99 passes and prints a note (`below the 100 target, within the 98 floor`). The case pages (`/work/mousebridge/` and `/work/platform/`) are held to the same thresholds (§6.11, DESIGN_SPEC Appendix H rw-4); their byte weight is reported, not asserted.

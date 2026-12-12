@@ -2,7 +2,7 @@
 
 Portfolio of Vaibhav Joshi (@Audacity01), senior software engineer: backend systems on .NET, Azure, SQL Server and Python, now building AI applications. It will be published at <https://audacity01.github.io/>.
 
-The design is **SPECIMEN: Compile / Decompile**: the site is set like a foundry type specimen, and its one signature effect is type that measures itself. The name compiles from hairline proof letters into heavy, expanded ones using build-time font metrics, and decompiles again on scroll. The flagship project, MouseBridge, is shown as a playable true-scale diagram of two real displays, and has its own case-study page.
+The design is **SPECIMEN: Compile / Decompile**: the site is set like a foundry type specimen, and its one signature effect is type that measures itself. The name compiles from hairline proof letters into heavy, expanded ones using build-time font metrics, and decompiles again on scroll. The flagship project, MouseBridge, is shown as a playable true-scale diagram of two real displays, and has its own case-study page. `/code/` lists the public repositories (a full-stack app, a .NET command-line tool, a hardened ASP.NET Core blog, a .NET library, LeetCode practice and Python utilities), each with what its CI enforces, its release and its licence.
 
 | Document | What it covers |
 |---|---|
@@ -82,7 +82,8 @@ src/
                  modules/* (interaction code, one lazy chunk per [data-module]; header, mobile-index and hero
                  are bundled into the tier-1 chunk),
                  motion/* (tier 2: GSAP runtime, shared reveal observer, generic hooks, per-section motion)
-  pages/         index.astro, 404.astro, work/[slug].astro (one case study per project that has one),
+  pages/         index.astro, 404.astro, code.astro (/code/: the public repositories, from projects.ts codeProjects),
+                 work/[slug].astro (one case study per project that has one),
                  work/platform.astro (the client case studies in depth, from src/data/work-page.ts; its parts
                  are in components/work/: WorkHeader and ArchFigure)
   assets/        fonts/ (generated subsets); put a portrait and project cover images here
@@ -91,7 +92,8 @@ scripts/         build-fonts, check-content, qa, contrast-sample, lighthouse, ve
 tests/           unit tests for derive.ts, the demo physics, the JSON-LD (seo.ts), the architecture figures
                  (figures/arch.ts) and the two guards
 public/          .nojekyll, robots.txt, site.webmanifest, grain.png, favicons, app icons, og.png
-deploy/          github-pages.yml, a parked CI workflow (see docs/DEPLOY.md)
+deploy/          github-pages.yml, a parked deploy workflow (see docs/DEPLOY.md)
+.github/         workflows/ci.yml: verification on every push and pull request to main (never deploys)
 docs/            DESIGN_SPEC.md, CONTRACTS.md, QA.md, DEPLOY.md
 ```
 
@@ -105,11 +107,12 @@ Components never hard-code copy, links, facts or dates. Owner facts live in the 
 | Change nav labels, section folios and decks | `src/data/site.ts`, then `npm run fonts` (section titles are measured). In the projects deck, keep `{count}`. |
 | Change social links | `socials` in `src/data/site.ts` |
 | Reword any button, caption, heading, help text, announcement or 404 text | `src/data/copy.ts` (one namespace per section) |
-| Add or edit projects, stack, links, cover images | `src/data/projects.ts` (side projects only, §04; `heldProjects` holds the ones not shown) |
+| Add or edit projects, stack, links, cover images | `src/data/projects.ts` (side projects only, §04; `heldProjects` holds the ones not shown, empty today) |
+| Add or edit a repository on `/code/`, or the page's title, lead and meta description | `codeProjects` and `codePage` in `src/data/projects.ts` (see "Adding a repository to /code/" below); the page's headings and Back link are `copy.codePage` |
 | Edit the client-work case studies (titles, summaries, chips, `uses`, the platform's shape in `signalPath`) | `src/data/work.ts`. On the home page they are the Case studies block at the end of §02 Experience (`#work`; its heading, kicker and intro are `copy.experience.work`); the first two published cases' `cover` lines are the hero's first two cover lines, and each published case's `uses` puts its number (02.1…) in the Skills table and a button in Trace. A case with `hold` (a neutral note for me) renders nowhere; delete the field to publish it. Their in-depth page, `/work/platform/`, reads `src/data/work-page.ts` (`reviewed: false` and its draft decision records keep `npm run verify` failing until I check every line). Never add the client's name, internal names, volumes or month-level dates. |
 | Change a figure on `/work/platform/` (Fig. W-1 to W-3: boxes, edges, labels, ownership marks, the one accent) | `figure.spec` of the case study in `src/data/work-page.ts`: boxes sit on a 4 × 3 cell grid (`col`, `row`), edges name their two boxes by id. Labels are upper case with no digits (versions go in `stackLabel`); a box label holds at most 16 characters (sub-label 18), an edge label 12. Mark a box `own: 'mine'` only where the facts say I built, designed or own it (the legend reads 'Designed, built or owned by me'); `own: 'contributed'` is the hollow mark (a band takes either too). Decision records are numbered across the page, `ADR-01` onwards, as on the MouseBridge case study. A case whose work has two parts sets `around` (`first`, `heading`, `built`, `result`): "What I built" and "Result" then list each part under its own heading. The build draws the figure (`src/lib/figures/arch.ts`) and fails with a message naming the box or edge when something doesn't fit: an edge with no clear route, a label with no clear place, an overlap. Move a box to fix it. The caption and the "Step by step" list (`figure.caption`, `figure.flow`) must still describe what is drawn, and make sense without the drawing (phones, print and screen readers never see it): never 'left', 'right', 'signal box' or 'signal line'. |
 | Approve a project's derived wording | `pendingApproval` on the project in `src/data/projects.ts` lists the fields derived from its public repository or my own lines (`name`, `what`, `summary`, `stack`, `highlights`); the build lists each with its text. Delete an entry once the wording is approved (or rewrite the field first). |
-| Restore a project that is held back | A project in `heldProjects` (`src/data/projects.ts`) is not rendered anywhere; its `linkWithheld` note (never shown) is listed by the build. Put the URL back in `links.repo`, delete `linkWithheld`, give it an index and move it into `projects`. Before restoring a link, check that repository's commits (`TERM_DENYLIST=<file> npm run terms:repos`; [`docs/DEPLOY.md`](docs/DEPLOY.md), "Linked repositories"). CLI Tools and .NET Toolbox are held for the home page's byte budget: §04 shows them as one line, `moreOnGitHub`, while no brief renders (restoring a brief also means importing `brief-row.css` again in `src/styles/deferred/home.css`). |
+| Restore a project that is held back | A project in `heldProjects` (`src/data/projects.ts`) is not rendered anywhere; its `linkWithheld` note (never shown) is listed by the build. Put the URL back in `links.repo`, delete `linkWithheld`, give it an index and move it into `projects`. Before restoring a link, check that repository's commits (`TERM_DENYLIST=<file> npm run terms:repos`; [`docs/DEPLOY.md`](docs/DEPLOY.md), "Linked repositories"). The public repositories are on `/code/` (`codeProjects`); §04 shows one of them, DevKit, as a brief (the same entry, `{ ...devkit, index: '04.2', tier: 'brief' }`), then links the page with one line, `moreOnGitHub`. Another brief on home costs about 1 KB of the settled transfer, which has about 0.1 KB left under its gate: measure it on a clean, committed build first (DESIGN_SPEC Appendix I). |
 | Edit skills, layers or what is "daily" and "exploring" | `src/data/skills.ts` (daily tools first: their order is the About spec sheet's Daily stack row; `short` is the meta-strip label; `jsonLdLabel` spells out an abbreviation in the JSON-LD). A language that is not daily shows only while a published case study or project uses it or one of its tools: JavaScript and React come back only with a published project that uses them. |
 | Edit the "Now" ledger (WORK, FOCUS, BUILDING rows) | `now.rows` and `historyFallback` in `src/data/experience.ts`; row labels in `copy.experience.nowRows`. An in-page link's arrow (up or down) is derived from the section order. |
 | Add or edit jobs and education | `timeline` in `src/data/experience.ts` (filled from the résumé and my cleared work facts) |
@@ -144,6 +147,12 @@ The `timeline` in `src/data/experience.ts` holds the résumé: two jobs and the 
 
 1. Put the image in `src/assets/` with a lowercase-kebab name (for example `src/assets/portrait.jpg`), at least 640 px wide and roughly 4:5.
 2. Set `photo: { src: 'portrait.jpg', alt: '…' }` in `src/data/profile.ts`. The About plate switches from the monogram to the photo; Astro generates the responsive formats.
+
+### Adding a repository to /code/
+
+1. Add an entry to `codeProjects` in `src/data/projects.ts`, in page order: the featured ones (`tier: 'spread'`, with `summary` and two or three `highlights`) first, then the rows (`tier: 'brief'`). `slug` is the repository's name (its anchor, `/code/#<slug>`, is the repository's GitHub homepage), `index` the next two-digit number, `links.repo` `https://github.com/Audacity01/<slug>`, and `cover.motif` as for a project.
+2. The quality line comes from `checks` (what CI enforces: `'CI'`, `'tests'`), an optional `note`, `version` (the latest release tag; leave it out while there is no release) and `license`; `languages` feeds the JSON-LD. State only what the repository shows, never a count (tests drift), and only public repositories: `content:check` fails on a held link, a link that isn't the slug's repository, a bad release tag, or a tool the copy names that `uses` lacks.
+3. List the fields you derived in `pendingApproval` for the owner.
 
 ### Adding a project
 
@@ -182,7 +191,7 @@ WCAG 2.2 AA is an acceptance criterion: skip link, one `h1` per page, labelled l
 
 ## Deployment
 
-The source lives on `main`; the built site is published to the `gh-pages` branch, which GitHub Pages serves from its root. There is no CI deploy: the gate runs locally.
+The source lives on `main`; the built site is published to the `gh-pages` branch, which GitHub Pages serves from its root. There is no CI deploy: the gate runs locally. `.github/workflows/ci.yml` only verifies: on every push and pull request to `main` it runs `npm ci`, the content rules (without the private term list), the unit tests and `npm run build`, and fails if the build changed a tracked file; it uploads and deploys nothing.
 
 ```bash
 git status --porcelain     # must print nothing: commit first
@@ -192,7 +201,7 @@ npm run verify             # must pass; writes qa/verify.json for this commit an
 bash scripts/deploy.sh     # publishes dist/, configures Pages, waits for the build, runs live checks
 ```
 
-This repository commits as the GitHub noreply address (`git config user.email`); `publish:check` refuses any other address, and the opt-in pre-push hook runs it on every push. [`docs/DEPLOY.md`](docs/DEPLOY.md), "The commit identity" and "Linked repositories", has the rules, including the check on the commits of the other public repositories the site or the GitHub profile exposes.
+This repository commits as the GitHub noreply address (`git config user.email`); `publish:check` refuses any other address, and any commit message that credits an AI assistant (no `Co-Authored-By` line for Claude or Anthropic, no "Generated with Claude Code" footer: only the owner is a contributor), and the opt-in pre-push hook runs it on every push. [`docs/DEPLOY.md`](docs/DEPLOY.md), "The commit identity" and "Linked repositories", has the rules, including the check on the commits of the other public repositories the site or the GitHub profile exposes.
 
 `npm run deploy` does the same from PowerShell or cmd too. Neither needs `MSYS_NO_PATHCONV=1`: the script clears it if your shell sets it. `deploy.sh` refuses a dirty tree, an e-mail address that must not be published (`publish:check` on `HEAD` and `dist/`, plus the identity of its own gh-pages commit), an unpushed `HEAD`, or a verify stamp that doesn't match the current commit and `dist/` (a stamp that passed everything but the content review only with `ALLOW_UNREVIEWED=1`, which lists the unreviewed items in a loud warning), and it pushes nothing unless the staged `gh-pages` tree is exactly `dist/` plus `.nojekyll`. The one-time repository setup, every gate and option, rollback and the optional CI workflow are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
