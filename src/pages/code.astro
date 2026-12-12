@@ -48,9 +48,9 @@ const featured = all.filter((p) => p.tier === 'spread');
 const rows = all.filter((p) => p.tier === 'brief');
 
 /** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-12): the featured spreads' average
- *  (1020 and 1066; 797 and 803), the rows list. */
+ *  (1020 and 1066; 797 and 803), the rows list (at 1440 the blog's quality line takes three lines). */
 const CV_SPREAD: CvSize = [1043, 800];
-const CV_ROWS: CvSize = [2192, 811];
+const CV_ROWS: CvSize = [2192, 822];
 ---
 
 <BaseLayout page="case" title={codePage.title.text} description={codePage.metaDescription} jsonLd={[codePageLd()]}>
@@ -173,7 +173,11 @@ const CV_ROWS: CvSize = [2192, 811];
 
   @media (min-width: 640px) {
     .code-head__lead { grid-column: 1 / span 7; }
-    /* Tablet: the name block and the thumbnail share cols 2-4, so the quality line follows the chips (cols 5-8). */
+    /* Tablet: the name block and the thumbnail share cols 2-4, so the quality line follows the chips (cols 5-8),
+       right under them: the thumbnail spans the chips' row and the line's, and its extra height goes under the line
+       (without the third row the line would wait below the whole thumbnail, far from its chips). */
+    .code-rows .brief__card { grid-template-rows: auto auto 1fr; }
+    .code-rows .brief__plate { grid-row: 2 / span 2; }
     .brief__quality { grid-column: 5 / -1; grid-row: 3; margin-block-start: calc(var(--sp-2xs) - var(--sp-m)); }
   }
   @media (min-width: 1024px) {
@@ -191,7 +195,10 @@ const CV_ROWS: CvSize = [2192, 811];
     .code-sec__cards > .spread .spread__text { grid-column: 8 / -1; }
     .code-sec__cards > .spread--mirror .spread__plate { grid-column: 7 / -1; }
     .code-sec__cards > .spread--mirror .spread__text { grid-column: 1 / span 5; }
-    /* A row's quality line sits under the name block, level with the chips. */
+    /* A row's quality line sits under the name block, level with the chips; the thumbnail holds rows 1-2 again
+       (brief-row.css's desktop grid). */
+    .code-rows .brief__card { grid-template-rows: auto 1fr; }
+    .code-rows .brief__plate { grid-row: 1 / span 2; }
     .brief__quality { grid-column: 2 / span 4; grid-row: 2; margin-block-start: 0; align-self: start; }
   }
 
