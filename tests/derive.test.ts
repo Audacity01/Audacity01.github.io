@@ -14,7 +14,7 @@ import { tools } from '../src/data/skills.ts';
 import { workPage } from '../src/data/work-page.ts';
 import { signalPath, workCases } from '../src/data/work.ts';
 import {
-  anchorDirection, codeQuality, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
+  anchorDirection, codePackage, codeQuality, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
   languageRefs, latestRelease, linkSuffix, listItems, matrix, numberWord, period, periodParts, projectFacts, publishedCases,
   refName, sectionOf, shownLanguages, shownTools, specSheet, spokenDuration, stripTools, toolRefs, traceSummary, traceTargets, visibleTimeline,
   workItems, workPageDescription,
@@ -620,6 +620,34 @@ describe('codeQuality() and codeProjects (/code/)', () => {
       ['CI', 'tests', 'Azure template validated in CI, not deployed', 'v1.0.0', 'MIT'],
     );
     assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], license: 'MIT' }), ['CI', 'tests', 'MIT']);
+  });
+  test('a published package: its registry follows the release tag', () => {
+    assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], version: 'v1.1.0', registry: 'NuGet', license: 'MIT' }), ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT']);
+    const devkit = code.find((p) => p.slug === 'devkit');
+    assert.ok(devkit);
+    assert.deepEqual(codeQuality(devkit), ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT']);
+  });
+  test('codePackage(): the install command and the package link, labelled with the registry, or null', () => {
+    const devkit = code.find((p) => p.slug === 'devkit');
+    assert.ok(devkit);
+    assert.deepEqual(codePackage(devkit), {
+      href: 'https://www.nuget.org/packages/Audacity01.DevKit',
+      label: 'NuGet',
+      dest: '(package on nuget.org)',
+      install: 'dotnet tool install -g Audacity01.DevKit',
+    });
+    // The link keeps its destination after the visible label (linkSuffix() drops neither word).
+    assert.equal(linkSuffix('NuGet', ' (package on nuget.org)'), ' (package on nuget.org)');
+    // Only DevKit is published; an incomplete package renders nothing.
+    assert.deepEqual(code.filter((p) => codePackage(p)).map((p) => p.slug), ['devkit']);
+    assert.equal(codePackage({ links: { repo: 'https://github.com/Audacity01/devkit', package: 'https://www.nuget.org/packages/X' }, registry: 'NuGet' }), null);
+  });
+  test('the home brief is the /code/ entry: same repository, package and release', () => {
+    const brief = home.find((p) => p.slug === 'devkit');
+    const featured = code.find((p) => p.slug === 'devkit');
+    assert.ok(brief && featured);
+    assert.deepEqual(brief.links, featured.links);
+    assert.equal(brief.what, featured.what);
   });
   test('no quality line or one-liner states a count of tests or problems (counts drift)', () => {
     for (const p of code) {

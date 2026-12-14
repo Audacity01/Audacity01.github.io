@@ -147,7 +147,10 @@ const plainText = (text: string) => text.replaceAll('\u2060', '');
  * site and the owner. Its mainEntity is an ItemList of the public repositories in page order (projects.ts
  * codeProjects), each a SoftwareSourceCode: url = its anchor on the page (#<slug>), codeRepository = the GitHub
  * repository, programmingLanguage = its languages, license = the SPDX URL of its licence, and version = its release
- * tag without the v, only when it has a release. No dates.
+ * tag without the v, only when it has a release. A repository whose package is published (links.package) adds its
+ * targetProduct: the SoftwareApplication the code builds (a DeveloperApplication), with the release as its
+ * softwareVersion and the package page as its downloadUrl (downloadUrl belongs to SoftwareApplication, not to
+ * SoftwareSourceCode). No dates.
  */
 export function codePageLd(): JsonLd {
   const page = canonicalUrl(CODE_PAGE_PATH);
@@ -164,21 +167,33 @@ export function codePageLd(): JsonLd {
     mainEntity: {
       '@type': 'ItemList',
       numberOfItems: list.length,
-      itemListElement: list.map((p, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        item: {
-          '@type': 'SoftwareSourceCode',
-          name: p.name,
-          description: plainText(p.what),
-          url: `${page}#${p.slug}`,
-          codeRepository: p.links.repo,
-          programmingLanguage: [...p.languages],
-          license: `https://spdx.org/licenses/${p.license}.html`,
-          ...(p.version ? { version: p.version.replace(/^v/, '') } : {}),
-          author: authorLd(),
-        },
-      })),
+      itemListElement: list.map((p, i) => {
+        const version = p.version?.replace(/^v/, '');
+        return {
+          '@type': 'ListItem',
+          position: i + 1,
+          item: {
+            '@type': 'SoftwareSourceCode',
+            name: p.name,
+            description: plainText(p.what),
+            url: `${page}#${p.slug}`,
+            codeRepository: p.links.repo,
+            programmingLanguage: [...p.languages],
+            license: `https://spdx.org/licenses/${p.license}.html`,
+            ...(version ? { version } : {}),
+            ...(p.links.package ? {
+              targetProduct: {
+                '@type': 'SoftwareApplication',
+                name: p.name,
+                applicationCategory: 'DeveloperApplication',
+                ...(version ? { softwareVersion: version } : {}),
+                downloadUrl: p.links.package,
+              },
+            } : {}),
+            author: authorLd(),
+          },
+        };
+      }),
     },
   };
 }

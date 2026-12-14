@@ -10,7 +10,7 @@ import { codePage, codeProjects, projects } from '../src/data/projects.ts';
 import { site } from '../src/data/site.ts';
 import { tools } from '../src/data/skills.ts';
 import { workPage } from '../src/data/work-page.ts';
-import type { CaseStudy, Project, Tool } from '../src/data/types.ts';
+import type { CaseStudy, CodeProject, Project, Tool } from '../src/data/types.ts';
 import {
   absoluteUrl, authorLd, canonicalUrl, caseStudyUrl, CODE_PAGE_PATH, codePageLd, PERSON_ID, personLd, serializeJsonLd,
   softwareApplicationLd, techArticleLd, WEBSITE_ID, websiteLd, WORK_PAGE_PATH,
@@ -166,6 +166,25 @@ describe('codePageLd() (/code/)', () => {
       assert.equal(item.version, 'version' in p && p.version ? p.version.replace(/^v/, '') : undefined);
       assert.deepEqual(item.author, authorLd());
     });
+  });
+  test('a published package adds its targetProduct: the SoftwareApplication, its version and the package page', () => {
+    const byName = new Map(items.map((i) => [i.item.name, i.item]));
+    assert.deepEqual(byName.get('DevKit')?.targetProduct, {
+      '@type': 'SoftwareApplication',
+      name: 'DevKit',
+      applicationCategory: 'DeveloperApplication',
+      softwareVersion: '1.1.0',
+      downloadUrl: 'https://www.nuget.org/packages/Audacity01.DevKit',
+    });
+    assert.equal(byName.get('DevKit')?.version, '1.1.0');
+    assert.equal(byName.get('DevKit')?.codeRepository, 'https://github.com/Audacity01/devkit');
+    // downloadUrl is SoftwareApplication's: never on the SoftwareSourceCode itself, and only with a package.
+    const code: readonly CodeProject[] = codeProjects;
+    for (const p of code) {
+      const item = byName.get(p.name)!;
+      assert.ok(!('downloadUrl' in item), p.slug);
+      assert.equal('targetProduct' in item, Boolean(p.links.package), p.slug);
+    }
   });
 });
 

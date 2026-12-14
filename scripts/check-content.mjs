@@ -20,8 +20,10 @@
  * are listed like the projects', and the build fails on a code project without its repository link (or with a link
  * held back: /code/ links only public repositories), whose slug is not its repository's name (the anchor each GitHub
  * homepage points to), a slug or index used twice, a tier other than spread or brief, a release tag that is not
- * v<semver>, no language, an unknown tool, a tool its copy names but its uses lack, or a home project of the same slug
- * that links another repository. Last, the private term
+ * v<semver>, no language, an unknown tool, a tool its copy names but its uses lack, a home project of the same slug
+ * that links another repository, or a published package that is incomplete (links.package, registry and install go
+ * together, with a release), whose page is not its registry's, or whose install command doesn't name it. Last, the
+ * private term
  * check (scripts/lib/term-guard.mjs, docs/DEPLOY.md "Private terms") runs on the working tree: its built-in checks
  * always, the owner's term list too when TERM_DENYLIST names one.
  */
@@ -45,6 +47,8 @@ const warnings = [];   // [level, where, what]
 const errors = [];
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const SEMVER_TAG = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+/** A code project's package page, by registry (CodeProject.registry); group 1 is the package id. */
+const PACKAGE_PAGE = { NuGet: /^https:\/\/www\.nuget\.org\/packages\/([A-Za-z0-9_.-]+)$/ };
 
 // ---- Warnings: what the owner still has to supply or approve ------------------------------------------
 
@@ -220,6 +224,15 @@ for (const p of projects) {
     if (p.linkWithheld) errors.push(`${where}: linkWithheld: /code/ lists public repositories only; leave a repository off until it is public.`);
     if (p.links.repo !== `${REPO}${p.slug}`) errors.push(`${where}: links.repo "${p.links.repo}" is not ${REPO}${p.slug} (the slug is the repository's name: /code/#<slug> is its GitHub homepage).`);
     if (p.version !== undefined && !SEMVER_TAG.test(p.version)) errors.push(`${where}: version "${p.version}" is not a v<semver> release tag.`);
+    // A published package: its page, its registry and its install command go together, and only with a release.
+    const pkg = [p.links.package, p.registry, p.install];
+    if (pkg.some(Boolean) && !pkg.every(Boolean)) errors.push(`${where}: links.package, registry and install are set together (a published package), or none of them.`);
+    if (p.links.package) {
+      const id = PACKAGE_PAGE[p.registry]?.exec(p.links.package)?.[1];
+      if (!id) errors.push(`${where}: links.package "${p.links.package}" is not a package page on ${p.registry ?? 'its registry'} (${Object.keys(PACKAGE_PAGE).join(', ')}).`);
+      else if (!p.install?.split(/\s+/).includes(id)) errors.push(`${where}: install "${p.install}" doesn't name the package ${id} of links.package.`);
+      if (!p.version) errors.push(`${where}: a published package needs the release it came from (version).`);
+    }
     if (!p.languages?.length) errors.push(`${where}: languages is empty (the JSON-LD programmingLanguage).`);
     if (!p.checks?.length) errors.push(`${where}: checks is empty (the quality line starts with what CI enforces).`);
     for (const id of p.uses) if (!toolIds.has(id)) errors.push(`${where}: uses unknown tool "${id}" (src/data/skills.ts).`);

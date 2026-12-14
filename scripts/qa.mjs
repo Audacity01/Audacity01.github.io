@@ -692,7 +692,9 @@ function techArticle(label, d, nodes, data) {
  * seo on /code/: its CollectionPage (seo.codePageLd()). name = the h1, description = the meta description, url = the
  * canonical, joined to the WebSite node, no dates; mainEntity an ItemList with one SoftwareSourceCode per repository
  * of src/data codeProjects, in order, each with its codeRepository, an SPDX licence URL, its languages and
- * url = /code/#<slug>; and the page has an element with each slug as its id (the GitHub homepage of each repository).
+ * url = /code/#<slug>, and a targetProduct (a SoftwareApplication whose downloadUrl is the package page) exactly when
+ * its package is published; and the page has an element with each slug as its id (the GitHub homepage of each
+ * repository) and, for a published package, a link to its page.
  */
 function codeCollection(label, d, nodes, data) {
   const plain = (t) => String(t ?? '').replace(/[\u2060\u00AD]/g, '').replace(/\s+/g, ' ').trim();
@@ -722,6 +724,11 @@ function codeCollection(label, d, nodes, data) {
       if (item.codeRepository !== repo.repo) fail(`${at} codeRepository ${item.codeRepository} is not ${repo.repo}`);
       if (item.url !== `${url}#${repo.slug}`) fail(`${at} url ${item.url} is not ${url}#${repo.slug}`);
       if (!d.ids.includes(repo.slug)) fail(`${label} no element #${repo.slug} (the GitHub homepage of ${repo.repo} points there)`);
+      const product = item.targetProduct;
+      if (repo.package) {
+        if (product?.['@type'] !== 'SoftwareApplication' || product.downloadUrl !== repo.package) fail(`${at} targetProduct is not a SoftwareApplication with downloadUrl ${repo.package}`);
+        if (!d.links?.some((l) => l.href === repo.package)) fail(`${label} no link to the package page ${repo.package} of ${repo.slug}`);
+      } else if (product) fail(`${at} has a targetProduct, but ${repo.slug} publishes no package`);
     }
   });
 }
@@ -803,7 +810,7 @@ async function loadData() {
     // The public repositories (projects.ts codeProjects) on /code/: one card, anchor and print entry each.
     const code = {
       path: seo.CODE_PAGE_PATH,
-      repos: codeProjects.map((p) => ({ slug: p.slug, name: p.name, repo: p.links.repo, license: p.license, languages: [...p.languages] })),
+      repos: codeProjects.map((p) => ({ slug: p.slug, name: p.name, repo: p.links.repo, package: p.links.package ?? null, license: p.license, languages: [...p.languages] })),
     };
     return { projects, caseStudies, casePaths, profile, work, code };
   } catch (e) {

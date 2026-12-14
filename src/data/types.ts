@@ -80,7 +80,8 @@ export interface Project {
   highlights?: readonly string[];
   stack: readonly string[];              // display labels, verbatim
   uses: readonly ToolId[];               // drives Skills cross-references and Trace
-  links: { repo?: string; releases?: string; live?: string };
+  /** `package`: the page of its published package (a code project's, /code/ only: CodeProject). */
+  links: { repo?: string; releases?: string; live?: string; package?: string };
   /** A neutral note for the owner while the project's link is held back on purpose; never rendered. check-content
    *  lists it. A spread with no link and no case study then renders without a link (ProjectSpread). Restore the
    *  link, then delete this field. */
@@ -105,13 +106,21 @@ export interface Project {
  * on home (only `projects` do).
  */
 export interface CodeProject extends Project {
-  links: { repo: string };
+  /** `package`: the page of the published package on its registry (https://www.nuget.org/packages/<id>), only
+   *  once the registry lists it; set with `registry` and `install` (check-content). */
+  links: { repo: string; package?: string };
   /** What CI enforces, in the quality line's order: 'CI' (a workflow on every push and pull request), 'tests'. */
   checks: readonly ('CI' | 'tests')[];
   /** A fact the quality line adds after the checks, e.g. 'Azure template validated in CI, not deployed'. */
   note?: string;
   /** The latest GitHub release tag ('v1.0.0'); unset while the repository has no release. Also the JSON-LD version. */
   version?: string;
+  /** The registry that publishes the package (links.package): the quality line names it after the release tag, and
+   *  it labels the package link on /code/. Set with links.package and install, and only with a release. */
+  registry?: 'NuGet';
+  /** The command that installs the published package ('dotnet tool install -g <id>'), shown code-formatted on /code/
+   *  beside the package link. Set with links.package and registry; it names the package id of links.package. */
+  install?: string;
   /** The SPDX id of its licence (SoftwareSourceCode.license, as the spdx.org URL). */
   license: 'MIT';
   /** SoftwareSourceCode.programmingLanguage, main language first. */

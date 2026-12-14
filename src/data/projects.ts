@@ -22,7 +22,7 @@ const inches = (d: { diagonalIn: number }) => `${d.diagonalIn}-\u2060inch`;
 const devkit = {
   slug: 'devkit', index: '02', name: 'DevKit', tier: 'spread',
   what: 'One .NET command-\u2060line tool for JSON, CSV, Base64, checksums, URLs and a safe find-\u2060and-\u2060replace',
-  summary: 'I started it as six separate console apps in March and April 2026, and in December 2026 I consolidated them into one tested .NET 10 tool on System.CommandLine. Every command reads a file or standard input, writes standard output or a file, and shares the same help, validation and exit codes.',
+  summary: 'I started it as six separate console apps in March and April 2026, and in December 2026 I consolidated them into one tested .NET 10 tool on System.CommandLine. Every command reads a file or standard input, writes standard output or a file, and shares the same help, validation and exit codes. Version 1.1.0, the first on NuGet, added JWT decoding, v4 and v7 UUIDs, base64url and replace -\u2060-\u2060gitignore.',
   highlights: [
     'Safe by default: replace lists its matches until -\u2060-\u2060apply, keeps each file’s encoding, byte-\u2060order mark and line endings, and writes through a temporary file, so an interrupted run never truncates one.',
     'Native AOT without reflection: JSON goes through a source-\u2060generated serializer context, the AOT analyzers fail the build on trimming problems, and CI publishes and runs a native binary on every push.',
@@ -30,10 +30,12 @@ const devkit = {
   pendingApproval: ['what', 'summary', 'highlights'],
   stack: ['.NET 10', 'Native AOT'],
   uses: ['csharp', 'dotnet', 'xunit'],
-  links: { repo: 'https://github.com/Audacity01/devkit' },
+  // On nuget.org as Audacity01.DevKit since v1.1.0 (2026-12-14, published by the release workflow): /code/ shows the
+  // install command and the package link, and the quality line names NuGet. Home's brief renders none of them.
+  links: { repo: 'https://github.com/Audacity01/devkit', package: 'https://www.nuget.org/packages/Audacity01.DevKit' },
   cover: { motif: 'pipe' },
-  // Built as a NuGet tool package by CI, but not published to nuget.org: no package link, no NuGet claim.
-  checks: ['CI', 'tests'], version: 'v1.0.0', license: 'MIT', languages: ['C#'],
+  checks: ['CI', 'tests'], version: 'v1.1.0', registry: 'NuGet', license: 'MIT', languages: ['C#'],
+  install: 'dotnet tool install -g Audacity01.DevKit',
 } as const satisfies CodeProject;
 
 export const projects = [

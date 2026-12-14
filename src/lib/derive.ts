@@ -392,12 +392,23 @@ export function projectFacts(p: Project): readonly Fact[] {
 
 /**
  * A code project's quality line (/code/), item by item: what CI enforces ('CI', 'tests'), its note (e.g. 'Azure
- * template validated in CI, not deployed'), its release tag when it has one, and its licence: ['CI', 'tests', 'v1.0.0',
- * 'MIT'].
+ * template validated in CI, not deployed'), its release tag when it has one, the registry that publishes its package
+ * when one does, and its licence: ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT'].
  * Never a count (tests, problems): counts drift.
  */
-export function codeQuality(p: Pick<CodeProject, 'checks' | 'note' | 'version' | 'license'>): readonly string[] {
-  return [...p.checks, ...(p.note ? [p.note] : []), ...(p.version ? [p.version] : []), p.license];
+export function codeQuality(p: Pick<CodeProject, 'checks' | 'note' | 'version' | 'registry' | 'license'>): readonly string[] {
+  return [...p.checks, ...(p.note ? [p.note] : []), ...(p.version ? [p.version] : []), ...(p.registry ? [p.registry] : []), p.license];
+}
+
+/** A published package as /code/ shows it: the install command (code) and the link to its page, labelled with the
+ *  registry's name and followed by its sr-only destination (copy.codePage.packageDest). */
+export interface CodePackage { href: string; label: string; dest: string; install: string }
+
+/** The published package of a code project (links.package, registry and install, set together), or null. */
+export function codePackage(p: Pick<CodeProject, 'links' | 'registry' | 'install'>): CodePackage | null {
+  const href = p.links.package;
+  if (!href || !p.registry || !p.install) return null;
+  return { href, label: p.registry, dest: copy.codePage.packageDest[p.registry], install: p.install };
 }
 
 /** Site names a destination suffix can carry: the socials' labels except e-mail ('GitHub', 'LinkedIn'). */

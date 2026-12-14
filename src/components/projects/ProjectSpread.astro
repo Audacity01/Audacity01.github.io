@@ -4,11 +4,14 @@
  * featured repositories on /code/ (DESIGN_SPEC Appendix I).
  *
  * Text: index, the h3 link, `what`, then `summary` (only when the project has one: what it is and how it's built),
- * its `highlights` (when it has any), the stack chips, the quality line (`quality`, /code/ only: QualityLine) and
- * the GitHub cue.
+ * its `highlights` (when it has any), the stack chips, the quality line (`quality`, /code/ only: QualityLine), the
+ * published package (`pkg`, /code/ only: its install command as code and an ArrowLink to its page, labelled with the
+ * registry's name, with its sr-only destination) and the GitHub cue.
  * Desktop: a 4:3 plate in cols 1-7 and the text in cols 9-12; `mirror` swaps them (text 1-4, plate 6-12).
  * Tablet: plate across all 8 columns, then the text in cols 1-6. Mobile: plate, then text.
- * The whole card is one tab stop: the h3 holds the only link, stretched over the card by its ::after. The plate
+ * The whole card is one tab stop: the h3 holds its link, stretched over the card by its ::after. Only a package block
+ * (`pkg`) adds a second: it sits above that overlay, so its command can be selected and copied, and its link is
+ * clicked and focused on its own. The plate
  * and the GitHub cue are decorative (aria-hidden). The h3, its link and the article are named by the project name
  * alone; an external link's destination (e.g. "(GitHub repository)") is an sr-only span after the h3 that the link
  * points to with aria-describedby, so it never becomes part of the heading or the article name.
@@ -28,10 +31,11 @@ import Icon from '../ui/Icon.astro';
 import Plate from './Plate.astro';
 import QualityLine from './QualityLine.astro';
 import StackChips from './StackChips.astro';
+import ArrowLink from '../ui/ArrowLink.astro';
 import { cvAttrs, type CvSize } from '../../lib/cv';
 import { copy } from '../../data/copy';
 import type { Project } from '../../data/types';
-import { externalSuffix } from '../../lib/derive';
+import { externalSuffix, type CodePackage } from '../../lib/derive';
 
 interface Props {
   project: Project;
@@ -43,11 +47,13 @@ interface Props {
   cv?: CvSize;
   /** The quality line's items (derive.codeQuality()); none = no line. */
   quality?: readonly string[];
+  /** The published package (derive.codePackage()); none = no package block. */
+  pkg?: CodePackage | null;
   class?: string;
   [attr: string]: unknown;
 }
 
-const { project, mirror = false, id = `project-${project.slug}`, cv = [670, 570], quality, class: className, ...rest } = Astro.props;
+const { project, mirror = false, id = `project-${project.slug}`, cv = [670, 570], quality, pkg, class: className, ...rest } = Astro.props;
 const external = project.links.repo ?? project.links.releases;
 // §6.5.6: a written case study gets the link; everything else goes straight to its repository.
 const href = project.caseStudy ? `/work/${project.caseStudy}/` : external;
@@ -80,6 +86,12 @@ const highlights = project.highlights ?? [];
       )}
       <StackChips stack={project.stack} class="spread__chips" data-reveal-item />
       {quality && quality.length > 0 && <QualityLine items={quality} class="spread__quality" data-reveal-item />}
+      {pkg && (
+        <div class="spread__package" data-reveal-item>
+          <code class="spread__install">{pkg.install}</code>
+          <ArrowLink class="spread__registry" href={pkg.href} label={pkg.label} dest={pkg.dest} direction="external" />
+        </div>
+      )}
       {href && <p class="spread__cue mono-label" aria-hidden="true" data-reveal-item>{project.caseStudy ? copy.projects.readCase : copy.common.github}<span class="spread__arrow"><Icon name={project.caseStudy ? 'arrow-right' : 'arrow-up-right'} size={16} /></span></p>}
     </div>
   </div>

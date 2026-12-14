@@ -56,6 +56,29 @@
   background-color: var(--accent);
 }
 .spread__chips { margin-block-start: var(--sp-2xs); }
+/* The published package (/code/ only): the install command, then the link to the package's page. Above the card's
+   stretched link (z-index 1), so the command can be selected and the link takes its own clicks. The command wraps
+   only at its spaces, so a narrow column never overflows. */
+.spread__package {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2xs) var(--sp-s);
+  justify-self: start;
+}
+.spread__install {
+  color: var(--text);
+  font-size: var(--step--1);
+  line-height: 1.6;
+}
+/* A comfortable hit area without changing the type size (2.5.8), as the contact links'. */
+.spread__registry {
+  display: inline-block;
+  padding-block: var(--sp-3xs);
+  font-weight: 500;
+}
 .spread__cue {
   display: inline-flex;
   align-items: center;

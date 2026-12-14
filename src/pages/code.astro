@@ -10,7 +10,8 @@
  *
  * The cards reuse the home page's parts, so the page adds almost no CSS and no runtime JS of its own:
  *   Featured (tier 'spread'): ProjectSpread with its plate, summary, highlights, stack chips and quality line,
- *                             the second mirrored on desktop.
+ *                             the second mirrored on desktop; a published package adds its install command and
+ *                             the link to its page (derive.codePackage(): DevKit on NuGet).
  *   Also (tier 'brief'):      BriefRow ledger rows (h3 names, the quality line in the name block).
  * Both lists sit in a project-activate module root (the touch one-shot of the cards, as on home). The styles of the
  * plates, chips, spreads, rows and quality lines are imported here, so they are inlined with this page's CSS.
@@ -19,7 +20,7 @@
  * folio and h2, then its cards across the 12 columns.
  * Print (at most 3 A4 pages, docs/QA.md): the cards are screen-only; the printed page is the header, then one entry per
  * repository (name and one-liner; the featured ones' summary and highlights; stack and quality line; the repository
- * URL as text).
+ * URL as text; a published package's install command and its page's URL as text).
  *
  * Deferred rendering (src/lib/cv.ts, §8): each card is a deferred block (ProjectSpread's own; the rows list is one
  * block). Placeholders: measured content-box heights at 412 and 1440 px.
@@ -39,7 +40,7 @@ import { copy } from '../data/copy';
 import { codePage, codeProjects } from '../data/projects';
 import type { CodeProject } from '../data/types';
 import { cvAttrs, type CvSize } from '../lib/cv';
-import { codeQuality } from '../lib/derive';
+import { codePackage, codeQuality } from '../lib/derive';
 import { codePageLd } from '../lib/seo';
 
 const t = copy.codePage;
@@ -47,9 +48,10 @@ const all: readonly CodeProject[] = codeProjects;
 const featured = all.filter((p) => p.tier === 'spread');
 const rows = all.filter((p) => p.tier === 'brief');
 
-/** Deferred-block placeholders [412 px, 1440 px], measured (content box, 2026-12-12): the featured spreads' average
- *  (1020 and 1066; 797 and 803), the rows list (at 1440 the blog's quality line takes three lines). */
-const CV_SPREAD: CvSize = [1043, 800];
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box): the featured spreads' average (2026-12-14,
+ *  with DevKit's package block and 1.1.0 sentence: 1020 and 1196; 797 and 914), the rows list (2026-12-12: at 1440
+ *  the blog's quality line takes three lines). */
+const CV_SPREAD: CvSize = [1108, 856];
 const CV_ROWS: CvSize = [2192, 822];
 ---
 
@@ -68,7 +70,7 @@ const CV_ROWS: CvSize = [2192, 822];
         <h2 id="featured-title" class="code-sec__h2">{t.headings.featured}</h2>
       </div>
       <div class="code-sec__cards" data-module="project-activate">
-        {featured.map((p, i) => <ProjectSpread project={p} id={p.slug} mirror={i % 2 === 1} cv={CV_SPREAD} quality={codeQuality(p)} />)}
+        {featured.map((p, i) => <ProjectSpread project={p} id={p.slug} mirror={i % 2 === 1} cv={CV_SPREAD} quality={codeQuality(p)} pkg={codePackage(p)} />)}
       </div>
     </section>
 
@@ -85,7 +87,7 @@ const CV_ROWS: CvSize = [2192, 822];
     </section>
 
     <ol class="code-print" data-print="only">
-      {all.map((p) => (
+      {all.map((p) => { const pkg = codePackage(p); return (
         <li class="code-print__item">
           <p class="code-print__name"><strong>{p.name}</strong>: {p.what}</p>
           {p.tier === 'spread' && p.summary && <p>{p.summary}</p>}
@@ -93,8 +95,9 @@ const CV_ROWS: CvSize = [2192, 822];
             <ul class="code-print__highlights">{p.highlights?.map((h) => <li>{h}</li>)}</ul>
           )}
           <p class="code-print__meta">{[...p.stack, ...codeQuality(p)].join(' · ')} <span class="code-print__url">{p.links.repo}</span></p>
+          {pkg && <p class="code-print__meta"><code>{pkg.install}</code> <span class="code-print__url">{pkg.href}</span></p>}
         </li>
-      ))}
+      ); })}
     </ol>
   </article>
 </BaseLayout>
