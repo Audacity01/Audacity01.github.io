@@ -178,6 +178,12 @@ KB means 1000 bytes throughout, as in `scripts/build-fonts.mjs`.
 - `/code/`: HTML 22.1 KB gzip, inline CSS 11.4 KB, Lighthouse mobile median Performance 99, A11y/BP/SEO 100, LCP 1091 ms, CLS 0, desktop Performance 100, settled 161.5 KB; print 1 A4 page in both editions at 1440 and 375; 2 ScrollTriggers at 1440.
 - `qa.mjs --external`, every group, on ba2dd1c: one failure, expected while `main` is unpushed: the footer's build stamp links its commit on GitHub (404 until the push). Every repository link answered. The two commits after it (the Skills placeholders and the blog's note) were re-checked with `--checks=axe,overflow,links,seo,transfer,print --only=375,1440 --external`: the same single, expected failure.
 
+**DevKit 1.1.0 on NuGet (2026-12-14; DESIGN_SPEC Appendix I ri-14 to ri-16), measured on the local build of the committed 16def0d:** no budget changed, and home is unchanged.
+
+- Every page but `/code/` byte-identical to 13b98fa's apart from the build stamp's commit; every `/_astro/` asset identical. Home settled 194,287 B (Lighthouse mobile `total-byte-weight`, median of 3; 194,288 B before; gate 194,400 B, budget 195 KB), Performance 100, LCP 907 ms, CLS 0; `qa.mjs transfer`: before `load` 128.8 KB, HTML 33.7 KB gzip, inline CSS 12.2 KB, tier-1 JS 9.6 KB, JS after a full scroll 82.6 KB; print 3 A4 pages in both editions.
+- `/code/` with the package block, the 1.1.0 sentence and the targetProduct: HTML 22.4 KB gzip (22.1 KB before), inline CSS 11.5 KB, settled 161.9 KB (161.5 KB before), Lighthouse mobile median Performance 100, A11y/BP/SEO 100, LCP 982 ms, CLS 0, desktop Performance 100; print 1 A4 page in both editions at 1440 and 375.
+- `qa.mjs --checks=axe,overflow,links,seo,transfer,print,keyboard --only=375,1440`: 0 failures. A scratch hit test at 320, 375, 412, 768, 1024 and 1440 px: the NuGet link and the command are on top of the card's stretched link, the link is 34 to 37 px tall, and nothing overflows (at 320 the command wraps once, at a space).
+
 ### Hooks the checks rely on
 
 The tools only use the contracts in [`CONTRACTS.md`](CONTRACTS.md) and the spec. If a unit renames one of these, update the tool in the same change.
@@ -209,7 +215,7 @@ The tools only use the contracts in [`CONTRACTS.md`](CONTRACTS.md) and the spec.
 
 ### `/code/`
 
-The public repositories' page (DESIGN_SPEC Appendix I) is in the sitemap, so every group that walks the sitemap covers it: `viewports`, `axe`, `overflow`, `links` (with `--external`, every repository link must answer), `nojs`, `keyboard`, `forced`, `reduced`, `budget` and `focusview`. Its own checks: `seo` (a CollectionPage whose name is the h1 and whose description is the meta description; an ItemList with one SoftwareSourceCode per repository of `src/data/projects.ts codeProjects`, in order, each with its `codeRepository`, an SPDX licence URL, its languages and `url` = `/code/#<slug>`; an element `#<slug>` per repository, the anchor its GitHub homepage points to; `/code/` in the sitemap), `transfer` (its 30 KB HTML budget) and `print` (both editions at 1440 and 375: one entry per repository with its URL, at most 3 pages). `lighthouse.mjs` runs it by default with the case pages' gates.
+The public repositories' page (DESIGN_SPEC Appendix I) is in the sitemap, so every group that walks the sitemap covers it: `viewports`, `axe`, `overflow`, `links` (with `--external`, every repository link must answer), `nojs`, `keyboard`, `forced`, `reduced`, `budget` and `focusview`. Its own checks: `seo` (a CollectionPage whose name is the h1 and whose description is the meta description; an ItemList with one SoftwareSourceCode per repository of `src/data/projects.ts codeProjects`, in order, each with its `codeRepository`, an SPDX licence URL, its languages and `url` = `/code/#<slug>`, and a `targetProduct` SoftwareApplication whose `downloadUrl` is the package page exactly when the repository's package is published (`links.package`: DevKit on NuGet), with a link to that page on the page; an element `#<slug>` per repository, the anchor its GitHub homepage points to; `/code/` in the sitemap), `transfer` (its 30 KB HTML budget) and `print` (both editions at 1440 and 375: one entry per repository with its URL, at most 3 pages). `lighthouse.mjs` runs it by default with the case pages' gates.
 
 ### `/work/platform/`
 

@@ -855,3 +855,24 @@ DESIGN_SPEC Appendix I (ri-1 to ri-13). These override the text above.
 - .github/workflows/ci.yml (new): verification only (docs/DEPLOY.md, "CI: verification only").
 
 **Tests.** tests/publish-guard.test.ts: the address is refused, `attributionIn()`, `isLegacyMention()`, and end to end on commits written to a temporary object directory (a clean message passes; a Claude trailer, a Claude co-author at another address and a new file naming the address are refused). tests/derive.test.ts: `codeQuality()`, no counts in the code projects' copy, page order and numbering, repository links, no Skills refs from a code project, no Expense Tracker. tests/seo.test.ts: `codePageLd()`.
+
+## Changes made by DevKit on NuGet
+
+DESIGN_SPEC Appendix I (ri-14 to ri-16). These override the text above.
+
+**Data (src/data).**
+- `types.ts`: `Project.links` gains `package?: string`. `CodeProject` gains `links: { repo: string; package?: string }` (the package page), `registry?: 'NuGet'` and `install?: string` (the install command); the three are set together, and only with a `version`.
+- `projects.ts`: `devkit` has `version: 'v1.1.0'`, `links.package: 'https://www.nuget.org/packages/Audacity01.DevKit'`, `registry: 'NuGet'`, `install: 'dotnet tool install -g Audacity01.DevKit'`, and a summary sentence naming the 1.1.0 commands. Its `what` is unchanged, so the home brief renders as before.
+- `copy.ts`: `codePage.packageDest = { NuGet: '(package on nuget.org)' }` (the sr-only destination after a package link, by registry).
+
+**Derive and SEO.** `derive.codeQuality(p)` returns `[...checks, note?, version?, registry?, license]` ('CI · tests · v1.1.0 · NuGet · MIT'). `derive.codePackage(p)` returns `{ href, label, dest, install }` (`label` = the registry, `dest` = `copy.codePage.packageDest[registry]`) or `null` unless `links.package`, `registry` and `install` are all set. `seo.codePageLd()`: a SoftwareSourceCode with `links.package` adds `targetProduct: { '@type': 'SoftwareApplication', name, applicationCategory: 'DeveloperApplication', softwareVersion (the tag without its v), downloadUrl (the package page) }`; no `downloadUrl` on the SoftwareSourceCode itself.
+
+**Components and pages.**
+- ProjectSpread: prop `pkg?: CodePackage | null`. With one, `div.spread__package[data-reveal-item]` follows the quality line: `code.spread__install` (the command) and `ArrowLink.spread__registry` (`direction="external"`, `label` = the registry, `dest` = its destination). project-spread.css: `.spread__package` is `position: relative; z-index: 2` (above the stretched link's overlay, so the command can be selected and the link takes its own clicks and focus), a wrapping flex row; `.spread__registry` is an inline-block with `--sp-3xs` block padding (a 34 px tall target).
+- src/pages/code.astro: passes `pkg={codePackage(p)}` to each featured spread; the print entry adds `p.code-print__meta` with the command (`code`) and the package URL as text. `CV_SPREAD` is `[1108, 856]`.
+
+**Scripts.**
+- check-content.mjs: `PACKAGE_PAGE = { NuGet: /^https:\/\/www\.nuget\.org\/packages\/(id)$/ }`; fails on a code project whose `links.package`, `registry` and `install` are not all set or all unset, whose package page is not its registry's, whose `install` doesn't name the package id, or that has a package but no `version`.
+- qa.mjs: `loadData().code.repos[]` gains `package` (the page or null); `seo`'s `codeCollection()` requires, for a repository with a package, a `targetProduct` SoftwareApplication whose `downloadUrl` is the package page and a link to that page on /code/, and fails on a `targetProduct` without a package.
+
+**Tests.** tests/derive.test.ts: `codeQuality()` with a registry and DevKit's line, `codePackage()` (DevKit's, only DevKit's, null when incomplete; the destination survives `linkSuffix()`), the home brief and the /code/ entry share links and one-liner. tests/seo.test.ts: DevKit's `targetProduct`, `version` and `codeRepository`; a `targetProduct` exactly where there is a package, never a `downloadUrl` on the SoftwareSourceCode.
