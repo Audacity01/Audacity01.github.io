@@ -48,10 +48,10 @@ const all: readonly CodeProject[] = codeProjects;
 const featured = all.filter((p) => p.tier === 'spread');
 const rows = all.filter((p) => p.tier === 'brief');
 
-/** Deferred-block placeholders [412 px, 1440 px], measured (content box): the featured spreads' average (2026-12-14,
- *  with DevKit's package block and 1.1.0 sentence: 1020 and 1196; 797 and 914), the rows list (2026-12-12: at 1440
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box): the featured spreads' average (2026-12-17,
+ *  with DevKit's package block and 1.2.0 sentence: 1020 and 1222; 797 and 942), the rows list (2026-12-12: at 1440
  *  the blog's quality line takes three lines). */
-const CV_SPREAD: CvSize = [1108, 856];
+const CV_SPREAD: CvSize = [1121, 870];
 const CV_ROWS: CvSize = [2192, 822];
 ---
 

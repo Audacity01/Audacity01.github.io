@@ -625,7 +625,7 @@ describe('codeQuality() and codeProjects (/code/)', () => {
     assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], version: 'v1.1.0', registry: 'NuGet', license: 'MIT' }), ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT']);
     const devkit = code.find((p) => p.slug === 'devkit');
     assert.ok(devkit);
-    assert.deepEqual(codeQuality(devkit), ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT']);
+    assert.deepEqual(codeQuality(devkit), ['CI', 'tests', 'v1.2.0', 'NuGet', 'MIT']);
   });
   test('codePackage(): the install command and the package link, labelled with the registry, or null', () => {
     const devkit = code.find((p) => p.slug === 'devkit');

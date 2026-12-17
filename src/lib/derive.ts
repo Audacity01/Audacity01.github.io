@@ -393,7 +393,7 @@ export function projectFacts(p: Project): readonly Fact[] {
 /**
  * A code project's quality line (/code/), item by item: what CI enforces ('CI', 'tests'), its note (e.g. 'Azure
  * template validated in CI, not deployed'), its release tag when it has one, the registry that publishes its package
- * when one does, and its licence: ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT'].
+ * when one does, and its licence: ['CI', 'tests', 'v1.2.0', 'NuGet', 'MIT'].
  * Never a count (tests, problems): counts drift.
  */
 export function codeQuality(p: Pick<CodeProject, 'checks' | 'note' | 'version' | 'registry' | 'license'>): readonly string[] {
