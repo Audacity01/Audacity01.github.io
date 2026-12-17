@@ -884,3 +884,13 @@ DESIGN_SPEC Appendix I (ri-17). These override the text above.
 - `projects.ts`: `devkit` has `version: 'v1.2.0'` (quality line 'CI · tests · v1.2.0 · NuGet · MIT'; JSON-LD `version` and `targetProduct.softwareVersion` 1.2.0), and its summary's last sentence names the 1.1.0 move to NuGet and the 1.2.0 commands. `links`, `registry`, `install`, `what`, `stack` and `highlights` are unchanged.
 - src/pages/code.astro: `CV_SPREAD` is `[1121, 870]`.
 - Tests: tests/derive.test.ts pins DevKit's quality line at v1.2.0, tests/seo.test.ts its `version` and `softwareVersion` at 1.2.0.
+
+## Changes made by DevKit 1.3.0-rc.1
+
+DESIGN_SPEC Appendix I (ri-18). These override the text above.
+
+- `projects.ts`: `devkit` has `links.package: 'https://www.nuget.org/packages/devkit-cli'`, `install: 'dotnet tool install -g devkit-cli --prerelease'` (drop `--prerelease` when 1.3.0 ships) and `version: 'v1.3.0-rc.1'` (quality line 'CI · tests · v1.3.0-rc.1 · NuGet · MIT'; JSON-LD `version` and `targetProduct.softwareVersion` 1.3.0-rc.1, `targetProduct.downloadUrl` the devkit-cli page). Its summary leads with the CI config use case. `what`, `stack`, `highlights`, `links.repo` and `registry` are unchanged.
+- check-content.mjs: `install` joins `ID_KEYS`, so the compound rule skips it (a joiner would break the copied command).
+- derive.ts: `wordParts(text): ItemPart[]`, a text's runs for line wrapping: every space-separated word with a hyphen is `nowrap`; adjacent plain runs merge, and the runs join back to the text. ProjectSpread renders the install command with it, and /code/'s print list the install command and the stack-and-quality meta line, each `nowrap` run a `<span class="nw">`.
+- src/pages/code.astro: `CV_SPREAD` is `[1134, 884]`.
+- Tests: tests/derive.test.ts pins DevKit's quality line at v1.3.0-rc.1 and its package (the devkit-cli page and command), tests `wordParts()`, and its numeral-compound test skips `version`; tests/seo.test.ts pins `version` and `softwareVersion` (1.3.0-rc.1) and `downloadUrl`.

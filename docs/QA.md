@@ -190,6 +190,12 @@ KB means 1000 bytes throughout, as in `scripts/build-fonts.mjs`.
 - `/code/` with v1.2.0 and the 1.2.0 sentence: HTML 22.4 KB gzip (as before), inline CSS 11.5 KB, settled 161.9 KB (161,905 B), Lighthouse mobile median Performance 100, A11y/BP/SEO 100, LCP 945 ms, CLS 0, desktop Performance 100; print 1 A4 page in both editions at 1440 and 375. DevKit's spread is one line taller (412 px: 1222; 1440 px: 942), so the featured spreads' placeholders are [1121, 870].
 - `qa.mjs --checks=axe,overflow,links,seo,transfer,print,keyboard --only=375,1440`: 0 failures.
 
+**DevKit 1.3.0-rc.1 as devkit-cli (2026-12-18; DESIGN_SPEC Appendix I ri-18), measured on the local build of the committed b71ab40:** no budget changed, and home is unchanged.
+
+- Every page but `/code/` byte-identical to 29fa29c's apart from the build stamp's commit; every `/_astro/` asset identical. Home settled 194,287 B (Lighthouse mobile `total-byte-weight`, median of 3; unchanged; gate 194,400 B, budget 195 KB), Performance 100, LCP 915 ms, CLS 0; `qa.mjs transfer`: before `load` 128.8 KB, HTML 33.7 KB gzip, inline CSS 12.2 KB, tier-1 JS 9.6 KB, JS after a full scroll 82.6 KB; print 3 A4 pages in both editions.
+- `/code/` with the devkit-cli package, v1.3.0-rc.1 and the CI-first summary: HTML 22.5 KB gzip (22.4 KB before), inline CSS 11.5 KB, settled 162.0 KB (161,991 B), Lighthouse mobile median Performance 100, A11y/BP/SEO 100, LCP 989 ms, CLS 0, desktop Performance 100; print 1 A4 page in both editions at 1440 and 375. DevKit's spread is one line taller (412 px: 1247; 1440 px: 971), so the featured spreads' placeholders are [1134, 884].
+- `qa.mjs --checks=axe,overflow,links,seo,transfer,print,keyboard --only=375,1440`: 0 failures. A scratch probe at 320, 375, 412, 768, 1024 and 1440 px: the install command breaks only at its spaces, 'devkit-cli', '--prerelease' and 'v1.3.0-rc.1' never split (on screen or on paper), and nothing overflows.
+
 ### Hooks the checks rely on
 
 The tools only use the contracts in [`CONTRACTS.md`](CONTRACTS.md) and the spec. If a unit renames one of these, update the tool in the same change.
