@@ -14,7 +14,7 @@ import { tools } from '../src/data/skills.ts';
 import { workPage } from '../src/data/work-page.ts';
 import { signalPath, workCases } from '../src/data/work.ts';
 import {
-  anchorDirection, codePackage, codeQuality, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
+  anchorDirection, codePackage, codeQuality, wordParts, coverLines, dailyTools, deckText, duration, exploringTools, externalSuffix, fill, itemParts,
   languageRefs, latestRelease, linkSuffix, listItems, matrix, numberWord, period, periodParts, projectFacts, publishedCases,
   refName, sectionOf, shownLanguages, shownTools, specSheet, spokenDuration, stripTools, toolRefs, traceSummary, traceTargets, visibleTimeline,
   workItems, workPageDescription,
@@ -451,9 +451,11 @@ describe('copy rules (§2.7)', () => {
   });
   test('numerals stay attached to their compounds: a word joiner follows the hyphen', () => {
     const strings: string[] = [];
-    const walk = (v: unknown): void => {
-      if (typeof v === 'string') strings.push(v);
-      else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x);
+    // A release tag ('v1.3.0-rc.1') is an identifier, also the JSON-LD version, so it takes no joiner: the quality
+    // line shows it as one inline-block item, and paper as a no-wrap span (derive.wordParts()).
+    const walk = (v: unknown, key = ''): void => {
+      if (typeof v === 'string') { if (key !== 'version') strings.push(v); }
+      else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, Array.isArray(v) ? key : k);
     };
     walk(projects);
     walk(Object.values(caseStudies));
@@ -625,22 +627,44 @@ describe('codeQuality() and codeProjects (/code/)', () => {
     assert.deepEqual(codeQuality({ checks: ['CI', 'tests'], version: 'v1.1.0', registry: 'NuGet', license: 'MIT' }), ['CI', 'tests', 'v1.1.0', 'NuGet', 'MIT']);
     const devkit = code.find((p) => p.slug === 'devkit');
     assert.ok(devkit);
-    assert.deepEqual(codeQuality(devkit), ['CI', 'tests', 'v1.2.0', 'NuGet', 'MIT']);
+    assert.deepEqual(codeQuality(devkit), ['CI', 'tests', 'v1.3.0-rc.1', 'NuGet', 'MIT']);
   });
   test('codePackage(): the install command and the package link, labelled with the registry, or null', () => {
     const devkit = code.find((p) => p.slug === 'devkit');
     assert.ok(devkit);
     assert.deepEqual(codePackage(devkit), {
-      href: 'https://www.nuget.org/packages/Audacity01.DevKit',
+      href: 'https://www.nuget.org/packages/devkit-cli',
       label: 'NuGet',
       dest: '(package on nuget.org)',
-      install: 'dotnet tool install -g Audacity01.DevKit',
+      install: 'dotnet tool install -g devkit-cli --prerelease',
     });
     // The link keeps its destination after the visible label (linkSuffix() drops neither word).
     assert.equal(linkSuffix('NuGet', ' (package on nuget.org)'), ' (package on nuget.org)');
     // Only DevKit is published; an incomplete package renders nothing.
     assert.deepEqual(code.filter((p) => codePackage(p)).map((p) => p.slug), ['devkit']);
     assert.equal(codePackage({ links: { repo: 'https://github.com/Audacity01/devkit', package: 'https://www.nuget.org/packages/X' }, registry: 'NuGet' }), null);
+  });
+  test('wordParts(): a command or a meta line breaks only at its spaces, never inside a hyphenated word', () => {
+    assert.deepEqual(wordParts('C# · v1.3.0-rc.1 · MIT'), [
+      { text: 'C# · ', nowrap: false },
+      { text: 'v1.3.0-rc.1', nowrap: true },
+      { text: ' · MIT', nowrap: false },
+    ]);
+    assert.deepEqual(wordParts('dotnet tool install -g devkit-cli --prerelease'), [
+      { text: 'dotnet tool install ', nowrap: false },
+      { text: '-g', nowrap: true },
+      { text: ' ', nowrap: false },
+      { text: 'devkit-cli', nowrap: true },
+      { text: ' ', nowrap: false },
+      { text: '--prerelease', nowrap: true },
+    ]);
+    assert.deepEqual(wordParts('dotnet tool install x'), [{ text: 'dotnet tool install x', nowrap: false }]);
+    // Joined, the runs are the command itself: no joiner or other invisible character reaches the clipboard.
+    for (const { install } of code) {
+      if (!install) continue;
+      assert.equal(wordParts(install).map((r) => r.text).join(''), install);
+      assert.ok(!install.includes(String.fromCharCode(0x2060)), install);
+    }
   });
   test('the home brief is the /code/ entry: same repository, package and release', () => {
     const brief = home.find((p) => p.slug === 'devkit');

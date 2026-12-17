@@ -173,10 +173,10 @@ describe('codePageLd() (/code/)', () => {
       '@type': 'SoftwareApplication',
       name: 'DevKit',
       applicationCategory: 'DeveloperApplication',
-      softwareVersion: '1.2.0',
-      downloadUrl: 'https://www.nuget.org/packages/Audacity01.DevKit',
+      softwareVersion: '1.3.0-rc.1',
+      downloadUrl: 'https://www.nuget.org/packages/devkit-cli',
     });
-    assert.equal(byName.get('DevKit')?.version, '1.2.0');
+    assert.equal(byName.get('DevKit')?.version, '1.3.0-rc.1');
     assert.equal(byName.get('DevKit')?.codeRepository, 'https://github.com/Audacity01/devkit');
     // downloadUrl is SoftwareApplication's: never on the SoftwareSourceCode itself, and only with a package.
     const code: readonly CodeProject[] = codeProjects;

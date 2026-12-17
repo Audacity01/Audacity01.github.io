@@ -22,7 +22,7 @@ const inches = (d: { diagonalIn: number }) => `${d.diagonalIn}-\u2060inch`;
 const devkit = {
   slug: 'devkit', index: '02', name: 'DevKit', tier: 'spread',
   what: 'One .NET command-\u2060line tool for JSON, CSV, Base64, checksums, URLs and a safe find-\u2060and-\u2060replace',
-  summary: 'I started it as six separate console apps in March and April 2026, and in December 2026 I consolidated them into one tested .NET 10 tool on System.CommandLine. Every command reads a file or standard input, writes standard output or a file, and shares the same help, validation and exit codes. Version 1.1.0 put it on NuGet, and 1.2.0 added JSON queries and a semantic diff, timestamp and time-\u2060zone conversion, and HMAC signing and verification.',
+  summary: 'With 1.3, now in pre-\u2060release, I made it a tool for appsettings.json in CI. On a pull request, config check reads comments and trailing commas as .NET does and annotates a duplicate key or a misspelt environment override. At deploy time, config substitute, a drop-\u2060in for the archived microsoft/variable-\u2060substitution action on JSON files, sets existing keys from environment variables, keeps comments and never prints a value. The JSON, CSV, Base64 and checksum commands it started with remain.',
   highlights: [
     'Safe by default: replace lists its matches until -\u2060-\u2060apply, keeps each file’s encoding, byte-\u2060order mark and line endings, and writes through a temporary file, so an interrupted run never truncates one.',
     'Native AOT without reflection: JSON goes through a source-\u2060generated serializer context, the AOT analyzers fail the build on trimming problems, and CI publishes and runs a native binary on every push.',
@@ -30,13 +30,15 @@ const devkit = {
   pendingApproval: ['what', 'summary', 'highlights'],
   stack: ['.NET 10', 'Native AOT'],
   uses: ['csharp', 'dotnet', 'xunit'],
-  // On nuget.org as Audacity01.DevKit since v1.1.0 (2026-12-14), at v1.2.0 since 2026-12-17 (both published by the
-  // release workflow): /code/ shows the install command and the package link, and the quality line names NuGet. Home's
-  // brief renders none of them.
-  links: { repo: 'https://github.com/Audacity01/devkit', package: 'https://www.nuget.org/packages/Audacity01.DevKit' },
+  // On nuget.org as devkit-cli since v1.3.0-rc.1 (2026-12-18, published by the release workflow; v1.1.0 and v1.2.0
+  // were Audacity01.DevKit): /code/ shows the install command and the package link, and the quality line names NuGet.
+  // Home's brief renders none of them.
+  links: { repo: 'https://github.com/Audacity01/devkit', package: 'https://www.nuget.org/packages/devkit-cli' },
   cover: { motif: 'pipe' },
-  checks: ['CI', 'tests'], version: 'v1.2.0', registry: 'NuGet', license: 'MIT', languages: ['C#'],
-  install: 'dotnet tool install -g Audacity01.DevKit',
+  checks: ['CI', 'tests'], version: 'v1.3.0-rc.1', registry: 'NuGet', license: 'MIT', languages: ['C#'],
+  // 1.3.0-rc.1 is a pre-release, which NuGet installs only when asked. When 1.3.0 ships (planned 2027-01-12), drop
+  // --prerelease here and 'now in pre-release' from the summary, and set version to v1.3.0.
+  install: 'dotnet tool install -g devkit-cli --prerelease',
 } as const satisfies CodeProject;
 
 export const projects = [

@@ -393,7 +393,7 @@ export function projectFacts(p: Project): readonly Fact[] {
 /**
  * A code project's quality line (/code/), item by item: what CI enforces ('CI', 'tests'), its note (e.g. 'Azure
  * template validated in CI, not deployed'), its release tag when it has one, the registry that publishes its package
- * when one does, and its licence: ['CI', 'tests', 'v1.2.0', 'NuGet', 'MIT'].
+ * when one does, and its licence: ['CI', 'tests', 'v1.3.0-rc.1', 'NuGet', 'MIT'].
  * Never a count (tests, problems): counts drift.
  */
 export function codeQuality(p: Pick<CodeProject, 'checks' | 'note' | 'version' | 'registry' | 'license'>): readonly string[] {
@@ -409,6 +409,26 @@ export function codePackage(p: Pick<CodeProject, 'links' | 'registry' | 'install
   const href = p.links.package;
   if (!href || !p.registry || !p.install) return null;
   return { href, label: p.registry, dest: copy.codePage.packageDest[p.registry], install: p.install };
+}
+
+/**
+ * A text's runs for line wrapping where a word joiner can't go (/code/, on screen and on paper): an install command,
+ * copied into a terminal (check-content exempts it from the joiner rule), and the print meta line with its release
+ * tag ('v1.3.0-rc.1' is also the JSON-LD version). Every space-separated word with a hyphen is `nowrap`, so a line
+ * breaks only at the spaces, never inside a package id, an option or a tag. 'dotnet tool install -g devkit-cli
+ * --prerelease' gives 'dotnet tool install ', '-g' (nowrap), ' ', 'devkit-cli' (nowrap), ' ', '--prerelease'
+ * (nowrap). Adjacent plain runs merge; joined, the runs are the text.
+ */
+export function wordParts(text: string): ItemPart[] {
+  const parts: ItemPart[] = [];
+  for (const run of text.split(/(\s+)/)) {
+    if (!run) continue;
+    const nowrap = run.includes('-');   // never a run of spaces
+    const last = parts.at(-1);
+    if (last && !last.nowrap && !nowrap) last.text += run;
+    else parts.push({ text: run, nowrap });
+  }
+  return parts;
 }
 
 /** Site names a destination suffix can carry: the socials' labels except e-mail ('GitHub', 'LinkedIn'). */

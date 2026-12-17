@@ -35,7 +35,7 @@ import ArrowLink from '../ui/ArrowLink.astro';
 import { cvAttrs, type CvSize } from '../../lib/cv';
 import { copy } from '../../data/copy';
 import type { Project } from '../../data/types';
-import { externalSuffix, type CodePackage } from '../../lib/derive';
+import { externalSuffix, wordParts, type CodePackage } from '../../lib/derive';
 
 interface Props {
   project: Project;
@@ -88,7 +88,7 @@ const highlights = project.highlights ?? [];
       {quality && quality.length > 0 && <QualityLine items={quality} class="spread__quality" data-reveal-item />}
       {pkg && (
         <div class="spread__package" data-reveal-item>
-          <code class="spread__install">{pkg.install}</code>
+          <code class="spread__install">{wordParts(pkg.install).map((p) => (p.nowrap ? <span class="nw">{p.text}</span> : p.text))}</code>
           <ArrowLink class="spread__registry" href={pkg.href} label={pkg.label} dest={pkg.dest} direction="external" />
         </div>
       )}

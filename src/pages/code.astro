@@ -20,7 +20,8 @@
  * folio and h2, then its cards across the 12 columns.
  * Print (at most 3 A4 pages, docs/QA.md): the cards are screen-only; the printed page is the header, then one entry per
  * repository (name and one-liner; the featured ones' summary and highlights; stack and quality line; the repository
- * URL as text; a published package's install command and its page's URL as text).
+ * URL as text; a published package's install command and its page's URL as text). The meta lines never break inside a
+ * hyphenated word ('v1.3.0-rc.1', 'devkit-cli'): derive.wordParts() makes each a .nw span.
  *
  * Deferred rendering (src/lib/cv.ts, §8): each card is a deferred block (ProjectSpread's own; the rows list is one
  * block). Placeholders: measured content-box heights at 412 and 1440 px.
@@ -40,7 +41,7 @@ import { copy } from '../data/copy';
 import { codePage, codeProjects } from '../data/projects';
 import type { CodeProject } from '../data/types';
 import { cvAttrs, type CvSize } from '../lib/cv';
-import { codePackage, codeQuality } from '../lib/derive';
+import { codePackage, codeQuality, wordParts } from '../lib/derive';
 import { codePageLd } from '../lib/seo';
 
 const t = copy.codePage;
@@ -48,10 +49,10 @@ const all: readonly CodeProject[] = codeProjects;
 const featured = all.filter((p) => p.tier === 'spread');
 const rows = all.filter((p) => p.tier === 'brief');
 
-/** Deferred-block placeholders [412 px, 1440 px], measured (content box): the featured spreads' average (2026-12-17,
- *  with DevKit's package block and 1.2.0 sentence: 1020 and 1222; 797 and 942), the rows list (2026-12-12: at 1440
- *  the blog's quality line takes three lines). */
-const CV_SPREAD: CvSize = [1121, 870];
+/** Deferred-block placeholders [412 px, 1440 px], measured (content box): the featured spreads' average (2026-12-18,
+ *  with DevKit's 1.3.0-rc.1 summary and package block: 1020 and 1247; 797 and 971), the rows list (2026-12-12: at
+ *  1440 the blog's quality line takes three lines). */
+const CV_SPREAD: CvSize = [1134, 884];
 const CV_ROWS: CvSize = [2192, 822];
 ---
 
@@ -94,8 +95,8 @@ const CV_ROWS: CvSize = [2192, 822];
           {p.tier === 'spread' && (p.highlights?.length ?? 0) > 0 && (
             <ul class="code-print__highlights">{p.highlights?.map((h) => <li>{h}</li>)}</ul>
           )}
-          <p class="code-print__meta">{[...p.stack, ...codeQuality(p)].join(' · ')} <span class="code-print__url">{p.links.repo}</span></p>
-          {pkg && <p class="code-print__meta"><code>{pkg.install}</code> <span class="code-print__url">{pkg.href}</span></p>}
+          <p class="code-print__meta">{wordParts([...p.stack, ...codeQuality(p)].join(' · ')).map((c) => (c.nowrap ? <span class="nw">{c.text}</span> : c.text))} <span class="code-print__url">{p.links.repo}</span></p>
+          {pkg && <p class="code-print__meta"><code>{wordParts(pkg.install).map((c) => (c.nowrap ? <span class="nw">{c.text}</span> : c.text))}</code> <span class="code-print__url">{pkg.href}</span></p>}
         </li>
       ); })}
     </ol>

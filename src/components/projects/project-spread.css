@@ -58,7 +58,8 @@
 .spread__chips { margin-block-start: var(--sp-2xs); }
 /* The published package (/code/ only): the install command, then the link to the package's page. Above the card's
    stretched link (z-index 1), so the command can be selected and the link takes its own clicks. The command wraps
-   only at its spaces, so a narrow column never overflows. */
+   only at its spaces (its hyphenated words are .nw spans: derive.wordParts()), so a narrow column never overflows
+   and a package id never splits. */
 .spread__package {
   position: relative;
   z-index: 2;

@@ -276,8 +276,10 @@ for (const [slug, cs] of Object.entries(caseStudies)) {
 // Compounds ('Wi-Fi', 'cross-platform'): Mona Sans has no non-breaking hyphen (U+2011), so visible copy writes a word
 // joiner after the hyphen ('Wi-\u2060Fi') and the compound never breaks across lines. Exempt: head-only metadata
 // (it feeds <title>, meta tags, JSON-LD and the OG image), addresses, identifiers and placeholder timeline entries.
+// A code project's install command is an identifier too: it is copied into a terminal, where a joiner would break
+// the package id ('devkit-cli'), so the page keeps its hyphenated words whole instead (derive.wordParts()).
 const PLAIN = new Set([site.title, site.description, site.ogImageAlt, profile.role, profile.name, profile.handle]);
-const ID_KEYS = new Set(['id', 'slug', 'href', 'url', 'src', 'image', 'downloadUrl', 'handle', 'uses', 'icon', 'stripStack']);
+const ID_KEYS = new Set(['id', 'slug', 'href', 'url', 'src', 'image', 'downloadUrl', 'handle', 'uses', 'icon', 'stripStack', 'install']);
 /** Head-only values (JSON-LD and meta tags), never rendered as page text: no joiners there. */
 const HEAD_ONLY = new Set(['knowsAbout', 'metaDescription']);
 const IDS = new Set([...tools.map((t) => t.id), ...projects.map((p) => p.slug), ...(heldProjects ?? []).map((p) => p.slug), ...codeProjects.map((p) => p.slug), ...workCases.map((c) => c.slug), ...Object.keys(caseStudies), ...timeline.map((e) => e.id)]);
