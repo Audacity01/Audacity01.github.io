@@ -876,3 +876,11 @@ DESIGN_SPEC Appendix I (ri-14 to ri-16). These override the text above.
 - qa.mjs: `loadData().code.repos[]` gains `package` (the page or null); `seo`'s `codeCollection()` requires, for a repository with a package, a `targetProduct` SoftwareApplication whose `downloadUrl` is the package page and a link to that page on /code/, and fails on a `targetProduct` without a package.
 
 **Tests.** tests/derive.test.ts: `codeQuality()` with a registry and DevKit's line, `codePackage()` (DevKit's, only DevKit's, null when incomplete; the destination survives `linkSuffix()`), the home brief and the /code/ entry share links and one-liner. tests/seo.test.ts: DevKit's `targetProduct`, `version` and `codeRepository`; a `targetProduct` exactly where there is a package, never a `downloadUrl` on the SoftwareSourceCode.
+
+## Changes made by DevKit 1.2.0
+
+DESIGN_SPEC Appendix I (ri-17). These override the text above.
+
+- `projects.ts`: `devkit` has `version: 'v1.2.0'` (quality line 'CI · tests · v1.2.0 · NuGet · MIT'; JSON-LD `version` and `targetProduct.softwareVersion` 1.2.0), and its summary's last sentence names the 1.1.0 move to NuGet and the 1.2.0 commands. `links`, `registry`, `install`, `what`, `stack` and `highlights` are unchanged.
+- src/pages/code.astro: `CV_SPREAD` is `[1121, 870]`.
+- Tests: tests/derive.test.ts pins DevKit's quality line at v1.2.0, tests/seo.test.ts its `version` and `softwareVersion` at 1.2.0.

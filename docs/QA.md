@@ -184,6 +184,12 @@ KB means 1000 bytes throughout, as in `scripts/build-fonts.mjs`.
 - `/code/` with the package block, the 1.1.0 sentence and the targetProduct: HTML 22.4 KB gzip (22.1 KB before), inline CSS 11.5 KB, settled 161.9 KB (161.5 KB before), Lighthouse mobile median Performance 100, A11y/BP/SEO 100, LCP 982 ms, CLS 0, desktop Performance 100; print 1 A4 page in both editions at 1440 and 375.
 - `qa.mjs --checks=axe,overflow,links,seo,transfer,print,keyboard --only=375,1440`: 0 failures. A scratch hit test at 320, 375, 412, 768, 1024 and 1440 px: the NuGet link and the command are on top of the card's stretched link, the link is 34 to 37 px tall, and nothing overflows (at 320 the command wraps once, at a space).
 
+**DevKit 1.2.0 (2026-12-17; DESIGN_SPEC Appendix I ri-17), measured on the local build of the committed 5169417:** no budget changed, and home is unchanged.
+
+- Every page but `/code/` byte-identical to cd464b7's apart from the build stamp's commit; every `/_astro/` asset identical. Home settled 194,287 B (Lighthouse mobile `total-byte-weight`, median of 3; unchanged; gate 194,400 B, budget 195 KB), Performance 100, LCP 1,072 ms, CLS 0; `qa.mjs transfer`: before `load` 128.8 KB, HTML 33.7 KB gzip, inline CSS 12.2 KB, tier-1 JS 9.6 KB, JS after a full scroll 82.6 KB; print 3 A4 pages in both editions.
+- `/code/` with v1.2.0 and the 1.2.0 sentence: HTML 22.4 KB gzip (as before), inline CSS 11.5 KB, settled 161.9 KB (161,905 B), Lighthouse mobile median Performance 100, A11y/BP/SEO 100, LCP 945 ms, CLS 0, desktop Performance 100; print 1 A4 page in both editions at 1440 and 375. DevKit's spread is one line taller (412 px: 1222; 1440 px: 942), so the featured spreads' placeholders are [1121, 870].
+- `qa.mjs --checks=axe,overflow,links,seo,transfer,print,keyboard --only=375,1440`: 0 failures.
+
 ### Hooks the checks rely on
 
 The tools only use the contracts in [`CONTRACTS.md`](CONTRACTS.md) and the spec. If a unit renames one of these, update the tool in the same change.
